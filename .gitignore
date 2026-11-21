@@ -229,3 +229,8 @@ docs/superpowers/specs/
 docs/superpowers/plans/
 docs/report/
 /Đồ án*.pdf
+
+# Cache embedding, mảng numpy, file tạm của LLM log
+cache/emb/
+*.npy
+runs/**/llm_calls.jsonl.tmp
