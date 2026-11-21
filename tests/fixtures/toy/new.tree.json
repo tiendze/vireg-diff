@@ -1,0 +1,178 @@
+{
+  "doc_pair": "toy",
+  "side": "new",
+  "source": "tests/fixtures/toy/new.txt",
+  "text": "Chương I\nQUY ĐỊNH CHUNG\nĐiều 1. Phạm vi\nQuy chế này áp dụng đối với sinh viên đại học.\nĐiều 2. Giải thích từ ngữ\n1. Tín chỉ là đơn vị đo khối lượng học tập.\nChương II\nĐÀO TẠO\nĐiều 3. Đăng ký học\n1. Sinh viên phải đăng ký tối thiểu 12 tín chỉ mỗi học kỳ.\n2. Việc đăng ký thực hiện trực tuyến.\nĐiều 4. Cảnh báo\nSinh viên bị cảnh báo theo quy định tại khoản 1 Điều 3.\nĐiều 5. Học trực tuyến\nSinh viên được học trực tuyến tối đa 30% khối lượng.\nĐiều 6. Nghỉ học tạm thời\nSinh viên được phép tạm nghỉ học khi có lý do chính đáng.",
+  "nodes": [
+    {
+      "id": "toy@new/c1",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "chuong",
+      "number": "I",
+      "title": "QUY ĐỊNH CHUNG",
+      "text": "Điều 1. Phạm vi\nQuy chế này áp dụng đối với sinh viên đại học.\nĐiều 2. Giải thích từ ngữ\n1. Tín chỉ là đơn vị đo khối lượng học tập.",
+      "parent_id": null,
+      "span": {
+        "char_start": 24,
+        "char_end": 156
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d1",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "dieu",
+      "number": "1",
+      "title": "Phạm vi",
+      "text": "Quy chế này áp dụng đối với sinh viên đại học.",
+      "parent_id": "toy@new/c1",
+      "span": {
+        "char_start": 40,
+        "char_end": 86
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d2",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "dieu",
+      "number": "2",
+      "title": "Giải thích từ ngữ",
+      "text": "1. Tín chỉ là đơn vị đo khối lượng học tập.",
+      "parent_id": "toy@new/c1",
+      "span": {
+        "char_start": 113,
+        "char_end": 156
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d2/k1",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "khoan",
+      "number": "1",
+      "title": "",
+      "text": "Tín chỉ là đơn vị đo khối lượng học tập.",
+      "parent_id": "toy@new/d2",
+      "span": {
+        "char_start": 116,
+        "char_end": 156
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/c2",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "chuong",
+      "number": "II",
+      "title": "ĐÀO TẠO",
+      "text": "Điều 3. Đăng ký học\n1. Sinh viên phải đăng ký tối thiểu 12 tín chỉ mỗi học kỳ.\n2. Việc đăng ký thực hiện trực tuyến.\nĐiều 4. Cảnh báo\nSinh viên bị cảnh báo theo quy định tại khoản 1 Điều 3.\nĐiều 5. Học trực tuyến\nSinh viên được học trực tuyến tối đa 30% khối lượng.\nĐiều 6. Nghỉ học tạm thời\nSinh viên được phép tạm nghỉ học khi có lý do chính đáng.",
+      "parent_id": null,
+      "span": {
+        "char_start": 175,
+        "char_end": 524
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d3",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "dieu",
+      "number": "3",
+      "title": "Đăng ký học",
+      "text": "1. Sinh viên phải đăng ký tối thiểu 12 tín chỉ mỗi học kỳ.\n2. Việc đăng ký thực hiện trực tuyến.",
+      "parent_id": "toy@new/c2",
+      "span": {
+        "char_start": 195,
+        "char_end": 291
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d3/k1",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "khoan",
+      "number": "1",
+      "title": "",
+      "text": "Sinh viên phải đăng ký tối thiểu 12 tín chỉ mỗi học kỳ.",
+      "parent_id": "toy@new/d3",
+      "span": {
+        "char_start": 198,
+        "char_end": 253
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d3/k2",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "khoan",
+      "number": "2",
+      "title": "",
+      "text": "Việc đăng ký thực hiện trực tuyến.",
+      "parent_id": "toy@new/d3",
+      "span": {
+        "char_start": 257,
+        "char_end": 291
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d4",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "dieu",
+      "number": "4",
+      "title": "Cảnh báo",
+      "text": "Sinh viên bị cảnh báo theo quy định tại khoản 1 Điều 3.",
+      "parent_id": "toy@new/c2",
+      "span": {
+        "char_start": 309,
+        "char_end": 364
+      },
+      "refs": [
+        "toy@new/d3/k1"
+      ]
+    },
+    {
+      "id": "toy@new/d5",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "dieu",
+      "number": "5",
+      "title": "Học trực tuyến",
+      "text": "Sinh viên được học trực tuyến tối đa 30% khối lượng.",
+      "parent_id": "toy@new/c2",
+      "span": {
+        "char_start": 388,
+        "char_end": 440
+      },
+      "refs": []
+    },
+    {
+      "id": "toy@new/d6",
+      "doc_pair": "toy",
+      "side": "new",
+      "level": "dieu",
+      "number": "6",
+      "title": "Nghỉ học tạm thời",
+      "text": "Sinh viên được phép tạm nghỉ học khi có lý do chính đáng.",
+      "parent_id": "toy@new/c2",
+      "span": {
+        "char_start": 467,
+        "char_end": 524
+      },
+      "refs": []
+    }
+  ],
+  "terms": {
+    "tín chỉ": "toy@new/d2/k1"
+  }
+}
