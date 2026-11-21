@@ -1,13 +1,32 @@
 import argparse
+import sys
+from pathlib import Path
+
+from vireg.config import load_config
+from vireg.paths import Paths
+from vireg.pipeline import STAGES, StageOpts, run_stage
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="vireg", description="ViReg-Diff pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("run", help="chạy một stage của pipeline")
+    run = sub.add_parser("run", help="chạy một stage của pipeline")
+    run.add_argument("--config", required=True, help="đường dẫn file YAML cấu hình")
+    run.add_argument("--stage", required=True, choices=[*STAGES, "all"])
+    run.add_argument("--doc-pair", nargs="+", help="mặc định: cfg.doc_pairs")
+    run.add_argument("--cache-only", action="store_true", help="chỉ dùng cache, không gọi LLM thật")
+    run.add_argument("--root", help="thư mục gốc dữ liệu (mặc định: thư mục hiện tại)")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    build_parser().parse_args(argv)
+    args = build_parser().parse_args(argv)
+    cfg = load_config(args.config)
+    paths = Paths(Path(args.root) if args.root else Path.cwd())
+    opts = StageOpts(doc_pairs=args.doc_pair or cfg.doc_pairs, cache_only=args.cache_only)
+    try:
+        run_stage(args.stage, cfg, paths, opts)
+    except NotImplementedError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
     return 0

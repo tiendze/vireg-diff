@@ -1,0 +1,6 @@
+name: example
+doc_pairs: [toy]
+split: dev
+match: {method: a0}
+classify: {method: c0}
+verify: {}

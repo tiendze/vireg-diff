@@ -1,0 +1,80 @@
+"""Run-config schema: every experiment YAML in configs/ is validated here."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class MatchCfg(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    method: Literal["none", "a0", "a1", "a2", "a3", "a4"] = "a0"
+    level: Literal["dieu", "khoan"] = "dieu"
+    top_k: int = 5
+    threshold: float | None = None
+    rrf_k: int = 60
+    filter_chapter: bool = False
+
+
+class ClassifyCfg(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    method: Literal["none", "c0", "c1", "c2", "b1"] = "none"
+    oracle: bool = False
+    fewshot: str | None = None
+    # Tên config có pairs.jsonl cần đọc; None = đọc pairs của chính config này.
+    match_from: str | None = None
+
+
+class VerifyCfg(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    verifier: bool = False
+    resolver: bool = False
+    max_steps: int = 4
+
+
+class LLMCfg(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    backend: Literal["fake", "vllm", "openai_compat"]
+    model: str
+    model_version: str
+    temperature: float = 0.0
+    max_tokens: int = 1024
+    base_url: str | None = None
+    api_key_env: str | None = None
+    extra: dict = Field(default_factory=dict)
+
+
+class RunConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    doc_pairs: list[str]
+    split: Literal["dev", "test"] = "dev"
+    locked: bool = False
+    match: MatchCfg
+    classify: ClassifyCfg
+    verify: VerifyCfg
+    llm: LLMCfg | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> RunConfig:
+        if self.split == "test" and not self.locked:
+            raise ValueError("split=test requires locked: true (config must be frozen before test)")
+        needs_llm = (
+            self.classify.method in {"c1", "c2", "b1"} or self.verify.verifier or self.verify.resolver
+        )
+        if needs_llm and self.llm is None:
+            raise ValueError("this config needs an llm block (classify c1/c2/b1 or verify enabled)")
+        return self
+
+
+def load_config(path: str | Path) -> RunConfig:
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return RunConfig.model_validate(data)
