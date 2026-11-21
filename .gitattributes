@@ -1,2 +1,5 @@
 *.ipynb filter=nbstripout
-tests/fixtures/** text eol=lf
+tests/fixtures/**/*.txt text eol=lf
+tests/fixtures/**/*.json text eol=lf
+tests/fixtures/**/*.jsonl text eol=lf
+tests/fixtures/**/*.py text eol=lf
