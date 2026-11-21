@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from vireg.io import read_jsonl, read_tree, write_jsonl, write_tree
 from vireg.paths import Paths
 from vireg.schemas import Change, DocTree, Label, Node, Span
@@ -37,3 +39,14 @@ def test_paths_layout():
     assert p.pairs("full", "p1") == Path("/r/runs/full/p1/pairs.jsonl")
     assert p.tree("p1", "old") == Path("/r/data/parsed/p1/old.tree.json")
     assert p.llm_cache_dir() == Path("/r/cache/llm")
+    assert p.llm_log("full", "p1", "classify") == Path("/r/runs/full/p1/llm_calls.classify.jsonl")
+
+
+def test_read_jsonl_error_has_location(tmp_path):
+    path = tmp_path / "changes.jsonl"
+    good = Change(pair_id="-|c", doc_pair="p1", old_ids=[], new_ids=["p1@new/d2"],
+                  labels=[Label.ADDED], method="c0")
+    lines = [good.model_dump_json(), '{"pair_id": 1}']
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r":2:"):
+        read_jsonl(path, Change)

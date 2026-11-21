@@ -21,8 +21,16 @@ def _atomic_write(path: Path, content: str) -> None:
 
 
 def read_jsonl(path: Path, model: type[M]) -> list[M]:
+    items = []
     with open(path, encoding="utf-8") as f:
-        return [model.model_validate_json(line) for line in f if line.strip()]
+        for lineno, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                items.append(model.model_validate_json(line))
+            except ValueError as err:
+                raise ValueError(f"{path}:{lineno}: {err}") from err
+    return items
 
 
 def write_jsonl(path: Path, items: Iterable[BaseModel]) -> None:
