@@ -21,14 +21,17 @@ class Label(str, Enum):
     MODIFIED_DEADLINE = "MODIFIED_DEADLINE"
     UNCHANGED = "UNCHANGED"
 
+    def __str__(self) -> str:
+        return self.value
+
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
 class Span(_Model):
-    char_start: int
-    char_end: int
+    char_start: int = Field(ge=0)
+    char_end: int = Field(ge=0)
 
     @model_validator(mode="after")
     def _ordered(self) -> "Span":
@@ -94,6 +97,12 @@ class Citation(_Model):
     char_start: int
     char_end: int
 
+    @model_validator(mode="after")
+    def _valid_offsets(self) -> "Citation":
+        if (self.char_start, self.char_end) != (-1, -1) and not 0 <= self.char_start <= self.char_end:
+            raise ValueError("offsets must be (-1, -1) or 0 <= char_start <= char_end")
+        return self
+
 
 class Change(_Model):
     pair_id: str
@@ -116,13 +125,15 @@ class GoldPair(_Model):
     doc_pair: str
     old_ids: list[str]
     new_ids: list[str]
-    labels: list[Label]
+    labels: list[Label] = Field(min_length=1)
     indirect: bool = False
     via_refs: list[str] = Field(default_factory=list)
     difficulty: Literal["easy", "hard"]
     has_crossref: bool
     annotator: str
     evidence: str = ""
+    explanation: str = ""
+    citations: list[Citation] = Field(default_factory=list)
     split: Literal["dev", "test"] | None = None
 
     def to_pair(self) -> Pair:
@@ -152,5 +163,7 @@ def make_pair_id(old_ids: list[str], new_ids: list[str]) -> str:
 
 
 def short_id(node_id: str) -> str:
-    """Drop the leading '<doc_pair>@<side>/'."""
+    """Drop the leading '<doc_pair>@<side>/'. Idempotent: ids without '@' are returned unchanged."""
+    if "@" not in node_id:
+        return node_id
     return node_id.split("/", 1)[-1]
