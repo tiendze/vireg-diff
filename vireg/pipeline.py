@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import importlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 class StageOpts:
     doc_pairs: list[str]
     cache_only: bool = False
+    stage: str = ""
 
 
 STAGES = {
@@ -32,9 +33,9 @@ def run_stage(name: str, cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
             run_stage("match", cfg, paths, opts)
         if cfg.classify.method != "none":
             run_stage("classify", cfg, paths, opts)
-        if cfg.verify.verifier or cfg.verify.resolver:
+            # verify always writes verified.jsonl (B2 = copy), so it runs whenever classify ran
             run_stage("verify", cfg, paths, opts)
         run_stage("evaluate", cfg, paths, opts)
         return
     module_name, func_name = STAGES[name].split(":")
-    getattr(importlib.import_module(module_name), func_name)(cfg, paths, opts)
+    getattr(importlib.import_module(module_name), func_name)(cfg, paths, replace(opts, stage=name))

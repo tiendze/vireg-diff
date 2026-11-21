@@ -29,8 +29,9 @@ class Paths:
     def verified(self, cfg: str, dp: str) -> Path:
         return self.run_dir(cfg, dp) / "verified.jsonl"
 
-    def llm_log(self, cfg: str, dp: str) -> Path:
-        return self.run_dir(cfg, dp) / "llm_calls.jsonl"
+    def llm_log(self, cfg: str, dp: str, stage: str) -> Path:
+        # one log per stage; each stage rewrites its own log atomically on every run
+        return self.run_dir(cfg, dp) / f"llm_calls.{stage}.jsonl"
 
     def metrics(self, cfg: str) -> Path:
         return self.root / "runs" / cfg / "metrics.json"
