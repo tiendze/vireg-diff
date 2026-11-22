@@ -261,7 +261,7 @@ Người phụ trách: **TV-Ghép cặp**. Tài liệu nền: M1 (BM25), M2 (BGE
 
 ```mermaid
 flowchart LR
-    Q["Node bản cũ"] --> F["Lọc metadata<br/>cùng level · cùng chương"]
+    Q["Đơn vị bản cũ"] --> F["Lọc metadata<br/>chỉ đơn vị so sánh · toàn văn bản<br/>(không lọc chương)"]
 
     F --> BM["A1 · BM25<br/>tách từ underthesea / pyvi"]
     F --> DE["A2 · dense<br/>bge-m3"]
@@ -291,6 +291,7 @@ flowchart LR
 | A3 | A1 + A2 + RRF (+ lọc metadata) | A0 so với A3/A4 trên tập khó |
 | A4 | A3 + reranker + ngưỡng "không có cặp" | |
 
+- Đơn vị so sánh và phạm vi tìm ứng viên: theo mục 5.7 của bản thiết kế. Nếu ghép mức Khoản, đơn vị là Khoản, Điều không chia Khoản thì lấy cả Điều. Hai loại đơn vị ghép được với nhau. Khoản được kèm tiêu đề Điều cha làm ngữ cảnh.
 - Output luôn lưu **top-k ứng viên kèm điểm** để tính Recall@1/3/5 và MRR.
 - Ngưỡng, k của RRF, top-k: chỉnh trên dev (Để builder).
 
@@ -541,6 +542,6 @@ flowchart LR
 | Qwen 7B hay 14B làm model chính | Kết quả thử 30 cặp | Lớp LLM, mọi bảng C và Full |
 | vLLM hay Ollama | Spike trên Kaggle T4 | Backend của lớp LLM |
 | B1 chạy 1×T4, 2×T4 hay chuyển sang 7B | Số token của cặp 1, spike 2×T4 | Phép so sánh B1–Full |
-| Ghép mức Điều hay Khoản | Đếm số cặp điều khoản thực có | `Node.level` dùng để ghép, kích thước tập gold |
+| Ghép mức Điều hay Khoản | Đếm số cặp điều khoản thực có | Đơn vị so sánh (chỉ Điều, hay Khoản + Điều không chia Khoản), kích thước tập gold |
 | Multi-label MODIFIED | Hướng dẫn gán nhãn | `Change.labels`, cách tính Macro-F1 |
 | Cache lưu ở đâu | Dung lượng cache | Cách chia sẻ kết quả trong nhóm |
