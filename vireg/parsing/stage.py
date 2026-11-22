@@ -24,16 +24,24 @@ if TYPE_CHECKING:
 SIDES: tuple[Side, ...] = ("old", "new")
 
 
+def _side_of(path: Path) -> str:
+    # "old.docx" -> "old"; "old.Văn-bản-hợp-nhất-17.docx" -> "old" (anything may follow the side)
+    return path.name.split(".", 1)[0].lower()
+
+
 def find_raw_file(raw_dir: Path, side: str) -> Path:
-    """The single file named <side>.<ext> (old.docx, new.html, ...) in raw_dir."""
+    """The single file named <side>.<ext> or <side>.<anything>.<ext> in raw_dir.
+
+    Examples: old.docx, new.html, old.43_2007_QD-BGDDT.docx.
+    """
     if not raw_dir.is_dir():
         raise FileNotFoundError(f"missing raw directory: {raw_dir}")
     matches = [
         p for p in raw_dir.iterdir()
-        if p.is_file() and p.stem.lower() == side and p.suffix.lower() in SUPPORTED
+        if p.is_file() and _side_of(p) == side and p.suffix.lower() in SUPPORTED
     ]
     if not matches:
-        wanted = ", ".join(f"{side}{ext}" for ext in SUPPORTED)
+        wanted = ", ".join(f"{side}[.<name>]{ext}" for ext in SUPPORTED)
         raise FileNotFoundError(
             f"no raw file for side {side!r} in {raw_dir} (expected one of: {wanted})"
         )

@@ -216,6 +216,126 @@ def test_unsupported_extension(tmp_path):
         extract_text(path)
 
 
+def test_docx_table_rows_in_body_order(tmp_path):
+    import docx
+
+    document = docx.Document()
+    document.add_paragraph("Điều 22. Cách tính điểm")
+    document.add_paragraph("1. Điểm học phần được chuyển thành điểm chữ:")
+    document.add_paragraph("a) Loại đạt:")
+    table = document.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "A"
+    table.cell(0, 1).text = "(8,5 - 10) Giỏi"
+    table.cell(1, 0).text = "B"
+    table.cell(1, 1).text = "(7,0 - 8,4) Khá"
+    document.add_paragraph("b) Loại không đạt:")
+    path = tmp_path / "old.docx"
+    document.save(str(path))
+    assert normalize_text(extract_text(path)) == (
+        "Điều 22. Cách tính điểm\n1. Điểm học phần được chuyển thành điểm chữ:\na) Loại đạt:\n"
+        "A (8,5 - 10) Giỏi\nB (7,0 - 8,4) Khá\nb) Loại không đạt:"
+    )
+    tree = build(extract_text(path))
+    assert tree.node(P + "d22/k1/a").text == "Loại đạt:\nA (8,5 - 10) Giỏi\nB (7,0 - 8,4) Khá"
+
+
+def _pdf_page(rows, width=595.0):
+    """rows: (x0, x1, text) per visual line, top to bottom."""
+    from vireg.parsing.extract import PdfLine
+
+    return [PdfLine(text, x0, 50.0 + 24 * i, x1, 64.0 + 24 * i)
+            for i, (x0, x1, text) in enumerate(rows)]
+
+
+def test_reflow_first_line_indent_matches_docx():
+    from vireg.parsing.extract import reflow_pdf_lines
+
+    page = _pdf_page([
+        (300, 310, "2"),  # page number
+        (85, 300, "Điều 1. Phạm vi điều chỉnh"),
+        (121, 542, "1. Quy định này quy định chung về tổ chức và quản lý đào tạo trình độ đại"),
+        (85, 542, "học, bao gồm: Chương trình đào tạo và thời gian học tập; hình thức và phương"),
+        (85, 300, "thức tổ chức đào tạo."),
+        (121, 542, "2. Quy định này áp dụng đối với sinh viên đại học theo quy định tại"),
+        (85, 400, "Điều 2 của Quy chế này;"),  # wrapped line, not a heading
+        (85, 300, "Điều 2. Chương trình đào tạo"),
+    ])
+    assert reflow_pdf_lines([page], [595.0]) == [
+        "Điều 1. Phạm vi điều chỉnh",
+        ("1. Quy định này quy định chung về tổ chức và quản lý đào tạo trình độ đại học, bao gồm: "
+        "Chương trình đào tạo và thời gian học tập; hình thức và phương thức tổ chức đào tạo."),
+        ("2. Quy định này áp dụng đối với sinh viên đại học theo quy định tại Điều 2 của Quy chế "
+        "này;"),
+        "Điều 2. Chương trình đào tạo",
+    ]
+
+
+def test_reflow_hanging_indent_bullets_and_page_break():
+    from vireg.parsing.extract import PdfLine, reflow_pdf_lines
+
+    page1 = _pdf_page([
+        (57, 394, "2. Sinh viên được quyền tạm dừng từ 01 đến tối đa 02 học kỳ chính liên tiếp"),
+        (28, 208, "trong các trường hợp sau:"),
+        (69, 394, "a) Bị đau ốm hoặc tai nạn phải điều trị thời gian dài, có giấy xác nhận của"),
+        (87, 168, "cơ quan y tế;"),
+        (69, 394, "b) Đối với trường hợp có xác nhận cụ thể hoàn cảnh khó khăn đột xuất của"),
+    ], width=420)
+    page1.append(PdfLine("- ", 74, 170, 83, 184))  # bullet and its text on the same row
+    page1.append(PdfLine("Sinh viên năm cuối.", 92, 170, 250, 184))
+    page2 = _pdf_page([
+        (87, 394, "địa phương, sinh viên phải học ít nhất một học kỳ ở trường và không rơi vào"),
+        (87, 200, "trường hợp bị buộc thôi học;"),
+    ], width=420)
+    # without the bullet, the "b)" point continues across the page break
+    assert reflow_pdf_lines([page1[:5], page2], [420.0, 420.0]) == [
+        ("2. Sinh viên được quyền tạm dừng từ 01 đến tối đa 02 học kỳ chính liên tiếp trong các "
+        "trường hợp sau:"),
+        "a) Bị đau ốm hoặc tai nạn phải điều trị thời gian dài, có giấy xác nhận của cơ quan y tế;",
+        ("b) Đối với trường hợp có xác nhận cụ thể hoàn cảnh khó khăn đột xuất của địa phương, "
+        "sinh viên phải học ít nhất một học kỳ ở trường và không rơi vào trường hợp bị buộc thôi "
+        "học;"),
+    ]
+    assert reflow_pdf_lines([page1], [420.0])[-1] == "- Sinh viên năm cuối."
+
+
+def test_real_pdf_is_reflowed(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    path = tmp_path / "old.pdf"
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_text((72, 72), "Dieu 1. Pham vi")
+        page.insert_text((100, 96), "1. Quy dinh nay ap dung cho sinh vien dai hoc chinh quy tai")
+        page.insert_text((72, 120), "Truong.")
+        page.insert_text((100, 144), "2. Hieu luc.")
+        document.save(str(path))
+    assert extract_text(path) == (
+        "Dieu 1. Pham vi\n1. Quy dinh nay ap dung cho sinh vien dai hoc chinh quy tai Truong.\n"
+        "2. Hieu luc."
+    )
+
+
+def test_preamble_signature_and_chuong_colon():
+    text = (
+        "BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO\nQUYẾT ĐỊNH:\n"
+        "Điều 1. Ban hành kèm theo Quyết định này Quy chế.\nĐiều 2. Có hiệu lực.\n"
+        "Điều 3. Thi hành./.\nNơi nhận:\nKT. BỘ TRƯỞNG\nQUY CHẾ\n"
+        "Chương 1:\nNHỮNG QUY ĐỊNH CHUNG\nĐiều 1. Phạm vi\nQuy chế áp dụng cho sinh viên.\n"
+        "Điều 2. Hiệu lực\n1. Có hiệu lực từ ngày ký./.\n"
+        "KT. HIỆU TRƯỞNG PHÓ HIỆU TRƯỞNG TS. Nguyễn Văn A\n(Đã ký)"
+    )
+    tree = build(text)
+    assert [n.id.removeprefix(P) for n in tree.nodes] == ["c1", "d1", "d2", "d2/k1"]
+    assert tree.node(P + "c1").title == "NHỮNG QUY ĐỊNH CHUNG"
+    assert tree.node(P + "d1").text == "Quy chế áp dụng cho sinh viên."
+    assert tree.node(P + "d2/k1").text == "Có hiệu lực từ ngày ký./."  # signature cut off
+    assert "Đã ký" not in tree.node(P + "c1").text
+    end = build("Chương I\nĐiều 1. A\nNội dung.\nHIỆU TRƯỞNG\n(Đã ký)")
+    assert end.node(P + "d1").text == "Nội dung."
+    # "Hiệu trưởng" in normal case is body text, not a signature
+    body = build("Chương I\nĐiều 1. A\nHiệu trưởng ra quyết định.")
+    assert body.node(P + "d1").text == "Hiệu trưởng ra quyết định."
+
+
 def test_pdf_text_layer(tmp_path):
     pymupdf = pytest.importorskip("pymupdf")
     path = tmp_path / "old.pdf"
@@ -272,8 +392,17 @@ def test_stage_errors_are_clear(tmp_path):
     (raw / "new.txt").write_text("Điều 1. A\nx", encoding="utf-8")
     with pytest.raises(ParseError, match="no 'Điều N.'"):
         run(_cfg(), Paths(tmp_path), StageOpts(doc_pairs=["toy"]))
-    (raw / "old.docx").write_bytes(b"")
+    (raw / "old.43_2007_QD-BGDDT.docx").write_bytes(b"")
     with pytest.raises(ValueError, match="more than one"):
         find_raw_file(raw, "old")
     with pytest.raises(FileNotFoundError, match="no raw file"):
         find_raw_file(raw, "other")
+
+
+def test_find_raw_file_with_descriptive_name(tmp_path):
+    (tmp_path / "old.Văn-bản-hợp-nhất-17-VBHN-BGDĐT.docx").write_bytes(b"")
+    (tmp_path / "new.quy dinh dao tạo.pdf").write_bytes(b"")
+    (tmp_path / "older.txt").write_bytes(b"")  # "older" is not side "old"
+    (tmp_path / "README.md").write_bytes(b"")
+    assert find_raw_file(tmp_path, "old").name == "old.Văn-bản-hợp-nhất-17-VBHN-BGDĐT.docx"
+    assert find_raw_file(tmp_path, "new").name == "new.quy dinh dao tạo.pdf"

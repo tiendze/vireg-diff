@@ -8,8 +8,11 @@ Rules that keep the parser from being fooled by ordinary lines:
 - "N." only starts a Khoản when N is the next expected number inside the Điều (1, 2, 3, ...);
   "a)" only starts an Điểm when it is the next expected letter (a, b, c, d, đ, e, g, ...).
 - Lines starting with "Mục" end the previous Điều but get no node (the schema has no such level).
-- A "Nơi nhận" / standalone "Phụ lục" line ends the Điều/Chương above it and is kept in tree.text
-  but belongs to no node; an Điều after it starts a new root (parent_id None).
+- A "Nơi nhận" / standalone "Phụ lục" line, or a signature title ("HIỆU TRƯỞNG",
+  "KT. BỘ TRƯỞNG", ...), ends the Điều/Chương above it and is kept in tree.text but belongs to no
+  node; an Điều after it starts a new root (parent_id None).
+- If the text has a Chương, everything before the first Chương line is preamble (the issuing
+  Quyết định/Thông tư, with its own Điều 1-3) and belongs to no node.
 """
 
 import re
@@ -25,6 +28,13 @@ DIEM = re.compile(r"^([a-zđ])\)\s+")
 # "Nơi nhận:" (signature block) or a standalone "PHỤ LỤC 1" heading; a sentence that merely starts
 # with "Phụ lục 1 ban hành kèm theo ..." is ordinary text and must not match.
 END = re.compile(r"^(?:Nơi nhận\b|(?:PHỤ LỤC|Phụ lục)(?:\s+(?:[IVXLCDM]+|\d+))?\s*[:.]?$)")
+# Signature block: an upper-case signer title at the start of a line ("HIỆU TRƯỞNG", or
+# "KT. HIỆU TRƯỞNG PHÓ HIỆU TRƯỞNG TS. ..." when a Word table row is flattened). Body text writes
+# "Hiệu trưởng" in normal case, so it never matches.
+SIGNATURE = re.compile(
+    r"^(?:(?:KT|TM|TL|Q)\.\s*)?(?:PHÓ\s+)?(?:HIỆU TRƯỞNG|BỘ TRƯỞNG|THỨ TRƯỞNG|GIÁM ĐỐC|CHỦ TỊCH)"
+    r"(?:\s|$)"
+)
 
 # Order of lettered points in Vietnamese legal drafting (no f, j, w, z).
 DIEM_LETTERS = "abcdđeghiklmnopqrstuvxy"
@@ -46,7 +56,7 @@ def roman_to_int(s: str) -> int:
 
 
 def _line_kind(line: str) -> str | None:
-    if END.match(line):
+    if END.match(line) or SIGNATURE.match(line):
         return "end"
     if CHUONG.match(line):
         return "chuong"
@@ -103,6 +113,10 @@ def build_tree(text: str, doc_pair: str, side: Side, source: str) -> DocTree:
         return offsets[i] - 1 if i < n else total
 
     kinds = [_line_kind(line) for line in lines]
+    # preamble: the issuing decision before the first Chương has its own Điều 1-3; skip it
+    first_chuong = _first_kind(kinds, 0, {"chuong"})
+    if first_chuong < n:
+        kinds[:first_chuong] = [None] * first_chuong
     nodes: list[Node] = []
     line_of: dict[str, int] = {}
 

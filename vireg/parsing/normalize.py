@@ -55,6 +55,31 @@ def _repeat_key(line: str) -> str:
     return re.sub(r"\d+", "#", line.strip().lower())
 
 
+def repeated_line_keys(
+    pages: list[list[str]], min_pages: int = 3, ratio: float = 0.5
+) -> set[str]:
+    """Keys (see _repeat_key) of lines that occur on at least half of the pages.
+
+    Empty when there are too few pages to tell a running header from ordinary text.
+    """
+    if len(pages) < min_pages:
+        return set()
+    counts: Counter[str] = Counter()
+    for lines in pages:
+        counts.update({_repeat_key(ln) for ln in lines if ln.strip()})
+    threshold = max(min_pages, ratio * len(pages))
+    return {key for key, c in counts.items() if c >= threshold}
+
+
+def is_running_line(line: str, repeated: set[str], max_len: int = 100) -> bool:
+    """True for a short running header/footer line. Structural lines (Điều, Chương, "1.",
+    "a)") are never running lines."""
+    stripped = line.strip()
+    if not stripped or _STRUCTURAL.match(stripped):
+        return False
+    return len(stripped) <= max_len and _repeat_key(stripped) in repeated
+
+
 def drop_repeated_lines(
     pages: list[str], min_pages: int = 3, ratio: float = 0.5, max_len: int = 100
 ) -> list[str]:
@@ -63,18 +88,10 @@ def drop_repeated_lines(
     Used for PDF only (page boundaries are known there). Structural lines (Điều, Chương, "1.",
     "a)") are always kept.
     """
-    if len(pages) < min_pages:
+    repeated = repeated_line_keys([page.split("\n") for page in pages], min_pages, ratio)
+    if not repeated:
         return pages
-    counts: Counter[str] = Counter()
-    for page in pages:
-        counts.update({_repeat_key(ln) for ln in page.split("\n") if ln.strip()})
-    threshold = max(min_pages, ratio * len(pages))
-    repeated = {key for key, c in counts.items() if c >= threshold}
-
-    def keep(line: str) -> bool:
-        stripped = line.strip()
-        if not stripped or _STRUCTURAL.match(stripped):
-            return True
-        return not (len(stripped) <= max_len and _repeat_key(stripped) in repeated)
-
-    return ["\n".join(ln for ln in page.split("\n") if keep(ln)) for page in pages]
+    return [
+        "\n".join(ln for ln in page.split("\n") if not is_running_line(ln, repeated, max_len))
+        for page in pages
+    ]
