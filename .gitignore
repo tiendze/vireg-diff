@@ -234,3 +234,6 @@ docs/report/
 cache/emb/
 *.npy
 runs/**/*.tmp
+
+# Dữ liệu (văn bản thô và cây đã parse), không đưa lên git
+/data/

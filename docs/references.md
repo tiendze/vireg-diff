@@ -114,26 +114,39 @@ Người đọc chính: **TV-Phân loại** (spike Kaggle) và **Bạn** (agent 
 
 Người phụ trách: **TV-Dữ liệu**. Ưu tiên DOCX/HTML. PDF chỉ dùng khi có lớp text.
 
+Đã tải đủ 5 cặp vào `data/raw/p1..p5/` ngày 2026-11-22. Mọi file đều có lớp text. Chi tiết từng file (URL, ngày tải, định dạng, mã hóa, chỉnh sửa tay, lưu ý khi parse) ghi ở `data/raw/README.md`.
+
 ### Cặp 1 và 2 (Bộ GD&ĐT)
 
-| Văn bản | Nguồn | Ghi chú |
+| Văn bản | Nguồn đã dùng | Ghi chú |
 |---|---|---|
-| QĐ 43/2007/QĐ-BGDĐT (gốc) | [thuvienphapluat.vn (bản tiếng Anh, để đối chiếu)](https://thuvienphapluat.vn/van-ban/giao-duc/decision-no-43-2007-qd-bgddt-formal-undergraduate-education-using-academic-credit-system-286614.aspx); tìm bản tiếng Việt trên vbpl.vn | Bản cũ của cặp 2 |
-| TT 57/2012/TT-BGDĐT | [vbpl.vn (.doc)](https://vbpl.vn/TW/Lists/vbpq/Attachments/128406/57.2012.TT.BGDDT%20ngay%2027%2012%202012%20sua%20doi%20quy%20che%20dao%20tao%20dai%20hoc%20cao%20dang%20chinh%20quy%20theo%20tin%20chi.doc) | Tự liệt kê các điều bị sửa, dùng làm nhãn tham khảo cho cặp 2 |
-| VBHN 17/VBHN-BGDĐT (QĐ 43 + TT 57) | [luatvietnam.vn](https://luatvietnam.vn/giao-duc/van-ban-hop-nhat-17-vbhn-bgddt-bo-giao-duc-va-dao-tao-150415-d5.html); bản PDF tham khảo của [HV Ngân hàng](https://online.hvnh.edu.vn/uploads/Quy_dinh/VB%20HN%20QC43%20va%20TT%2057.pdf) | Bản mới của cặp 2, bản cũ của cặp 1 |
-| TT 08/2021/TT-BGDĐT | [vbpl.vn (PDF gốc)](https://vbpl.vn/FileData/TW/Lists/vbpq/Attachments/147704/VanBanGoc_08-2021-TT-BGD%C4%90T%20full.pdf); [thuvienphapluat.vn](https://thuvienphapluat.vn/van-ban/Giao-duc/Thong-tu-08-2021-TT-BGDDT-Quy-che-dao-tao-trinh-do-dai-hoc-470013.aspx) | Bản mới của cặp 1. Điều 2 có đính chính theo Công văn 2684/BGDĐT-GDĐH (2024). |
+| QĐ 43/2007/QĐ-BGDĐT (gốc) | [thuvienphapluat.vn](https://thuvienphapluat.vn/van-ban/giao-duc/decision-no-43-2007-qd-bgddt-formal-undergraduate-education-using-academic-credit-system-286614.aspx) | Bản cũ của cặp 2. DOCX. Link là trang bản tiếng Anh, nhưng file tải về từ đó là bản tiếng Việt. |
+| TT 57/2012/TT-BGDĐT | [vbpl.vn (.doc)](https://vbpl.vn/TW/Lists/vbpq/Attachments/128406/57.2012.TT.BGDDT%20ngay%2027%2012%202012%20sua%20doi%20quy%20che%20dao%20tao%20dai%20hoc%20cao%20dang%20chinh%20quy%20theo%20tin%20chi.doc) | Không parse. Tự liệt kê các điều bị sửa, dùng làm nhãn tham khảo cho cặp 2. |
+| VBHN 17/VBHN-BGDĐT, 15/5/2014 (QĐ 43 + TT 57) | [congbao.chinhphu.vn](https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-17-vbhn-bgddt-10296.html) | Bản mới của cặp 2, bản cũ của cặp 1. DOCX, có 12 footnote ghi khoản nào sửa theo TT 57 (nhãn tham khảo cho cặp 2). |
+| TT 08/2021/TT-BGDĐT | [congbao.chinhphu.vn](https://congbao.chinhphu.vn/van-ban/thong-tu-so-08-2021-tt-bgddt-33673.html) | Bản mới của cặp 1. DOCX. Điều 2 có đính chính theo Công văn 2684/BGDĐT-GDĐH (2024). |
 
-### Cặp 3–5 (quy chế các trường, ứng viên)
+### Cặp 3–5 (quy chế các trường)
 
-| Trường | Nguồn | Ghi chú |
+Cặp 3 bắt buộc làm. Cặp 4–5 đã đạt điều kiện (1) của spec mục 6.1 (có lớp text sạch); điều kiện (2) và (3) xét ở cuối tuần 1.
+
+| Cặp | Trường | Bản cũ | Bản mới |
+|---|---|---|---|
+| 3 | ĐH Sư phạm Hà Nội 2 | [QĐ 1542/QĐ-ĐHSPHN2, 26/7/2023 (PDF)](https://philology.hpu2.edu.vn/public/fileupload/source/quy%20dinh%20dao%20t%E1%BA%A1o%20trinh%20do%20dai%20hoc.pdf) | [QĐ 1548/QĐ-ĐHSPHN2, 21/8/2026 (DOCX)](https://tuyensinh.hpu2.edu.vn/data/file/17/TS2026/Final_Quy%20dinh%20dao%20tao%20dai%20hoc.docx) |
+| 4 | ĐH KHTN – ĐHQG-HCM | QĐ 1227/QĐ-KHTN, 12/7/2018: trang 63–77 của [Sổ tay sinh viên 2020 (PDF)](https://hcmus.edu.vn/wp-content/uploads/2020/09/STSV-2020-ONLINE.pdf) | [QĐ 1175/QĐ-KHTN, 24/9/2021 (PDF)](https://www.ctda.hcmus.edu.vn/wp-content/uploads/2023/03/Quy-che-dao-tao-2021.pdf) |
+| 5 | ĐH Công nghệ GTVT | [QĐ 2284/QĐ-ĐHCNGTVT, 2021 (DOCX)](https://utt.edu.vn/vn/ct-sv/noi-quy-quy-che/quy-che-dao-tao-trinh-do-dai-hoc-theo-he-thong-tin-chi-cua-truong-dai-hoc-cong-nghe-giao-thong-van-tai-2021-a13820.html) | [QĐ 1710/QĐ-ĐHCNGTVT, 12/3/2024 (PDF)](https://fit.utt.edu.vn/storage/1747365264513k75_-_quy_ch%E1%BA%BE_%C4%90%C3%80o_t%E1%BA%A0o_(final).pdf) |
+
+### Ứng viên đã xem nhưng không dùng
+
+Đa số quy chế trường chỉ có PDF scan (ảnh, không có lớp text), nên không đạt điều kiện (1).
+
+| Trường | Văn bản đã thử | Lý do không dùng |
 |---|---|---|
-| ĐH Cần Thơ | [Quy chế 2017 có sửa đổi](https://www.ctu.edu.vn/images/upload/vbdh/vbct/QD_2017_3666_QCHV_LT_CQ_co-sua-doi.pdf); [Quy chế học vụ 2019](https://sss.ctu.edu.vn/images/upload/filechung/quy_chehocvu_2019.pdf) | Cần tìm thêm bản ban hành sau TT 08/2021 |
-| HUIT | [QĐ 3344, 05/09/2025](https://huit.edu.vn/Images/Documents/N00CT/qd-3344-ngay-05-09-quy-che-dao-tao-dai-hoc-theo-he-thong-tin-chi_last.pdf) | Cần tìm thêm bản trước đó |
-| NEU | [Dự thảo v6, 2021](https://www.neu.edu.vn/Resources/Docs/SubDomain/HomePage/ThongBao/2021/2021_5/1/Quy%20ch%E1%BA%BF%20%C4%91%C3%A0o%20t%E1%BA%A1o%20tr%C3%ACnh%20%C4%91%E1%BB%99%20%C4%91%E1%BA%A1i%20h%E1%BB%8Dc%202021%20(v6-xin%20%C3%BD%20ki%E1%BA%BFn%20to%C3%A0n%20tr%C6%B0%E1%BB%9Dng).pdf); [bản chính thức](https://daotao.neu.edu.vn/Resources/Docs/SubDomain/daotao/NewFolder/Quy%20ch%E1%BA%BF%20%C4%91%C3%A0o%20t%E1%BA%A1o%20tr%C3%ACnh%20%C4%91%E1%BB%99%20%C4%91%E1%BA%A1i%20h%E1%BB%8Dc.pdf) | Cặp dự thảo với bản chính thức, chỉnh sửa cục bộ, hợp làm tập dễ |
-| ĐH Sư phạm Hà Nội 2 | [Quy định đào tạo trình độ đại học (.docx)](https://tuyensinh.hpu2.edu.vn/data/file/17/TS2026/Final_Quy%20dinh%20dao%20tao%20dai%20hoc.docx) | Có DOCX; cần tìm bản trước đó |
-| UIT | Không bắt buộc. Có dấu vết QĐ 813/QĐ-ĐHCNTT (16/11/2017) [trong một văn bản của UIT](https://student.uit.edu.vn/sites/daa/files/202310/547-qd-dhcntt_30-8-2019_qui_dinh_dao_tao_ngoai_ngu_doi_voi_he_chinh_qui_khoa_2019_0_0.pdf) | Chưa tìm được bản gốc |
+| ĐH Cần Thơ | Quy định công tác học vụ 2021; QĐ 3266/QĐ-ĐHCT (15/8/2024) | Bản 2024 là scan; bản 2021 có lớp OCR hỏng, mất hết dấu tiếng Việt |
+| HUIT | QĐ 3020/QĐ-DCT (19/10/2023); [QĐ 3344 (05/9/2025)](https://huit.edu.vn/Images/Documents/N00CT/qd-3344-ngay-05-09-quy-che-dao-tao-dai-hoc-theo-he-thong-tin-chi_last.pdf) | Bản 2025 có text sạch nhưng bản 2023 là scan |
+| NEU | QĐ 368/QĐ-ĐHKTQD (12/4/2024); QĐ 712/QĐ-ĐHKTQD (03/6/2025) | Cả hai là scan. Cặp [dự thảo v6 2021](https://www.neu.edu.vn/Resources/Docs/SubDomain/HomePage/ThongBao/2021/2021_5/1/Quy%20ch%E1%BA%BF%20%C4%91%C3%A0o%20t%E1%BA%A1o%20tr%C3%ACnh%20%C4%91%E1%BB%99%20%C4%91%E1%BA%A1i%20h%E1%BB%8Dc%202021%20(v6-xin%20%C3%BD%20ki%E1%BA%BFn%20to%C3%A0n%20tr%C6%B0%E1%BB%9Dng).pdf) / [bản chính thức](https://daotao.neu.edu.vn/Resources/Docs/SubDomain/daotao/NewFolder/Quy%20ch%E1%BA%BF%20%C4%91%C3%A0o%20t%E1%BA%A1o%20tr%C3%ACnh%20%C4%91%E1%BB%99%20%C4%91%E1%BA%A1i%20h%E1%BB%8Dc.pdf) chưa kiểm lớp text |
+| UIT | Có dấu vết QĐ 813/QĐ-ĐHCNTT (16/11/2017) [trong một văn bản của UIT](https://student.uit.edu.vn/sites/daa/files/202310/547-qd-dhcntt_30-8-2019_qui_dinh_dao_tao_ngoai_ngu_doi_voi_he_chinh_qui_khoa_2019_0_0.pdf) | Chưa tìm được bản gốc |
 
-Mỗi văn bản tải về cần ghi vào `data/raw/README.md`: URL, ngày tải, định dạng, có lớp text không, mã hóa ký tự.
+Thêm hoặc thay văn bản nào thì ghi vào `data/raw/README.md`: URL, ngày tải, định dạng, có lớp text không, mã hóa ký tự, chỉnh sửa tay.
 
 ## 10. Danh sách đọc theo vai trò
 
