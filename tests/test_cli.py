@@ -1,3 +1,7 @@
+import os
+import subprocess
+import sys
+
 from tests.helpers import ROOT
 from vireg import pipeline
 from vireg.cli import main
@@ -81,3 +85,20 @@ def test_stage_name_passed_in_opts(tmp_path, monkeypatch):
     run_stage("match", cfg, Paths(tmp_path), opts)
     assert STAGE_SEEN == ["match"]
     assert opts.stage == ""  # caller's opts not mutated
+
+
+def test_output_is_utf8_when_console_encoding_is_not(tmp_path):
+    # Windows: stdout đi qua pipe hoặc ghi ra file thì mặc định là cp1252, không in được tiếng Việt
+    raw = tmp_path / "data/raw/toy"
+    raw.mkdir(parents=True)
+    for side in ("old", "new"):
+        lines = ["Điều 1. A", "1. Một", "30. Học phần"]
+        (raw / f"{side}.txt").write_text("\n".join(lines), encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, "-m", "vireg", "run", "--config", str(ROOT / "configs/example.yaml"),
+         "--stage", "parse", "--root", str(tmp_path)],
+        check=False, capture_output=True, cwd=ROOT,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+    assert "line not a node: '30. Học phần'" in proc.stdout.decode("utf-8")
