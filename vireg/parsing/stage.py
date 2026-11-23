@@ -13,7 +13,7 @@ from vireg.io import write_tree
 from vireg.parsing.extract import SUPPORTED, extract_text
 from vireg.parsing.normalize import normalize_text
 from vireg.parsing.stats import tree_stats
-from vireg.parsing.structure import ParseError, build_tree
+from vireg.parsing.structure import ParseError, build_tree, numbering_warnings
 from vireg.schemas import Side
 
 if TYPE_CHECKING:
@@ -61,6 +61,7 @@ def _source_label(path: Path, root: Path) -> str:
 def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
     for doc_pair in opts.doc_pairs:
         stats: dict[str, object] = {"doc_pair": doc_pair}
+        warnings: dict[str, list[str]] = {}
         for side in SIDES:
             src = find_raw_file(paths.raw_dir(doc_pair), side)
             text = normalize_text(extract_text(src))
@@ -70,6 +71,10 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
             write_tree(paths.tree(doc_pair, side), tree)
             stats[side] = tree_stats(tree)
             print(f"parse {doc_pair}/{side}: {stats[side]}")
+            warnings[side] = numbering_warnings(tree)
+            for message in warnings[side]:
+                print(f"warning {doc_pair}/{side}: {message}")
+        stats["warnings"] = warnings
         stats_path = paths.stats(doc_pair)
         stats_path.parent.mkdir(parents=True, exist_ok=True)
         stats_path.write_text(

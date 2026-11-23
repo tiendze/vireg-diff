@@ -2,11 +2,14 @@
 
 Contract (see vireg/schemas.py): every Node's text is exactly
 tree.text[span.char_start:span.char_end]; ids look like "<doc_pair>@<side>/c1", ".../d3",
-".../d3/k1", ".../d3/k1/a"; nodes are listed in document order (parent before children).
+".../d3/k1", ".../d3/k1/pa"; nodes are listed in document order (parent before children).
 
 Rules that keep the parser from being fooled by ordinary lines:
-- "N." only starts a Khoản when N is the next expected number inside the Điều (1, 2, 3, ...);
-  "a)" only starts an Điểm when it is the next expected letter (a, b, c, d, đ, e, g, ...).
+- "N." starts a Khoản when N is the next number inside the Điều (1, 2, 3, ...); "a)" starts an Điểm
+  when it is the next letter (đ, f, j, w, z may be left out: "c, d, đ, e, g" and "c, d, e, f, g").
+- Numbering mistakes of the source are kept as printed: a number skipped for good (1, 3, 4) is
+  accepted, a repeated one (3, 3) gets the id suffix "_2". A list that restarts ("1." after "5.")
+  stays text. numbering_warnings() lists all of these so nothing is swallowed silently.
 - Lines starting with "Mục" end the previous Điều but get no node (the schema has no such level).
 - A "Nơi nhận" / standalone "Phụ lục" line, or a signature title ("HIỆU TRƯỞNG",
   "KT. BỘ TRƯỞNG", ...), ends the Điều/Chương above it and is kept in tree.text but belongs to no
@@ -17,7 +20,7 @@ Rules that keep the parser from being fooled by ordinary lines:
 
 import re
 
-from vireg.parsing.refs import extract_refs, extract_terms
+from vireg.parsing.refs import extract_refs, extract_terms, substituted_refs
 from vireg.schemas import DocTree, Level, Node, Side, Span
 
 CHUONG = re.compile(r"^(?:Chương|CHƯƠNG)\s+([IVXLCDM]+|\d+)\b\s*[.:]?\s*(.*)$")
@@ -36,8 +39,12 @@ SIGNATURE = re.compile(
     r"(?:\s|$)"
 )
 
-# Order of lettered points in Vietnamese legal drafting (no f, j, w, z).
-DIEM_LETTERS = "abcdđeghiklmnopqrstuvxy"
+# Order of lettered points. Vietnamese drafting has no f, j, w, z; some schools use the Latin
+# alphabet, which has no đ: these letters may be left out.
+DIEM_LETTERS = "abcdđefghijklmnopqrstuvwxyz"
+_OPTIONAL_LETTERS = "đfjwz"
+# How many numbers/letters the source may skip before a line is taken for ordinary text.
+MAX_SKIP = 2
 _ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 
 
@@ -74,24 +81,51 @@ def _first_kind(kinds: list[str | None], start: int, wanted: set[str]) -> int:
     return len(kinds)
 
 
-def _items(lines: list[str], lo: int, hi: int, what: str) -> list[tuple[int, re.Match[str]]]:
-    """Lines in [lo, hi) that start a Khoản ("1.") or Điểm ("a)"), in the expected sequence."""
-    found: list[tuple[int, re.Match[str]]] = []
-    expected = 0  # how many items accepted so far: next must be "1" / "a"
+def _skipped(last: str | None, number: str) -> list[str] | None:
+    """Numbers/letters missing between two items; None if `number` does not come after `last`."""
+    if number.isdigit():
+        lo, hi = int(last or 0), int(number)
+        return [str(x) for x in range(lo + 1, hi)] if hi > lo else None
+    lo, hi = DIEM_LETTERS.index(last) if last else -1, DIEM_LETTERS.index(number)
+    if hi <= lo:
+        return None
+    return [c for c in DIEM_LETTERS[lo + 1 : hi] if c not in _OPTIONAL_LETTERS]
+
+
+def _items(lines: list[str], lo: int, hi: int, what: str) -> list[tuple[int, int, str]]:
+    """Lines in [lo, hi) that start a Khoản ("1.") or Điểm ("a)"): (line, end of marker, number).
+
+    See the module docstring for which numbers are accepted.
+    """
+    pattern = KHOAN if what == "khoan" else DIEM
+    marked: list[tuple[int, int, str]] = []
     for j in range(lo, hi):
-        if what == "khoan":
-            m = KHOAN.match(lines[j])
-            ok = m is not None and int(m.group(1)) == expected + 1
-        else:
-            m = DIEM.match(lines[j])
+        m = pattern.match(lines[j])
+        if m is not None:
+            number = str(int(m.group(1))) if what == "khoan" else m.group(1)
+            marked.append((j, m.end(), number))
+    found: list[tuple[int, int, str]] = []
+    last: str | None = None
+    in_sequence = True  # False after a rejected line: we may be inside a nested list
+    for a, item in enumerate(marked):
+        number = item[2]
+        skipped = _skipped(last, number)
+        if skipped is None:
+            ok = in_sequence and number == last and number not in ("1", "a")
+        elif skipped:
+            later = {it[2] for it in marked[a + 1 :]}
             ok = (
-                m is not None
-                and expected < len(DIEM_LETTERS)
-                and m.group(1) == DIEM_LETTERS[expected]
+                last is not None
+                and in_sequence
+                and len(skipped) <= MAX_SKIP
+                and later.isdisjoint(skipped)
             )
-        if ok and m is not None:
-            found.append((j, m))
-            expected += 1
+        else:
+            ok = True
+        in_sequence = ok
+        if ok:
+            found.append(item)
+            last = number
     return found
 
 
@@ -139,12 +173,14 @@ def build_tree(text: str, doc_pair: str, side: Side, source: str) -> DocTree:
     def add_items(parent_suffix: str, parent_id: str, what: str, lo: int, hi: int,
                   parent_end: int) -> int:
         found = _items(lines, lo, hi, what)
-        for a, (j, m) in enumerate(found):
+        for a, (j, marker_end, number) in enumerate(found):
             last = a + 1 == len(found)
-            s = start_of(j) + m.end()
+            s = start_of(j) + marker_end
             e = parent_end if last else start_of(found[a + 1][0]) - 1
-            number = str(int(m.group(1))) if what == "khoan" else m.group(1)
-            leaf = f"k{number}" if what == "khoan" else number
+            leaf = f"k{number}" if what == "khoan" else f"p{number}"
+            nth = sum(1 for item in found[: a + 1] if item[2] == number)
+            if nth > 1:
+                leaf = f"{leaf}_{nth}"
             suffix = f"{parent_suffix}/{leaf}"
             level: Level = "khoan" if what == "khoan" else "diem"
             node_id = add(suffix, level, number, "", s, e, parent_id, j)
@@ -211,3 +247,42 @@ def validate_tree(tree: DocTree) -> None:
             if not parent.span.char_start <= s <= e <= parent.span.char_end:
                 raise ParseError(f"{node.id}: span is not inside its parent {node.parent_id}")
         seen[node.id] = node
+
+
+def numbering_warnings(tree: DocTree) -> list[str]:
+    """Places to check by hand, in document order: Khoản/Điểm whose number jumps or repeats,
+    lines inside an Điều that look like "N." / "a)" but did not become a node, and references to a
+    skipped Khoản."""
+    prefix = f"{tree.doc_pair}@{tree.side}/"
+    found: list[tuple[int, str]] = []
+    items = [n for n in tree.nodes if n.level in ("khoan", "diem")]
+    last: dict[str | None, str] = {}  # parent id -> number of its latest child
+    for n in items:
+        short = n.id.removeprefix(prefix)
+        prev = last.get(n.parent_id)
+        if prev == n.number:
+            found.append((n.span.char_start, f"{short}: repeats number {n.number}"))
+        elif prev is not None and _skipped(prev, n.number):
+            found.append((n.span.char_start, f"{short}: jumps from {prev} to {n.number}"))
+        last[n.parent_id] = n.number
+    starts = {n.span.char_start for n in items}
+    inside = [n for n in tree.nodes if n.level != "chuong"]
+    pos = 0
+    for line in tree.text.split("\n"):
+        m = KHOAN.match(line) or DIEM.match(line)
+        if m is not None and pos + m.end() not in starts:
+            owners = [n for n in inside if n.span.char_start <= pos < n.span.char_end]
+            if owners:
+                short = owners[-1].id.removeprefix(prefix)
+                found.append((pos, f"{short}: line not a node: {line[:60]!r}"))
+        pos += len(line) + 1
+    ids = {n.id for n in tree.nodes}
+    moved: dict[tuple[int, str], str] = {}  # a child's text is in its parent's too: deepest wins
+    for n in inside:
+        for offset, quote, target in substituted_refs(n, ids):
+            moved[n.span.char_start + offset, target] = (
+                f"{n.id.removeprefix(prefix)}: {quote!r} does not exist, "
+                f"using {target.removeprefix(prefix)}"
+            )
+    found += [(start, message) for (start, _), message in moved.items()]
+    return [message for _, message in sorted(found, key=lambda f: f[0])]

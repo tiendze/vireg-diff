@@ -5,12 +5,18 @@ the tree: a reference to an Điều that is not in this document is dropped, not
 """
 
 import re
+from collections.abc import Iterator
 
 from vireg.schemas import Node
 
-# "điểm a khoản 2 Điều 5", "khoản 1 Điều 3", "Điều 3a": the longest form that matches wins.
+# "điểm a khoản 2 Điều 5", "các khoản 1, 2 và 3 của Điều này", "Điều 3a": the longest form that
+# matches wins. A comma or "của" may stand between the levels.
+_SEP = r"(?:\s*,\s*(?:(?:và|hoặc)\s+)?|\s+(?:và|hoặc)\s+)"
+_JOIN = r"\s*,?\s+(?:của\s+)?"
 _REF = re.compile(
-    r"(?:điểm\s+(?P<diem>[a-zđ])\s+)?(?:khoản\s+(?P<khoan>\d+)\s+)?Điều\s+(?P<dieu>\d+[a-zđ]?)\b",
+    rf"(?:(?P<diem>điểm\s+[a-zđ]\b(?:{_SEP}(?:điểm\s+)?[a-zđ]\b)*){_JOIN})?"
+    rf"(?:(?P<khoan>khoản\s+\d+(?:{_SEP}(?:khoản\s+)?\d+)*){_JOIN})?"
+    r"Điều\s+(?P<dieu>\d+[a-zđ]?|này)\b",
     re.IGNORECASE,
 )
 # "Điều 5 Luật Giáo dục đại học" / "Điều 5 của Thông tư 08/2021" point to another document.
@@ -27,29 +33,68 @@ def extract_refs(node: Node, ids: set[str]) -> list[str]:
     """Ids (in this tree) that `node` points to, in order of appearance, without duplicates."""
     if node.level == "chuong":
         return []
-    prefix = f"{node.doc_pair}@{node.side}/"
     found: list[str] = []
-    for m in _REF.finditer(node.text):
-        if _EXTERNAL.match(node.text[m.end() : m.end() + 80]):
-            continue
-        target = _resolve(prefix, m, ids)
-        if target is None or target == node.id or target.startswith(node.id + "/"):
-            continue
-        if target not in found:
-            found.append(target)
+    for m, dieu in _internal_refs(node):
+        for target in _resolve(dieu, m, ids):
+            if target is None or target == node.id or target.startswith(node.id + "/"):
+                continue
+            if target not in found:
+                found.append(target)
     return found
 
 
-def _resolve(prefix: str, m: re.Match[str], ids: set[str]) -> str | None:
-    dieu = f"{prefix}d{m.group('dieu').lower()}"
-    khoan, diem = m.group("khoan"), m.group("diem")
-    candidates = []
-    if diem:
-        candidates.append(f"{dieu}/k{khoan}/{diem.lower()}" if khoan else f"{dieu}/{diem.lower()}")
-    if khoan:
-        candidates.append(f"{dieu}/k{khoan}")
-    candidates.append(dieu)
-    return next((c for c in candidates if c in ids), None)
+def _internal_refs(node: Node) -> Iterator[tuple[re.Match[str], str]]:
+    """References to this document in `node`'s text, with the id of the Điều they name."""
+    prefix = f"{node.doc_pair}@{node.side}/"
+    for m in _REF.finditer(node.text):
+        if _EXTERNAL.match(node.text[m.end() : m.end() + 80]):
+            continue
+        if m.group("dieu").lower() == "này":
+            yield m, prefix + node.id.removeprefix(prefix).split("/", 1)[0]
+        else:
+            yield m, f"{prefix}d{m.group('dieu').lower()}"
+
+
+def _khoans(m: re.Match[str]) -> list[str]:
+    return re.findall(r"\d+", m.group("khoan") or "")
+
+
+def _next_khoan(dieu: str, khoan: str, ids: set[str]) -> str | None:
+    """The Khoản standing in for a number the source skipped (1, 3, 4: "khoản 2" means the one
+    printed "3."). None unless `khoan` falls in a hole between two existing Khoản."""
+    numbers = [int(i.removeprefix(f"{dieu}/k")) for i in ids
+               if re.fullmatch(re.escape(dieu) + r"/k\d+", i)]
+    n = int(khoan)
+    above = [x for x in numbers if x > n]
+    if n in numbers or not above or min(numbers) > n:
+        return None
+    return str(min(above))
+
+
+def substituted_refs(node: Node, ids: set[str]) -> list[tuple[int, str, str]]:
+    """References moved by _next_khoan: (offset in node.text, text, id used instead)."""
+    found = []
+    for m, dieu in _internal_refs(node):
+        for khoan in _khoans(m):
+            other = _next_khoan(dieu, khoan, ids)
+            if other is not None:
+                found.append((m.start(), m.group(0), f"{dieu}/k{other}"))
+    return found
+
+
+def _resolve(dieu: str, m: re.Match[str], ids: set[str]) -> list[str | None]:
+    """One target per Khoản/Điểm named; if it does not exist, the Khoản from _next_khoan, else the
+    closest existing ancestor."""
+    khoans = [_next_khoan(dieu, k, ids) or k for k in _khoans(m)] or [None]
+    diems = re.findall(r"\b[a-zđ]\b", (m.group("diem") or "").lower()) or [None]
+    targets: list[str | None] = []
+    for khoan in khoans:
+        for diem in diems:
+            parent = f"{dieu}/k{khoan}" if khoan else dieu
+            candidates = [f"{parent}/p{diem}"] if diem else []
+            candidates += [parent, dieu]
+            targets.append(next((c for c in candidates if c in ids), None))
+    return targets
 
 
 def extract_terms(nodes: list[Node]) -> dict[str, str]:
