@@ -32,4 +32,14 @@ class Backend(Protocol):
 
 
 def make_backend(cfg: LLMCfg) -> Backend:
-    raise NotImplementedError(f"backend {cfg.backend!r}: Phase 2, Task 2.3-2.4")
+    if cfg.backend == "vllm":
+        from vireg.llm.backends.vllm_backend import VLLMBackend
+
+        return VLLMBackend(cfg)
+    if cfg.backend == "openai_compat":
+        from vireg.llm.backends.openai_compat import OpenAICompatBackend
+
+        return OpenAICompatBackend(cfg)
+    if cfg.backend == "fake":
+        raise ValueError("fake backend chỉ dùng trong test (truyền backend= trực tiếp cho LLMClient)")
+    raise ValueError(f"unknown backend {cfg.backend!r}")
