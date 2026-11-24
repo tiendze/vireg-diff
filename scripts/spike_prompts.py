@@ -131,14 +131,18 @@ def run_prompts(client: LLMClient, n: int) -> dict:
     valid = [(o, exp) for (o, _), (_, _, exp) in zip(results, pairs) if o is not None]
     fresh = [lg for _, lg in results if not lg.cached]
     gen_tokens = sum(lg.completion_tokens for lg in fresh)
+    # backends time only generation (vLLM loads the model before its timer starts), so the sum of
+    # latencies is generation time; wall_s also includes downloading and loading the model
+    gen_s = sum(lg.latency_ms for lg in fresh) / 1000
     return {
         "n": n,
         "schema_valid": len(valid),
         "schema_valid_rate": round(len(valid) / n, 3),
         "khop_nhan_du_kien": sum(o.label.value == exp for o, exp in valid),
         "cached": n - len(fresh),
-        "wall_s": round(wall, 2),
-        "gen_tokens_per_s": round(gen_tokens / wall, 1) if fresh and wall > 0 else None,
+        "wall_s_gom_tai_model": round(wall, 2),
+        "gen_s": round(gen_s, 2),
+        "gen_tokens_per_s": round(gen_tokens / gen_s, 1) if gen_s > 0 else None,
         "avg_prompt_tokens": round(sum(lg.prompt_tokens for _, lg in results) / n, 1),
         "avg_completion_tokens": round(sum(lg.completion_tokens for _, lg in results) / n, 1),
         "loi_vi_du": [lg.error for _, lg in results if lg.error][:3],
@@ -153,13 +157,12 @@ def run_long(client: LLMClient, paths: Paths, dp: str) -> dict:
     ]
     record = {"doc_pair": dp, "chars": len(old.text) + len(new.text),
               "dieu_that": [len(old.nodes_at("dieu")), len(new.nodes_at("dieu"))]}
-    start = time.perf_counter()
     try:
         out, log = client.complete(messages, LongOut)
     except (ValueError, RuntimeError) as err:  # e.g. prompt longer than max_model_len, CUDA OOM
         record.update(ok=False, error=f"{type(err).__name__}: {str(err)[:300]}")
         return record
-    record.update(ok=out is not None, prompt_tokens=log.prompt_tokens, wall_s=round(time.perf_counter() - start, 1),
+    record.update(ok=out is not None, prompt_tokens=log.prompt_tokens, gen_s=round(log.latency_ms / 1000, 1),
                   tra_loi=out.model_dump() if out else None, error=log.error)
     return record
 
@@ -182,12 +185,14 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = load_config(args.config)
     paths = Paths(Path(args.root))
-    test = f"long:{args.long_doc_pair}" if args.long_doc_pair else f"prompts:{args.n}"
-    client = LLMClient(cfg.llm, DiskCache(paths.llm_cache_dir()),
-                       paths.llm_log(cfg.name, "spike", test.split(":")[0]))
+    test = f"long-{args.long_doc_pair}" if args.long_doc_pair else "prompts"
+    client = LLMClient(cfg.llm, DiskCache(paths.llm_cache_dir()), paths.llm_log(cfg.name, "spike", test))
+    # only vLLM models are Hugging Face repos; an Ollama tag like "qwen2.5:7b" is not a valid repo id
+    sha = _resolve_revision(cfg.llm.model, cfg.llm.model_version) if cfg.llm.backend == "vllm" else None
     record = {"config": cfg.name, "test": test, "model": cfg.llm.model, "model_version": cfg.llm.model_version,
-              "resolved_sha": _resolve_revision(cfg.llm.model, cfg.llm.model_version),
-              "extra": cfg.llm.extra, "versions": _versions(), "fingerprint": fingerprint()}
+              "resolved_sha": sha, "extra": cfg.llm.extra, "versions": _versions(), "fingerprint": fingerprint()}
+    if not args.long_doc_pair:
+        record["n"] = args.n
     if args.long_doc_pair:
         record.update(run_long(client, paths, args.long_doc_pair))
     else:
