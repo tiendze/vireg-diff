@@ -14,10 +14,6 @@ from vireg.llm.backends import BackendRequest, BackendResult
 if TYPE_CHECKING:
     from vireg.config import LLMCfg
 
-# keys of llm.extra passed straight to vllm.LLM(...)
-LLM_KWARGS = ("quantization", "tensor_parallel_size", "max_model_len", "dtype")
-
-
 class VLLMBackend:
     name = "vllm"
 
@@ -29,9 +25,9 @@ class VLLMBackend:
         if self._llm is None:
             from vllm import LLM
 
-            kwargs = {k: self.cfg.extra[k] for k in LLM_KWARGS if k in self.cfg.extra}
-            # model_version is the Hugging Face revision, so the exact weights are pinned (NFR-02)
-            self._llm = LLM(model=self.cfg.model, revision=self.cfg.model_version, **kwargs)
+            # llm.extra goes straight to vllm.LLM (quantization, dtype, max_model_len, tensor_parallel_size,
+            # gpu_memory_utilization, enforce_eager, ...); model_version is the Hugging Face revision (NFR-02)
+            self._llm = LLM(model=self.cfg.model, revision=self.cfg.model_version, **self.cfg.extra)
         return self._llm
 
     def _sampling_params(self, req: BackendRequest):

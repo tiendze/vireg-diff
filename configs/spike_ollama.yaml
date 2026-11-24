@@ -1,0 +1,13 @@
+# Spike Task 2.5, phương án dự phòng (cổng D3): Ollama chạy ngay trong Kaggle, gọi qua endpoint
+# tương thích OpenAI. model_version ghi tag của Ollama vì Ollama không dùng revision Hugging Face.
+name: spike_ollama
+doc_pairs: [p1]
+match: {method: none}
+classify: {method: none}
+verify: {}
+llm:
+  backend: openai_compat
+  model: qwen2.5:7b
+  model_version: ollama-qwen2.5-7b
+  max_tokens: 512
+  base_url: http://localhost:11434/v1

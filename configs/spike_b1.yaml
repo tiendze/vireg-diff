@@ -1,0 +1,14 @@
+# Spike Task 2.5, cổng D4: một prompt chứa cả hai văn bản (cỡ B1) trên 2×T4 (tensor parallel).
+# Qwen2.5 đọc tối đa 32768 token khi không bật mở rộng ngữ cảnh; prompt dài hơn sẽ bị từ chối,
+# script ghi lại lỗi đó (đó cũng là một kết quả cho D4).
+name: spike_b1
+doc_pairs: [p1]
+match: {method: none}
+classify: {method: none}
+verify: {}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-14B-Instruct-AWQ
+  model_version: main
+  max_tokens: 256
+  extra: {quantization: awq, dtype: half, max_model_len: 32768, tensor_parallel_size: 2}
