@@ -62,11 +62,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.force_dev_nodes:
         text = Path(args.force_dev_nodes).read_text(encoding="utf-8-sig")
         forced = {line.strip() for line in text.splitlines() if line.strip()}
-    gold = load_gold(paths, args.doc_pairs, None)
+    if len(set(args.doc_pairs)) != len(args.doc_pairs):
+        parser.error("--doc-pairs has a repeated name")
+    per_file = {dp: load_gold(paths, [dp], None) for dp in args.doc_pairs}
+    for dp, rows in per_file.items():
+        stray = [row.pair_id for row in rows if row.doc_pair != dp]
+        if stray:
+            parser.error(f"{paths.gold_pairs(dp)}: rows with another doc_pair: {stray}")
+    gold = [row for rows in per_file.values() for row in rows]
     result = assign_split(gold, args.dev_size, args.seed, forced)
 
-    for dp in args.doc_pairs:
-        write_jsonl(paths.gold_pairs(dp), [row for row in result if row.doc_pair == dp])
+    start = 0
+    for dp, rows in per_file.items():
+        write_jsonl(paths.gold_pairs(dp), result[start : start + len(rows)])
+        start += len(rows)
 
     tally = Counter((row.doc_pair, row.difficulty, row.split) for row in result)
     for dp, difficulty in sorted({key[:2] for key in tally}):

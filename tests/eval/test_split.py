@@ -185,3 +185,24 @@ def test_cli_round_trip_is_idempotent(tmp_path, capsys):
     assert {r.old_ids[0] for r in rows if r.split == "dev"} >= {"p1@old/d0", "p1@old/d1"}
     assert main(argv) == 0
     assert digest(paths, ["p1", "p2"]) == first
+
+
+def run_refused(tmp_path, files, doc_pairs):
+    paths = Paths(tmp_path)
+    for dp, rows in files.items():
+        write_jsonl(paths.gold_pairs(dp), rows)
+    before = digest(paths, files)
+    argv = ["--root", str(tmp_path), "--doc-pairs", *doc_pairs, "--dev-size", "5"]
+    with pytest.raises(SystemExit):
+        main(argv)
+    assert digest(paths, files) == before
+
+
+def test_cli_refuses_row_whose_doc_pair_is_not_its_directory(tmp_path):
+    p1 = make_rows({("p1", "easy"): 5}) + make_rows({("p2", "easy"): 1}, start=100)
+    p2 = make_rows({("p2", "easy"): 5}, start=200)
+    run_refused(tmp_path, {"p1": p1, "p2": p2}, ["p1", "p2"])
+
+
+def test_cli_refuses_repeated_doc_pair(tmp_path):
+    run_refused(tmp_path, {"p1": make_rows({("p1", "easy"): 5})}, ["p1", "p1"])
