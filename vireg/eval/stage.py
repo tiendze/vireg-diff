@@ -35,7 +35,7 @@ def _nan_to_none(x):
     return x
 
 
-def _read_changes(cfg: RunConfig, paths: Paths, dp: str) -> list[Change]:
+def read_changes(cfg: RunConfig, paths: Paths, dp: str) -> list[Change]:
     verified, changes = paths.verified(cfg.name, dp), paths.changes(cfg.name, dp)
     for path in (verified, changes):
         if path.exists():
@@ -69,7 +69,7 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
             for name, sub in subsets.items()
         }
     if cfg.classify.method != "none":
-        changes = [c for dp in dps for c in _read_changes(cfg, paths, dp)]
+        changes = [c for dp in dps for c in read_changes(cfg, paths, dp)]
         trees = {(dp, s): read_tree(paths.tree(dp, s)) for dp in dps for s in ("old", "new")}
         aligned = {name: align_changes(changes, sub) for name, sub in subsets.items()}
         out["classification"] = {n: classification_metrics(a) for n, a in aligned.items()}
