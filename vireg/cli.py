@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from vireg.config import load_config
+from vireg.eval.report import write_report
 from vireg.paths import Paths
 from vireg.pipeline import STAGES, StageOpts, run_stage
 
@@ -16,13 +17,20 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--doc-pair", nargs="+", help="mặc định: cfg.doc_pairs")
     run.add_argument("--cache-only", action="store_true", help="chỉ dùng cache, không gọi LLM thật")
     run.add_argument("--root", help="thư mục gốc dữ liệu (mặc định: thư mục hiện tại)")
+    report = sub.add_parser("report", help="gom metrics.json của nhiều config thành bảng markdown")
+    report.add_argument("--configs", nargs="+", required=True, help="tên config, theo thứ tự hiện")
+    report.add_argument("--out", required=True, help="file markdown đầu ra")
+    report.add_argument("--root", help="thư mục gốc dữ liệu (mặc định: thư mục hiện tại)")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    cfg = load_config(args.config)
     paths = Paths(Path(args.root) if args.root else Path.cwd())
+    if args.command == "report":
+        write_report(paths, args.configs, Path(args.out))
+        return 0
+    cfg = load_config(args.config)
     opts = StageOpts(doc_pairs=args.doc_pair or cfg.doc_pairs, cache_only=args.cache_only)
     try:
         run_stage(args.stage, cfg, paths, opts)
