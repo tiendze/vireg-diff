@@ -37,6 +37,14 @@ def _nan_to_none(x):
 
 def read_changes(cfg: RunConfig, paths: Paths, dp: str) -> list[Change]:
     verified, changes = paths.verified(cfg.name, dp), paths.changes(cfg.name, dp)
+    if (
+        verified.exists()
+        and changes.exists()
+        and changes.stat().st_mtime > verified.stat().st_mtime
+    ):
+        raise RuntimeError(
+            f"{changes} is newer than {verified}: verified.jsonl is stale, rerun the verify stage"
+        )
     for path in (verified, changes):
         if path.exists():
             return read_jsonl(path, Change)
@@ -46,6 +54,8 @@ def read_changes(cfg: RunConfig, paths: Paths, dp: str) -> list[Change]:
 def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
     dps = opts.doc_pairs
     gold = load_gold(paths, dps, cfg.split)
+    if not gold:
+        raise ValueError(f"no gold row has split={cfg.split!r} in doc pairs {sorted(dps)}")
     subsets = {
         "all": gold,
         "easy": [g for g in gold if g.difficulty == "easy"],
@@ -55,6 +65,7 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
         "config": cfg.name,
         "split": cfg.split,
         "n_gold": len(gold),
+        "n_duplicate_changes": 0,
         "doc_pairs": sorted(dps),
         "matching": None,
         "classification": None,
@@ -62,7 +73,8 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
         "indirect": None,
         "citation": None,
     }
-    if cfg.match.method != "none" and not cfg.classify.oracle:
+    # e2e configs read the pairs of cfg.classify.match_from: those numbers belong to that row
+    if cfg.match.method != "none" and not cfg.classify.oracle and not cfg.classify.match_from:
         pred = [p for dp in dps for p in read_jsonl(paths.pairs(cfg.name, dp), Pair)]
         out["matching"] = {
             name: {**recall_at_k(pred, sub), "mrr": mrr(pred, sub), **pair_prf(pred, sub)}
@@ -70,15 +82,17 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
         }
     if cfg.classify.method != "none":
         changes = [c for dp in dps for c in read_changes(cfg, paths, dp)]
+        out["n_duplicate_changes"] = len(changes) - len({c.pair_id for c in changes})
         trees = {(dp, s): read_tree(paths.tree(dp, s)) for dp in dps for s in ("old", "new")}
         aligned = {name: align_changes(changes, sub) for name, sub in subsets.items()}
         out["classification"] = {n: classification_metrics(a) for n, a in aligned.items()}
         out["detection"] = {n: detection_metrics(a) for n, a in aligned.items()}
         out["indirect"] = {n: indirect_metrics(a) for n, a in aligned.items()}
-        out["citation"] = {
-            n: citation_accuracy([c for _, c, _ in a if c is not None], trees)
-            for n, a in aligned.items()
-        }
+        out["citation"] = {}
+        for name, sub in subsets.items():
+            nodes = {i for g in sub for i in g.old_ids + g.new_ids}
+            scoped = [c for c in changes if nodes.intersection(c.old_ids + c.new_ids)]
+            out["citation"][name] = citation_accuracy(scoped, trees)
     logs = [
         entry
         for dp in dps

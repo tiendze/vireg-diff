@@ -187,6 +187,18 @@ def test_cli_round_trip_is_idempotent(tmp_path, capsys):
     assert digest(paths, ["p1", "p2"]) == first
 
 
+def test_equal_size_strata_do_not_pick_the_same_positions():
+    rows = make_rows(EVEN)
+    out = assign_split(rows, dev_size=20, seed=3)
+    picks = []
+    for stratum in EVEN:
+        ids = sorted(r.pair_id for r in out if (r.doc_pair, r.difficulty) == stratum)
+        dev = {r.pair_id for r in out if (r.doc_pair, r.difficulty) == stratum and r.split == "dev"}
+        picks.append(tuple(i for i, pid in enumerate(ids) if pid in dev))
+    assert len(picks[0]) == 5
+    assert len(set(picks)) > 1
+
+
 def run_refused(tmp_path, files, doc_pairs):
     paths = Paths(tmp_path)
     for dp, rows in files.items():
@@ -206,3 +218,16 @@ def test_cli_refuses_row_whose_doc_pair_is_not_its_directory(tmp_path):
 
 def test_cli_refuses_repeated_doc_pair(tmp_path):
     run_refused(tmp_path, {"p1": make_rows({("p1", "easy"): 5})}, ["p1", "p1"])
+
+
+def test_cli_refuses_duplicate_pair_id_and_lists_it(tmp_path, capsys):
+    rows = make_rows({("p1", "easy"): 5})
+    run_refused(tmp_path, {"p1": [*rows, rows[2]]}, ["p1"])
+    assert rows[2].pair_id in capsys.readouterr().err
+
+
+def test_cli_refuses_node_in_two_rows_and_lists_it(tmp_path, capsys):
+    rows = make_rows({("p1", "easy"): 5})
+    again = row("p1", 1, "easy", new=["p1@new/d900"])  # old d1 is already in rows[1]
+    run_refused(tmp_path, {"p1": [*rows, again]}, ["p1"])
+    assert "p1@old/d1" in capsys.readouterr().err

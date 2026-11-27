@@ -39,7 +39,7 @@ def assign_split(
     # 4. sample inside each stratum
     for key, idx in strata.items():
         idx = sorted(idx, key=lambda i: (out[i].pair_id, i))
-        dev = set(random.Random(seed).sample(idx, take[key]))
+        dev = set(random.Random(f"{seed}:{key[0]}:{key[1]}").sample(idx, take[key]))
         # 5. the rest is test
         for i in idx:
             out[i] = out[i].model_copy(update={"split": "dev" if i in dev else "test"})
@@ -70,6 +70,13 @@ def main(argv: list[str] | None = None) -> int:
         if stray:
             parser.error(f"{paths.gold_pairs(dp)}: rows with another doc_pair: {stray}")
     gold = [row for rows in per_file.values() for row in rows]
+    dup_pairs = sorted(p for p, n in Counter(row.pair_id for row in gold).items() if n > 1)
+    node_rows = Counter(n for row in gold for n in set(row.old_ids + row.new_ids))
+    dup_nodes = sorted(n for n, k in node_rows.items() if k > 1)
+    if dup_pairs or dup_nodes:
+        parser.error(
+            f"duplicate pair_id: {dup_pairs}; node ids in more than one row: {dup_nodes}"
+        )
     result = assign_split(gold, args.dev_size, args.seed, forced)
 
     start = 0

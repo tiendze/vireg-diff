@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 
 import pytest
@@ -14,10 +15,11 @@ from vireg.pipeline import StageOpts
 from vireg.schemas import Change, Label, LLMCallLog, Pair
 
 
-def make_cfg(name="t", split="dev", match="none", classify="c0", oracle=False):
+def make_cfg(name="t", split="dev", match="none", classify="c0", oracle=False, match_from=None):
     return RunConfig.model_validate({
         "name": name, "doc_pairs": ["toy"], "split": split, "locked": split == "test",
-        "match": {"method": match}, "classify": {"method": classify, "oracle": oracle},
+        "match": {"method": match},
+        "classify": {"method": classify, "oracle": oracle, "match_from": match_from},
         "verify": {},
     })  # fmt: skip
 
@@ -44,8 +46,9 @@ def log(**kw):
 def test_dev_scores_only_dev_rows(toy_paths):
     put_changes(toy_paths)
     m = evaluate(toy_paths, make_cfg())
-    assert set(m) == {"config", "split", "n_gold", "doc_pairs", "matching", "classification",
-                      "detection", "indirect", "citation", "ops"}  # fmt: skip
+    assert set(m) == {"config", "split", "n_gold", "n_duplicate_changes", "doc_pairs", "matching",
+                      "classification", "detection", "indirect", "citation", "ops"}  # fmt: skip
+    assert m["n_duplicate_changes"] == 0
     assert (m["config"], m["split"], m["n_gold"], m["doc_pairs"]) == ("t", "dev", 3, ["toy"])
     assert m["matching"] is None
     cls = m["classification"]
@@ -163,7 +166,7 @@ def test_report_missing_config_renders_dash(toy_paths, tmp_path):
     assert rc == 0
     for title in ("Ghép cặp", "Phân loại", "Phát hiện, trích dẫn, chi phí", "Gián tiếp"):
         assert f"## {title}" in text
-    assert "| nope | all | — | — | — | — | — | — | — |" in text
+    assert "| nope | all | — | — | — | — | — | — | — | — | — |" in text
     assert "| nope | hard | — | — |" in text
 
 
@@ -176,15 +179,111 @@ def test_report_present_config_cells(toy_paths, tmp_path):
                str(toy_paths.root)])  # fmt: skip
     lines = out.read_text(encoding="utf-8").splitlines()
     assert rc == 0
-    assert "| config | subset | macro-F1 | coarse_acc |" in lines
-    assert "| t | all | 1.000 | 1.000 |" in lines
-    assert "| t | hard | 1.000 | 1.000 |" in lines
-    assert "| config | subset | R@1 | R@3 | R@5 | MRR | P | R | F1 |" in lines
-    assert "| t | all | — | — | — | — | — | — | — |" in lines  # matching is null
-    cost = "| t | all | 1.000 | 1.000 | 1.000 | 4 | 2 | 20 | 10 | 200 |"
+    head = "| config | subset | split | n_gold | macro-F1 | coarse_acc | F1_REWORDED |"
+    assert head in lines
+    assert "| t | all | dev | 3 | 1.000 | 1.000 | — |" in lines  # no REWORDED in dev
+    assert "| t | hard | dev | 3 | 1.000 | 1.000 | — |" in lines
+    assert "| config | subset | split | n_gold | R@1 | R@3 | R@5 | MRR | P | R | F1 |" in lines
+    matching = "| t | all | dev | 3 | — | — | — | — | — | — | — |"
+    assert matching in lines  # matching is null
+    cost = "| t | all | dev | 3 | 1.000 | 1.000 | 1.000 | 4 | 2 | 20 | 10 | 200 |"
     assert cost in lines
-    assert "| t | hard | 1.000 | 1.000 | 1.000 | 1 | — | — | — | — |" in lines
-    assert "| t | all | 1 | — | — |" in lines  # indirect: n, R, P (R and P undefined)
-    assert lines.index("| nope | all | — | — | — | — | — | — | — |") < lines.index(
-        "| t | all | — | — | — | — | — | — | — |"
-    )
+    assert "| t | hard | dev | 3 | 1.000 | 1.000 | 1.000 | 1 | — | — | — | — |" in lines
+    assert "| t | all | dev | 3 | 1 | — | — |" in lines  # indirect: n, R, P (R and P undefined)
+    assert lines.index("| nope | all | — | — | — | — | — | — | — | — | — |") < lines.index(matching)
+
+
+def test_report_shows_reworded_f1_from_per_class(toy_paths, tmp_path):
+    put_changes(toy_paths)
+    evaluate(toy_paths, make_cfg(split="test"))  # d6 is REWORDED in gold, predicted otherwise
+    out = tmp_path / "tables.md"
+    main(["report", "--configs", "t", "--out", str(out), "--root", str(toy_paths.root)])
+    lines = out.read_text(encoding="utf-8").splitlines()
+    assert "| t | all | test | 4 | 0.667 | 0.750 | 0.000 |" in lines
+    assert "| t | hard | test | 4 | 1.000 | 1.000 | — |" in lines
+
+
+def stale_verified(paths, newer_changes):
+    put_changes(paths)
+    changes = read_jsonl(paths.changes("t", "toy"), Change)
+    write_jsonl(paths.verified("t", "toy"), changes)
+    v, c = paths.verified("t", "toy"), paths.changes("t", "toy")
+    base = v.stat().st_mtime
+    os.utime(v, (base, base))
+    delta = 10 if newer_changes else 0
+    os.utime(c, (base + delta, base + delta))
+
+
+def test_changes_newer_than_verified_is_loud(toy_paths):
+    stale_verified(toy_paths, newer_changes=True)
+    with pytest.raises(RuntimeError, match="verified.jsonl") as exc:
+        evaluate(toy_paths, make_cfg())
+    assert "changes.jsonl" in str(exc.value) and "verify" in str(exc.value)
+    assert not toy_paths.metrics("t").exists()
+
+
+def test_equal_mtime_prefers_verified(toy_paths):
+    stale_verified(toy_paths, newer_changes=False)
+    assert evaluate(toy_paths, make_cfg())["classification"]["all"]["macro_f1"] == 1.0
+
+
+def test_misgrouped_change_still_scored_for_citations(toy_paths):
+    put_changes(toy_paths)
+    dst = toy_paths.changes("t", "toy")
+    changes = read_jsonl(dst, Change)
+    for c in changes:
+        if c.pair_id.endswith("d3"):
+            c.pair_id = "toy@old/d3|other"  # grouped differently from gold: NO_MATCH
+    write_jsonl(dst, changes)
+    m = evaluate(toy_paths, make_cfg())
+    assert m["classification"]["all"]["per_class"]["MODIFIED_NUMBER"] == 0.0
+    assert m["citation"]["all"] == {"n": 4, "valid_rate": 1.0}
+    assert m["citation"]["easy"]["n"] == 3
+
+
+def test_changes_of_other_split_not_in_citation_scope(toy_paths):
+    put_changes(toy_paths)
+    m = evaluate(toy_paths, make_cfg(split="test"))  # d2 d4 d5 d6; d6 has one invalid citation
+    assert m["citation"]["all"]["n"] == 4  # d4:1, d5(added):1, d6:2 ; d1 d3 d5old excluded
+    assert m["citation"]["all"]["valid_rate"] == 0.75
+
+
+def test_match_from_nulls_matching_without_reading_pairs(toy_paths):
+    put_changes(toy_paths)
+    m = evaluate(toy_paths, make_cfg(match="a0", match_from="a4"))
+    assert m["matching"] is None
+
+
+def test_split_and_n_gold_columns_show_dev_in_a_table(toy_paths, tmp_path):
+    put_changes(toy_paths)
+    evaluate(toy_paths, make_cfg())
+    out = tmp_path / "t.md"
+    main(["report", "--configs", "t", "--out", str(out), "--root", str(toy_paths.root)])
+    text = out.read_text(encoding="utf-8")
+    assert text.count("| t | all | dev | 3 |") == 4
+
+
+def test_no_gold_row_for_split_raises_and_writes_nothing(toy_paths):
+    put_changes(toy_paths)
+    rows = [g for g in load_gold(toy_paths, ["toy"], None) if g.split == "test"]
+    write_jsonl(toy_paths.gold_pairs("toy"), rows)  # no dev row left
+    with pytest.raises(ValueError, match="dev") as exc:
+        evaluate(toy_paths, make_cfg())
+    assert "toy" in str(exc.value)
+    assert not toy_paths.metrics("t").exists()
+
+
+def test_duplicate_changes_are_counted(toy_paths):
+    dst = put_changes(toy_paths)
+    lines = dst.read_text(encoding="utf-8").splitlines()
+    dst.write_text("\n".join([*lines, lines[0], lines[2]]) + "\n", encoding="utf-8")
+    m = evaluate(toy_paths, make_cfg())
+    assert m["n_duplicate_changes"] == 2
+    assert m["classification"]["all"]["macro_f1"] == 1.0  # first one wins
+
+
+def test_classify_none_has_zero_duplicates(toy_paths):
+    pairs = toy_paths.pairs("t", "toy")
+    pairs.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(FIX / "pairs_a0.jsonl", pairs)
+    assert evaluate(toy_paths, make_cfg(match="a0", classify="none"))["n_duplicate_changes"] == 0
