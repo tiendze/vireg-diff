@@ -1,4 +1,7 @@
 # Spike Task 2.5 trên Kaggle (1×T4). Xem ghi chú trong spike_7b.yaml.
+# Spike 27/11 với max_model_len 8192 lỗi: 14B chiếm 9,38 GiB, chỉ còn 1,3 GiB cho KV cache trong khi
+# 8192 token cần 1,5 GiB. Hạ xuống 4096 (prompt C1/C2 ngắn hơn nhiều) và bỏ CUDA graph (enforce_eager)
+# để có thêm bộ nhớ. Cấu hình này CHƯA được chạy lại trên Kaggle.
 name: spike_14b
 doc_pairs: [p1]
 match: {method: none}
@@ -7,6 +10,6 @@ verify: {}
 llm:
   backend: vllm
   model: Qwen/Qwen2.5-14B-Instruct-AWQ
-  model_version: main
+  model_version: 539535859b135b0244c91f3e59816150c8056698
   max_tokens: 512
-  extra: {quantization: awq, dtype: half, max_model_len: 8192}
+  extra: {quantization: awq, dtype: half, max_model_len: 4096, enforce_eager: true}
