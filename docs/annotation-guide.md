@@ -4,8 +4,8 @@ Người soạn: TV-Dữ liệu · v1: 2026-11-24 · v2: 2026-12-01 · Dùng cho
 đầy đủ (Task 1.8)
 
 > **v2:** thêm mục 13 (luật L1–L8 chốt sau buổi gán thử, mẫu evidence, các quy tắc chung đã chốt).
-> Luật ở mục 13 khác với mục 0–12 thì theo mục 13. Hai việc còn **chờ chốt** (G1 thuật ngữ p3, G3 số liệu)
-> được ghi rõ trong mục 13.4.
+> Luật ở mục 13 khác với mục 0–12 thì theo mục 13. G1 (thuật ngữ p3) và G3 (số liệu) đã chốt ngày 02/12,
+> xem mục 13.4.
 
 ## 0. Tóm tắt trong 1 phút
 
@@ -241,13 +241,13 @@ Các hàng khác để nguyên, đừng xóa. Gán xong:
   `d16`). Khoản đó chỉ có ở bản mới thì dùng id bên mới.
 - Hàng không có `has_refs` thì để trống `indirect` (hiểu là 0), không ghi `0`.
 
-### 13.4. Còn chờ chốt
+### 13.4. Quy tắc chốt ngày 02/12 (nhóm trưởng: theo đề xuất, giữ schema)
 
-| Mục | Câu hỏi | Hàng đang ghi `PHÂN VÂN` |
+| Mục | Quy tắc đã chốt | Hàng áp dụng |
 |---|---|---|
-| **G1** thuật ngữ p3 | "vừa làm vừa học" → "đào tạo thường xuyên"; "trực tuyến" → "phương thức từ xa": cùng phạm vi (`REWORDED`) hay rộng hơn (`MODIFIED_SCOPE`)? "sinh viên" → "người học" đang chốt cùng nghĩa | p3: d4/k2, d9/k2, d16/k3 |
-| **G3** số liệu | Đề xuất: `NUMBER` khi giá trị hoặc độ chính xác của một số **đã có** bị đổi, hoặc số bị mất theo L7; `CONDITION` khi thêm ngưỡng/quy tắc mới, đổi toán tử ("2" → "ít nhất 2"), bỏ hẳn ngưỡng không giao trường quy định | p1: d23/k1 |
-| V2-22 | p5 d20/k5 "khoản trên": mọi khoản phía trên hay chỉ khoản ngay trước? Cần đọc bản gốc | p5: d22/k4 |
+| **G1** thuật ngữ p3 | "sinh viên" → "người học", "vừa làm vừa học" → "đào tạo thường xuyên", "trực tuyến" → "phương thức từ xa": văn bản không định nghĩa thuật ngữ mới rộng hơn, nên coi là **chỉ đổi tên** (`REWORDED`, L5). Chỉ ghi `MODIFIED_SCOPE` khi chính Khoản đó cho thấy phạm vi đổi | p3: d4/k2, d9/k2, d16/k3 |
+| **G3** số liệu | `MODIFIED_NUMBER` khi giá trị hoặc độ chính xác của một số **đã có** bị đổi, hoặc số bị mất khi để trường tự quy định (L7). `MODIFIED_CONDITION` khi thêm ngưỡng/quy tắc mới, đổi toán tử ("2" → "ít nhất 2"), hoặc bỏ hẳn một ngưỡng mà không giao trường quy định | p1: d23/k1 |
+| V2-22 | p5 d20/k5 "khoản trên" = mọi khoản phía trên (bản cũ liệt kê đủ "khoản 1, 2, 3, 4") → `REWORDED`, indirect = 1 | p5: d22/k4 |
 
 ### 13.5. Cách viết evidence (mục C) và quy trình Task 1.8
 
