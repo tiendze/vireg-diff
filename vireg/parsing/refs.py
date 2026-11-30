@@ -7,7 +7,7 @@ the tree: a reference to an Điều that is not in this document is dropped, not
 import re
 from collections.abc import Iterator
 
-from vireg.schemas import Node
+from vireg.schemas import DocTree, Node
 
 # "điểm a khoản 2 Điều 5", "các khoản 1, 2 và 3 của Điều này", "Điều 3a": the longest form that
 # matches wins. A comma or "của" may stand between the levels.
@@ -114,3 +114,41 @@ def extract_terms(nodes: list[Node]) -> dict[str, str]:
                 if len(term.split()) <= 8:
                     terms.setdefault(term, node.id)
     return terms
+
+
+def unresolved_refs(node: Node, ids: set[str]) -> list[tuple[int, str]]:
+    """References to this document whose exact Điều/Khoản/Điểm is not in the tree.
+
+    Returns (offset in node.text, matched text). A Khoản the source skipped and _next_khoan stands
+    in for counts as resolved. extract_refs falls back to the closest existing ancestor for these;
+    this function reports them so stats can show how many references were only partly resolved.
+    """
+    if node.level == "chuong":
+        return []
+    found = []
+    for m, dieu in _internal_refs(node):
+        khoans = [_next_khoan(dieu, k, ids) or k for k in _khoans(m)] or [None]
+        diems = re.findall(r"\b[a-zđ]\b", (m.group("diem") or "").lower()) or [None]
+        parents = [f"{dieu}/k{k}" if k else dieu for k in khoans]
+        wanted = [f"{p}/p{d}" if d else p for p in parents for d in diems]
+        if any(w not in ids for w in wanted):
+            found.append((m.start(), m.group(0)))
+    return found
+
+
+def term_usage(node: Node, tree: DocTree) -> list[str]:
+    """Glossary terms (keys of tree.terms) used in node.text, in order of first appearance.
+
+    Case-insensitive, whole words only. A term is skipped in the node that defines it and in that
+    node's ancestors (the "Giải thích từ ngữ" Điều does not "use" its own definitions).
+    This is the one definition shared by annotate (has_crossref) and the agent (Phase 6).
+    """
+    text = node.text.lower()
+    hits = []
+    for term, defining_id in tree.terms.items():
+        if defining_id == node.id or defining_id.startswith(node.id + "/"):
+            continue
+        m = re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text)
+        if m:
+            hits.append((m.start(), term))
+    return [term for _, term in sorted(hits)]

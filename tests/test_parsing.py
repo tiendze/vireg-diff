@@ -10,6 +10,7 @@ from vireg.config import RunConfig
 from vireg.io import read_tree
 from vireg.parsing.extract import extract_text
 from vireg.parsing.normalize import drop_repeated_lines, normalize_text
+from vireg.parsing.refs import term_usage, unresolved_refs
 from vireg.parsing.stage import find_raw_file, run
 from vireg.parsing.stats import tree_stats
 from vireg.parsing.structure import ParseError, build_tree, numbering_warnings, validate_tree
@@ -291,8 +292,45 @@ def test_toy_stats():
     tree = read_tree(FIX / "old.tree.json")
     assert tree_stats(tree) == {
         "chars": len(tree.text), "chuong": 2, "dieu": 6, "khoan": 3, "diem": 0,
-        "nodes_with_refs": 1, "terms": 1,
+        "nodes_with_refs": 1, "unresolved_refs": 0, "terms": 1,
     }
+
+
+def test_term_usage(toy_trees):
+    old, _ = toy_trees
+    assert old.terms == {"tín chỉ": "toy@old/d2/k1"}
+    assert term_usage(old.node("toy@old/d3/k1"), old) == ["tín chỉ"]
+    assert term_usage(old.node("toy@old/d3"), old) == ["tín chỉ"]
+    # the defining Khoản and its Điều do not "use" the term
+    assert term_usage(old.node("toy@old/d2/k1"), old) == []
+    assert term_usage(old.node("toy@old/d2"), old) == []
+    assert term_usage(old.node("toy@old/d1"), old) == []
+
+
+def test_term_usage_whole_words_in_order():
+    tree = build_tree(
+        "Điều 1. Giải thích từ ngữ\n1. Học phần là khối lượng kiến thức.\n2. Tín chỉ là đơn vị.\n"
+        "Điều 2. Đăng ký\nTín chỉa không tính; mỗi học phần có ít nhất một Tín chỉ.",
+        "t", "old", "",
+    )
+    tree.terms = {"tín chỉ": "t@old/d1/k2", "học phần": "t@old/d1/k1"}
+    # "tín chỉa" is not the word "tín chỉ"; order follows the text, not tree.terms
+    assert term_usage(tree.node("t@old/d2"), tree) == ["học phần", "tín chỉ"]
+
+
+def test_unresolved_refs_counted_once_per_place():
+    tree = build_tree(
+        "Điều 1. A\n1. Theo khoản 9 Điều 2 và Điều 7.\n2. Theo khoản 1 Điều 2.\n"
+        "Điều 2. B\n1. Nội dung.",
+        "t", "old", "",
+    )
+    ids = {n.id for n in tree.nodes}
+    assert [q for _, q in unresolved_refs(tree.node("t@old/d1/k1"), ids)] == [
+        "khoản 9 Điều 2", "Điều 7",
+    ]
+    assert unresolved_refs(tree.node("t@old/d1/k2"), ids) == []
+    # the same two references also sit in the text of Điều 1: still counted once
+    assert tree_stats(tree)["unresolved_refs"] == 2
 
 
 # --- extractors ----------------------------------------------------------------------------------
