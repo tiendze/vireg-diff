@@ -1,7 +1,7 @@
 """python -m vireg.annotate export|candidates|import|finalize (Tasks 1.6–1.8).
 
-  python -m vireg.annotate finalize --doc-pair p1 --sheet gold/p1/work/sheet_claude_thuan.csv
-      --annotator claude_thuan --trial gold/p1/work/sheet_chot.csv
+  python -m vireg.annotate finalize --doc-pair p1 --sheet gold/p1/work/sheet_duyet_thuan.csv
+      --annotator thuan --trial gold/p1/work/sheet_chot.csv --trial-annotator thuan
       -> gold/p1/pairs.jsonl + gold/trial_node_ids.txt
 
   python -m vireg.annotate export --doc-pair p1 --level khoan
@@ -57,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     fin.add_argument("--sheet", required=True, help="sheet đã duyệt (hàng gán thử để trống)")
     fin.add_argument("--annotator", required=True, help="tên ghi vào cặp của sheet đã duyệt")
     fin.add_argument("--trial", help="sheet chỉ chứa các hàng gán thử đã chốt (split dev)")
+    fin.add_argument("--trial-annotator", default="gold",
+                     help="tên ghi vào cặp gán thử (mặc định: gold)")
     fin.add_argument("--level", default="khoan", choices=LEVELS)
     fin.add_argument("--root", help="thư mục gốc dữ liệu (mặc định: thư mục hiện tại)")
     return parser
@@ -91,13 +93,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "finalize":
-        if not ANNOTATOR_NAME.match(args.annotator):
-            print(f"error: tên người gán {args.annotator!r} chỉ gồm chữ, số, '_' hoặc '-'",
-                  file=sys.stderr)
-            return 2
+        for name in (args.annotator, args.trial_annotator):
+            if not ANNOTATOR_NAME.match(name):
+                print(f"error: tên người gán {name!r} chỉ gồm chữ, số, '_' hoặc '-'",
+                      file=sys.stderr)
+                return 2
         try:
             pairs, trial_nodes = finalize(old, new, Path(args.sheet), args.annotator,
-                                          Path(args.trial) if args.trial else None, args.level)
+                                          Path(args.trial) if args.trial else None, args.level,
+                                          args.trial_annotator)
         except SheetError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1

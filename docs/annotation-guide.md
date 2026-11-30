@@ -256,14 +256,15 @@ Các hàng khác để nguyên, đừng xóa. Gán xong:
   thấy. Phân vân thì ghi `PHÂN VÂN: <nhãn A> hay <nhãn B>?`. Câu cảm nhận ("tôi nghĩ…") không tính.
 - **Quy trình gán đầy đủ (chốt 29–30/11):** Claude gán trước vào `sheet_claude.csv` (30 hàng gán thử để
   trống). Người duyệt đọc từng hàng, sửa thẳng vào ô và ghi `[sửa: tên]`. Duyệt xong đổi tên thành
-  `sheet_claude_<người duyệt>.csv`. Nhãn gốc của Claude được lưu riêng để đo tỷ lệ phải sửa.
+  `sheet_duyet_<người duyệt>.csv`; tên người gán ghi trong gold là người duyệt. Nhãn gốc của Claude được lưu
+  riêng để đo tỷ lệ phải sửa, và báo cáo phase ghi rõ quy trình này.
 - **Tạo gold:** hai người gán thử chốt 30 hàng vào `sheet_chot.csv` (các hàng khác để trống), rồi chạy:
 
   ```
-  python -m vireg.annotate finalize --doc-pair p1 --sheet gold/p1/work/sheet_claude_thuan.csv --annotator claude_thuan --trial gold/p1/work/sheet_chot.csv
+  python -m vireg.annotate finalize --doc-pair p1 --sheet gold/p1/work/sheet_duyet_thuan.csv --annotator thuan --trial gold/p1/work/sheet_chot.csv --trial-annotator thuan
   ```
 
-  Lệnh ghi `gold/p1/pairs.jsonl` (cặp gán thử có `annotator = gold`, `split = dev`; các cặp khác chưa chia
+  Lệnh ghi `gold/p1/pairs.jsonl` (cặp gán thử có `split = dev`; các cặp khác chưa chia
   split) và cập nhật `gold/trial_node_ids.txt`. Lệnh báo lỗi nếu còn Khoản cũ chưa gán, hoặc một Khoản mới
   nằm trong hai cặp (ví dụ hai chỗ có thể trùng ở p1: d7/k2, d15/k1). Với p4, p5 không có hàng gán thử thì
   bỏ `--trial`.
