@@ -170,8 +170,9 @@ MODIFIED_DEADLINE 47, MODIFIED_NUMBER 26.
 | Chốt 30 hàng gán thử | Claude chốt, TV-Dữ liệu duyệt | Xong (02/12) |
 | Duyệt nhãn Claude, chốt G1, G3, V2-22 | nhóm, nhóm trưởng | Xong (02/12) |
 | Tạo gold p1–p5 và `gold/trial_node_ids.txt` | TV-Dữ liệu | Xong (02/12) |
-| Commit gold (`data(gold): …`) và code `finalize` mới | TV-Dữ liệu | Chờ xác nhận |
-| Chốt nơi để báo cáo phase | nhóm trưởng | Chưa |
+| Commit gold (`data(gold): …`) và code `finalize` mới | TV-Dữ liệu | Xong |
+| File nhãn riêng từng người `gold/p1..p3/annotators/{thuan,xtien}.jsonl` (chỉ hàng gán thử) | TV-Dữ liệu | Xong |
+| Chốt nơi để báo cáo phase | nhóm trưởng | Xong (`docs/report/1-data.md`, `git add -f`) |
 
-Ghi chú: `docs/report/` đang nằm trong `.gitignore`, nên báo cáo này chưa đưa lên repo. Nhóm trưởng cần chốt
-nơi để báo cáo.
+Ghi chú: `docs/report/` nằm trong `.gitignore`, nên báo cáo này được thêm bằng `git add -f`. Từ giờ git vẫn theo
+dõi file này bình thường.
