@@ -1,14 +1,16 @@
-# Báo cáo Phase 1: Dữ liệu (bản nháp)
+# Báo cáo Phase 1: Dữ liệu
 
 Người viết: TV-Dữ liệu · Cập nhật: 2026-12-01 · Tham chiếu: kế hoạch `phase-1-data.md`, Task 1.1–1.9
 
-> **Trạng thái (02/12):** Task 1.1–1.8 xong. Gold của cả 5 cặp đã được tạo (`gold/<cặp>/pairs.jsonl`,
-> 560 cặp). Còn chờ commit và chốt nơi để báo cáo (mục 6).
+> **Trạng thái:** Task 1.1–1.9 xong. Gold của cả 5 cặp (`gold/<cặp>/pairs.jsonl`, 560 cặp), file nhãn riêng
+> từng người và báo cáo này đã commit lên nhánh `feat/data-parse` (mục 6).
 
 ## 1. Nguồn văn bản
 
-Năm cặp quy chế đào tạo đại học (bản cũ → bản mới). Nguồn, ngày tải và các chỉnh sửa tay của từng file ghi
-ở `data/raw/README.md` và `docs/references.md`. Kết quả kiểm tra dữ liệu thô xem `report.md`.
+Năm cặp quy chế đào tạo đại học (bản cũ → bản mới). Đường dẫn tải của từng file ghi ở `docs/references.md`
+mục 9. Thư mục `data/` (file gốc, `data/raw/README.md` ghi ngày tải và chỉnh sửa tay) nằm trong `.gitignore`
+nên không có trên repo. Muốn chạy lại bước parse thì xin TV-Dữ liệu bản `data/raw/`: bản cũ của p4 (cắt trang
+63–77) và p5 (sửa tay 2 chỗ đánh số) khác file tải về, nên tải lại chưa chắc ra đúng cây và đúng id node.
 
 | Cặp | Bản cũ | Bản mới | Định dạng |
 |---|---|---|---|
