@@ -1,0 +1,25 @@
+{
+  "doc_pair": "p1",
+  "old": {
+    "chars": 34833,
+    "chuong": 5,
+    "dieu": 30,
+    "khoan": 93,
+    "diem": 69,
+    "nodes_with_refs": 31,
+    "terms": 0
+  },
+  "new": {
+    "chars": 41499,
+    "chuong": 5,
+    "dieu": 22,
+    "khoan": 88,
+    "diem": 120,
+    "nodes_with_refs": 41,
+    "terms": 0
+  },
+  "warnings": {
+    "old": [],
+    "new": []
+  }
+}

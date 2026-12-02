@@ -1,0 +1,31 @@
+{
+  "doc_pair": "p4",
+  "old": {
+    "chars": 29764,
+    "chuong": 4,
+    "dieu": 29,
+    "khoan": 79,
+    "diem": 76,
+    "nodes_with_refs": 21,
+    "terms": 0
+  },
+  "new": {
+    "chars": 39545,
+    "chuong": 4,
+    "dieu": 24,
+    "khoan": 97,
+    "diem": 104,
+    "nodes_with_refs": 18,
+    "terms": 0
+  },
+  "warnings": {
+    "old": [
+      "d13/k1/pa: 'khoản 2 Điều này' does not exist, using d13/k3",
+      "d13/k3: jumps from 1 to 3"
+    ],
+    "new": [
+      "d8/k3_2: repeats number 3",
+      "d10/k3/pd: line not a node: 'a) Tổ chức bảo vệ và đánh giá khoá luận tốt nghiệp, đồ án tố'"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "doc_pair": "p5",
+  "old": {
+    "chars": 42673,
+    "chuong": 4,
+    "dieu": 23,
+    "khoan": 74,
+    "diem": 64,
+    "nodes_with_refs": 30,
+    "terms": 0
+  },
+  "new": {
+    "chars": 64498,
+    "chuong": 5,
+    "dieu": 23,
+    "khoan": 99,
+    "diem": 111,
+    "nodes_with_refs": 38,
+    "terms": 0
+  },
+  "warnings": {
+    "old": [
+      "d10/k5: line not a node: '1. Khi học phần kết thúc, Trường tổ chức một kỳ thi chính và'",
+      "d10/k5: line not a node: '2. Thời gian dành cho ôn thi mỗi học phần tỷ lệ thuận với số'",
+      "d10/k5: line not a node: '1. Đề thi kết thúc học phần phải phù hợp với nội dung, mục t'",
+      "d10/k5: line not a node: '2. Hình thức thi kết thúc học phần có thể là thi viết (trắc '",
+      "d10/k5: line not a node: '3. Việc chấm thi kết thúc các học phần chỉ có lý thuyết, chấ'",
+      "d10/k5: line not a node: '4. Thi vấn đáp kết thúc học phần, bảo vệ đồ án môn học mỗi s'",
+      "d10/k5: line not a node: '5. Sinh viên vắng mặt trong kỳ thi kết thúc học phần, nếu kh'",
+      "d16/k2/pg: line not a node: 'f) Hội đồng xét tốt nghiệp căn cứ các điều kiện công nhận tố'",
+      "d16/k2_2: repeats number 2"
+    ],
+    "new": [
+      "d8/k1/pf: jumps from c to f",
+      "d9/k3/pd_2: repeats number d",
+      "d9/k3/pd_2: line not a node: 'a) Sinh viên đạt giải trong trong các kỳ thi Olympic cấp Trư'",
+      "d9/k3/pd_2: line not a node: 'b) Sinh viên tham gia đề tài nghiên cứu khoa học (NCKH), cuộ'",
+      "d9/k3/pd_2: line not a node: 'c) Sinh viên thực hiện đề án, đồ án môn học / khóa luận tốt '",
+      "d9/k3/pd_2: line not a node: 'd) Sinh viên có thành tích trong hoạt động NCKH, ĐMST&KN đượ'",
+      "d14/k2_2: repeats number 2"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "doc_pair": "p3",
+  "old": {
+    "chars": 45266,
+    "chuong": 5,
+    "dieu": 22,
+    "khoan": 85,
+    "diem": 113,
+    "nodes_with_refs": 44,
+    "terms": 0
+  },
+  "new": {
+    "chars": 73706,
+    "chuong": 5,
+    "dieu": 27,
+    "khoan": 159,
+    "diem": 148,
+    "nodes_with_refs": 61,
+    "terms": 0
+  },
+  "warnings": {
+    "old": [
+      "d9/k6/pđ: jumps from c to đ"
+    ],
+    "new": []
+  }
+}
