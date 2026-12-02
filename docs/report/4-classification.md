@@ -1,0 +1,166 @@
+# Báo cáo Phase 4: Phân loại C0–C2 và baseline B1
+
+> TV4 · nhánh `feat/classify` · cập nhật 03/12/2026.
+
+## 1. Đã làm gì
+
+| Task | Nội dung | Commit |
+|---|---|---|
+| (nền) | Tách `feat/classify` từ `main` (đã có data + gold), gộp `feat/llm-layer` (lớp LLM) và `feat/eval` (C0 `heuristic_change`, `load_gold`, evaluate). Xung đột duy nhất: 2 dòng import ở `vireg/cli.py`, giữ cả hai | `517673d`, `ebaf152` |
+| 4.1 | Prompt C1/C2 và khuôn JSON output | `912502a` |
+| 4.2 | `locate_quote`, `to_citations`: định vị trích dẫn nguyên văn, không thấy thì `-1/-1` | `aa41aa1` |
+| 4.3 | `classify_pairs`: luật bỏ qua LLM, một lô cho mọi cặp còn lại, JSON hỏng thì `labels=[]` + `error` | `bf9df47` |
+| 4.4 | `load_fewshot`: chỉ nhận dòng gold `split = dev`, khác thì `LeakError` | `650fbbd` |
+| 4.5 | Stage `classify` (C0/C1/C2, oracle, `match_from`), config `c0 c1 c2 c*_e2e` | `e0aa2d0` |
+| 4.6 | B1: cả hai văn bản trong một prompt, config `b1` | `65c364a` |
+| 4.7 | Config `trial_7b`, `trial_14b`; script `scripts/kaggle_phase4.py` chạy nhiều config trong một phiên Kaggle; chạy thử trên Kaggle → chốt **D2 = 7B** | `e07d830`, `38d0b31`, `3b894f2` |
+| (review) | Sửa sau review: một lần nạp model cho cả stage, ghi file kiểu all-or-nothing, B1 tách mỗi đơn vị ADDED/DELETED thành một `Change`, khóa YaRN, ngân sách token B1 | `9139b19` |
+| 4.8 | Tinh chỉnh trên dev: prompt **v2** + chốt chặn OBLIGATION; sửa config B1; chạy lại C1, C2, B1 trên Kaggle | `be42936` |
+| 4.9 | Báo cáo này | |
+
+Kiểm tra: **326 test xanh** (44 test mới trong `tests/classify/`), `ruff check` sạch.
+
+## 2. Thiết kế và quyết định
+
+### 2.1. Luật chạy trước, không gọi LLM
+
+| Trường hợp | Nhãn | `method` |
+|---|---|---|
+| `old_ids` rỗng / `new_ids` rỗng | `ADDED` / `DELETED` | `c1+rule` (hoặc `c2+rule`) |
+| Thân hai bên giống hệt (difflib ratio = 1), cùng số hiệu và chương | `UNCHANGED` | như trên |
+| Thân giống hệt nhưng khác số hiệu hoặc chương | `MOVED` (quyết định **G1 = B** trong CLAUDE.md) | như trên |
+
+Luật dùng lại đúng hàm của B0 (`side_nodes`, `side_text`, `same_position` trong `vireg/eval/b0.py`) để C0 và C1/C2 nhất quán. Cặp luật có trích dẫn là toàn thân node của hai bên.
+
+### 2.2. Prompt (`PROMPT_VERSION = "v2"`, v1 xem mục 4.3)
+
+- System: vai trò, bảng 8 nhãn (định nghĩa theo PRD §6 và luật chốt ở hướng dẫn gán nhãn v2: L4–L7, G4), thứ tự ưu tiên nhãn đầu (mục 5 hướng dẫn), yêu cầu trích dẫn nguyên văn.
+- Mọi message trừ message cuối giống hệt nhau giữa các cặp, nên vLLM dùng lại được prefix cache. Message cuối: `[d3/k1] <tiêu đề Điều>` + thân từng node, bản cũ rồi bản mới.
+- Khuôn output: LLM chỉ trả `{labels, explanation, citations: [{side, node_id, quote}]}`; C2 thêm `reasoning` **đứng đầu** (CoT trước nhãn). Vị trí ký tự do code điền (S4).
+- Nhãn LLM được chọn trong 8 nhãn (không có ADDED/DELETED, vì cặp tới LLM luôn có hai bên). Structured output của vLLM ép đúng tập nhãn.
+
+### 2.3. Hậu xử lý nhãn (tất định)
+
+- Bỏ trùng, xếp theo thứ tự ưu tiên của hướng dẫn: OBLIGATION > SCOPE > CONDITION > DEADLINE > NUMBER > REWORDED > MOVED. Đã có `MODIFIED_*` thì bỏ `REWORDED`. `UNCHANGED` đứng một mình.
+- **`MOVED` do code quyết định theo số hiệu, không để LLM đoán:** thêm `MOVED` ở cuối khi có node cũ mất số hiệu (luật L3: gộp mà một hàng đổi số → MOVED; G5: tách mà đích chính giữ số → không MOVED). LLM trả `UNCHANGED` mà cặp đổi số thì thành `MOVED`.
+- **Chốt chặn OBLIGATION (`obligation_guard`, thêm ở 4.8):** theo luật G4 của hướng dẫn gán nhãn, OBLIGATION cần đổi từ chỉ mức bắt buộc. Nếu số lần xuất hiện "phải / được / có thể / không được" (hàm `_obligations` của B0) ở hai bên bằng nhau thì bỏ nhãn này; không còn nhãn nào khác thì dùng `REWORDED` (vẫn giữ `MOVED` ở cuối nếu có). Chỉ áp cho C1/C2, B1 giữ nguyên output của LLM.
+
+### 2.4. Trích dẫn (Task 4.2, Phase 6 dùng lại)
+
+- `locate_quote(tree, node_id, quote)`: chuẩn hóa NFC, tìm **nguyên văn** trong `node.text`, trả vị trí tuyệt đối trong `tree.text`. `node_id` nhận dạng ngắn (`d3/k1`), `[d3/k1]`, `old:d3/k1` hoặc đầy đủ.
+- `to_citations(refs, trees, allowed_ids)`: mọi trích dẫn đều được giữ; node ngoài cặp (hoặc con của chúng) hoặc không nguyên văn thì `char_start = char_end = -1`.
+
+### 2.5. Few-shot C2 (`configs/fewshot/c2.yaml`)
+
+- Chỉ dòng gold `split = dev`; dòng khác → `LeakError`. Mỗi nhãn chính tối đa một ví dụ.
+- Đã chọn 3 cặp ngắn: `MODIFIED_CONDITION` (p2 d2/k1), `MODIFIED_SCOPE` (p3 d1/k1), `UNCHANGED` chỉ khác chính tả (p2 d1/k2).
+- **Lệch kế hoạch:** kế hoạch yêu cầu có ví dụ REWORDED, nhưng 24 dòng dev hiện có **không có dòng REWORDED nào**, nên bỏ yêu cầu này. Ba cặp few-shot cũng nằm trong 24 dòng dev dùng để chấm, nên điểm dev của C2 hơi lạc quan.
+- Phần suy luận của ví dụ lấy từ cột `evidence` của người duyệt (đã bỏ ghi chú quy trình kiểu `[Chốt 02/12 …]`). Dòng gold không có `citations` thì ví dụ dùng câu đầu của mỗi bên làm trích dẫn mẫu.
+
+### 2.6. B1
+
+- `build_b1_messages`: liệt kê mọi đơn vị ở mức `match.level` (khoan, gồm cả Điều không có Khoản, giống tập gán nhãn) dạng `[old:d3/k1]`, `[new:d3/k1]`; yêu cầu liệt kê mọi cặp có thay đổi, ADDED, DELETED.
+- `run_b1`: id ngắn → id đầy đủ; id không tồn tại vẫn ra `Change` kèm `error="b1: unknown id …"`; output hỏng → một `Change` `pair_id="b1-error"`.
+- **D4 (đề xuất, chờ TV1 duyệt):** B1 dùng cùng model 7B với pipeline; bật YaRN factor 2 (65.536 token), chia 2×T4 (`tensor_parallel_size 2`), `max_tokens 16384`. Lý do: p3 dài 32.466 token, vừa khít trần 32.768 nên không còn chỗ cho câu trả lời nếu không mở rộng ngữ cảnh.
+- vLLM 0.34 lấy trần ngữ cảnh từ `max_position_embeddings`: lần chạy đầu chỉ khai báo `rope_scaling` nên bị từ chối ("max_model_len 65536 > 32768"). Bản sửa thêm `max_position_embeddings: 65536` vào `hf_overrides`; lần chạy thứ hai chạy được cả 5 cặp văn bản.
+
+## 3. Module: input, output, lệnh chạy
+
+| Module | Input | Output |
+|---|---|---|
+| `vireg/classify/stage.py` | `data/parsed/<dp>/{old,new}.tree.json`; cặp: gold (oracle) hoặc `runs/<cfg hoặc match_from>/<dp>/pairs.jsonl` | `runs/<cfg>/<dp>/changes.jsonl` (`Change`), `runs/<cfg>/<dp>/llm_calls.classify.jsonl` (`LLMCallLog`) |
+| `vireg/classify/citations.py` | `DocTree`, `QuoteRef` | `Citation` |
+| `vireg/classify/fewshot.py` | `configs/fewshot/c2.yaml`, `gold/<dp>/pairs.jsonl` (chỉ dev) | danh sách ví dụ |
+| `scripts/kaggle_phase4.py` | nhánh dữ liệu `data/kaggle-parsed`, các config | `/kaggle/working/out.zip`, đẩy `runs/` lên nhánh `exp/classify-dev-runs` |
+
+```
+python -m vireg run --config configs/c0.yaml --stage classify          # không cần GPU
+python -m vireg run --config configs/c1.yaml --stage classify          # Kaggle; trên máy thêm --cache-only
+python -m vireg run --config configs/c1.yaml --stage evaluate          # chấm trên dev
+```
+
+Trên Kaggle (notebook `notebooka86e58cbad`, ô tham số `BRANCH = "feat/classify"`):
+```
+!python scripts/kaggle_phase4.py --data-branch data/kaggle-parsed --push-branch exp/classify-dev-runs-v2 --configs c1 c2 b1
+```
+Script in một dòng tóm tắt cho mỗi config, đóng gói `/kaggle/working/out.zip` và đẩy `runs/` (không có cache) lên nhánh `exp/...`. Token GitHub lấy từ Kaggle Secrets (`GITHUB_TOKEN`), không có khóa nào trong code.
+
+## 4. Kết quả trên dev
+
+Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô nằm trên nhánh `exp/classify-dev-runs` (v1) và `exp/classify-dev-runs-v2` (v2).
+
+### 4.1. D2: chọn 7B hay 14B (prompt v1, C1, p1–p3)
+
+| Model | macro-F1 | coarse acc | Trích dẫn hợp lệ | Output sai schema | Thời gian sinh (157 lần gọi) |
+|---|---|---|---|---|---|
+| Qwen2.5-7B-Instruct-AWQ | **0.542** | 0.875 | **0.862** | 1 | **270 s** |
+| Qwen2.5-14B-Instruct-AWQ (`enforce_eager`) | 0.488 | **0.917** | 0.446 | 3 | 869 s |
+
+**Chốt D2 = 7B.** 14B chỉ hơn coarse acc (1 dòng), nhưng thua macro-F1, trích dẫn hợp lệ chỉ còn một nửa (hay chép sai nguyên văn), sai schema nhiều hơn và chậm hơn 3,2 lần. Trên 1×T4, 14B phải bật `enforce_eager` mới đủ bộ nhớ cho KV cache (4,04 GiB).
+
+### 4.2. Bảng so sánh chính (cả 5 cặp văn bản, chấm trên dev)
+
+| Phương pháp | Prompt | macro-F1 | coarse acc | Phát hiện P / R | Trích dẫn hợp lệ | Sai schema | Lần gọi LLM | Token vào / ra | Thời gian sinh |
+|---|---|---|---|---|---|---|---|---|---|
+| C0 (heuristic, không LLM) | – | 0.375 | 0.708 | 0.82 / 1.00 | 1.000 | – | 0 | – | – |
+| C1 zero-shot | v1 | 0.542 | 0.875 | 0.86 / 1.00 | 0.862 | 1 | 265 | 297k / 79k | 460 s |
+| C1 zero-shot | **v2** | 0.562 | 0.792 | 0.82 / 1.00 | 0.913 | 0 | 265 | 327k / 69k | 410 s |
+| C2 few-shot + CoT | v1 | 0.723 | 0.958 | 1.00 / 1.00 | 0.815 | 3 | 265 | 707k / 106k | 838 s |
+| **C2 few-shot + CoT** | **v2** | **0.849** | **0.958** | 1.00 / 1.00 | 0.765 | 2 | 265 | 737k / 98k | 807 s |
+| B1 (cả văn bản một prompt) | v2 | 0.000 | 0.000 | 0 / 0 | 0.410 | 1/5 lần gọi | 5 | 133k / 41k | 2383 s |
+
+- macro-F1 tính trên nhãn chính (nhãn đầu); coarse acc = đúng "có thay đổi / không"; "Phát hiện" = precision/recall của việc báo có thay đổi.
+- C0 trích dẫn hợp lệ 100% vì luật trích toàn thân node, không phải trích dẫn chọn lọc.
+- "Thời gian sinh" là tổng latency trong `LLMCallLog`, chưa tính thời gian nạp model.
+- C1/C2 chạy oracle trên cả 265 cặp (mọi dòng gold, chỉ dùng phần ghép cặp, không dùng nhãn); điểm chỉ tính trên dev.
+
+**Few-shot nằm trong tập chấm.** Ba cặp few-shot thuộc 24 dòng dev. Bỏ 3 dòng đó (còn 21 dòng):
+
+| | C1 v1 | C2 v1 | C1 v2 | C2 v2 |
+|---|---|---|---|---|
+| macro-F1 (21 dòng) | 0.537 | 0.667 | 0.606 | **0.825** |
+| coarse acc (21 dòng) | 0.905 | 0.952 | 0.857 | 0.952 |
+
+C2 v2 vẫn tốt nhất khi bỏ các dòng few-shot, nên kết luận "C2 > C1 > C0" không phụ thuộc vào chỗ trùng này.
+
+### 4.3. Tinh chỉnh 4.8: từ v1 sang v2 (chỉ dùng dev)
+
+**Lỗi chính của v1:** `MODIFIED_OBLIGATION` bị gán tràn lan. C1 gán nhãn này cho 166/265 cặp, C2 cho 87/265, trong khi dev không có dòng OBLIGATION nào. Phần lớn dòng gold `MODIFIED_CONDITION` bị đoán thành OBLIGATION (10/11 dòng CONDITION ở C1 v1). Nguyên nhân: điều kiện mới thường được viết thành câu "… phải …", nên model coi mọi câu có chữ "phải" là đổi nghĩa vụ.
+
+**Thay đổi (commit `be42936`):**
+1. Prompt v2: định nghĩa OBLIGATION hẹp lại (chỉ khi *cùng một việc* đổi "phải" ↔ "được/có thể" hoặc thêm/bỏ "không"; thêm/bỏ cả câu có "phải" là CONDITION); SCOPE hẹp lại (đổi tên gọi cùng đối tượng là REWORDED); thêm luật 5: mặc định thêm/bớt/đổi yêu cầu là CONDITION, thường 1–2 nhãn.
+2. `obligation_guard` (mục 2.3).
+
+**Tách tác dụng từng phần:** áp riêng chốt chặn lên output v1 (không gọi lại LLM): C1 0.542 → 0.553, C2 0.723 → 0.723. Chốt chặn chỉ đổi 46/166 (C1) và 20/87 (C2) cặp, vì phần lớn cặp bị gán nhầm thật sự có thêm/bớt chữ "phải". **Phần cải thiện chủ yếu đến từ prompt v2**: số cặp bị gán OBLIGATION giảm còn 51 (C1) và 27 (C2); CONDITION F1 của C2 tăng 0.167 → 0.625.
+
+**Đánh đổi:** C1 v2 hay đẩy cặp chỉ sửa chính tả/diễn đạt sang `REWORDED` thay vì `UNCHANGED` (4 dòng UNCHANGED ở p2), nên coarse acc của C1 giảm 0.875 → 0.792. C2 không bị vì có ví dụ few-shot "chỉ khác chính tả → UNCHANGED". Trích dẫn hợp lệ của C2 giảm nhẹ 0.815 → 0.765.
+
+**Cảnh báo:** tinh chỉnh trên 24 dòng là rất ít, số liệu dao động mạnh khi đổi 1–2 dòng. Cần chấm lại khi TV2 bổ sung dev (nhất là dòng REWORDED, OBLIGATION, DEADLINE, NUMBER).
+
+### 4.4. B1
+
+B1 chạy được cả 5 cặp văn bản sau khi sửa `max_position_embeddings`, nhưng điểm bằng 0 theo cách chấm chính thức:
+- **Không khớp độ chi tiết:** `align_changes` so khớp theo đúng `pair_id`. B1 thường ghép cả Điều với cả Điều (`d2 ↔ d2`); code mở rộng thành mọi Khoản hai bên trong một cặp, nên không trùng `pair_id` nào của gold mức Khoản.
+- **Bịa mã:** 47/53 `Change` của B1 có `error="b1: unknown id …"` (ví dụ p5 bản cũ có `d1/k10…k24` trong khi Điều 1 cũ chỉ có 3 Khoản). Lỗi được đánh dấu, không bị bỏ qua.
+- **p3 vượt ngân sách:** output bị cắt ở 16.384 token → JSON hỏng → một `Change` `b1-error`, cả p3 tính là ERROR.
+- Tham khảo (không phải số chính thức): chấm lỏng (lấy `Change` B1 đầu tiên có chung id với dòng gold) vẫn 0/24 nhãn chính đúng; ở p1–p2 gần như mọi cặp bị gán OBLIGATION (B1 không có chốt chặn).
+- Chi phí: 5 lần gọi, 133k token vào, 2.383 s sinh (gấp 3 lần C2), chưa tính nạp model trên 2×T4.
+
+Kết luận cho báo cáo cuối: đưa cả văn bản vào một prompt (B1) kém hẳn ghép cặp rồi phân loại từng cặp (C1/C2), cả về chất lượng lẫn chi phí. Đây là kết quả mong đợi của baseline.
+
+## 5. Lệch kế hoạch, việc còn dở, rủi ro
+
+- **Dev không có REWORDED:** bỏ yêu cầu few-shot REWORDED (mục 2.5); per-class chỉ có 4 lớp (DELETED, CONDITION, SCOPE, UNCHANGED).
+- **Few-shot trùng tập chấm** (mục 4.2): đã báo cả số có và không có 3 dòng đó.
+- **Chưa chạy end-to-end** `c*_e2e` (`match_from: a4`): cần `pairs.jsonl` của A4 từ TV3. Config đã có sẵn.
+- **Hai góp ý review chưa sửa** (để Phase 6/8 nếu cần):
+  - `renumbered` chỉ xét số hiệu, không xét đổi Chương (cặp giữ số hiệu nhưng đổi Chương sẽ không có MOVED từ code, khác nhánh "giống hệt" của luật G1 = B).
+  - Chưa giới hạn độ dài trích dẫn; model có thể trích cả đoạn dài.
+- **B1/D4** vẫn là đề xuất, cần TV1 duyệt; nếu không dùng YaRN thì dự phòng là trần 32.768 và cắt bớt (p3 sẽ thiếu phần cuối).
+
+## 6. Bước tiếp theo
+
+1. TV1 review nhánh `feat/classify`, duyệt D2 (7B) và D4 (YaRN cho B1).
+2. Khi gộp vào `main`: nhánh này đã gộp `feat/llm-layer` và `feat/eval`; xung đột duy nhất đã gặp là import ở `vireg/cli.py` (giữ cả hai). Gộp theo thứ tự `feat/llm-layer` → `feat/eval` → `feat/classify` để tránh xung đột lặp lại.
+3. Có `pairs.jsonl` của A4 thì chạy `c1_e2e`, `c2_e2e` trên Kaggle (cùng script, `--configs c1_e2e c2_e2e`).
+4. Chốt cấu hình (đề xuất: **C2 + prompt v2 + 7B**) rồi mới chạy test.
