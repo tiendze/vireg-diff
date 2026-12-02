@@ -1,6 +1,6 @@
 name: a4
 doc_pairs: [p1, p2, p3]
 split: dev
-match: {method: a4, level: khoan}
+match: {method: a4, level: khoan, threshold: 0.55}
 classify: {method: none}
 verify: {}

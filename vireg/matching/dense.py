@@ -3,8 +3,8 @@
 from collections.abc import Callable
 from hashlib import sha256
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Protocol
+from uuid import uuid4
 
 import numpy as np
 
@@ -63,12 +63,16 @@ class CachedEmbedder:
         if missing:
             encoded = self._inner.encode(list(missing))
             self._directory.mkdir(parents=True, exist_ok=True)
-            with TemporaryDirectory(dir=self._directory) as directory:
-                for (text, path), vector in zip(missing.items(), encoded, strict=True):
-                    temporary = Path(directory) / path.name
-                    np.save(temporary, vector, allow_pickle=False)
+            for (text, path), vector in zip(missing.items(), encoded, strict=True):
+                # Files created directly in the cache inherit its Windows ACL.
+                temporary = path.with_suffix(f".{uuid4().hex}.tmp")
+                try:
+                    with temporary.open("xb") as output:
+                        np.save(output, vector, allow_pickle=False)
                     temporary.replace(path)
-                    vectors[text] = vector
+                finally:
+                    temporary.unlink(missing_ok=True)
+                vectors[text] = vector
         return np.stack([vectors[text] for text in texts])
 
 

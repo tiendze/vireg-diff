@@ -1,4 +1,8 @@
+import subprocess
+import sys
+
 import numpy as np
+import pytest
 
 from tests.matching.fakes import FakeEmbedder
 from vireg.matching.dense import CachedEmbedder, dense_rank
@@ -25,3 +29,21 @@ def test_cached_embedder_reuses_saved_vectors_in_input_order(tmp_path):
 
     assert inner.calls == [["nghỉ học", "học bổng"], ["đăng ký"]]
     np.testing.assert_allclose(vectors, FakeEmbedder().encode(texts))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows ACL inheritance")
+def test_cached_embedding_inherits_cache_directory_acl(tmp_path):
+    cache_path = tmp_path / FakeEmbedder.name
+    cache_path.mkdir()
+    subprocess.run(
+        ["icacls", str(cache_path), "/grant", "*S-1-5-32-545:(OI)(CI)(RX)"],
+        check=True,
+        capture_output=True,
+    )
+    embedder = CachedEmbedder(FakeEmbedder(), tmp_path)
+    embedder.encode(["cache me"])
+    [vector] = list(cache_path.glob("*.npy"))
+
+    acl = subprocess.check_output(["icacls", str(vector)])
+
+    assert b"(I)(RX)" in acl
