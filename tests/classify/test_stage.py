@@ -22,7 +22,7 @@ def _cfg(tmp_path, name, classify, **extra):
 @pytest.fixture
 def fake_backend(monkeypatch):
     fb = FakeBackend(answer_by_pair)
-    monkeypatch.setattr("vireg.llm.client.make_backend", lambda cfg: fb)
+    monkeypatch.setattr("vireg.classify.stage.make_backend", lambda cfg: fb)
     return fb
 
 
@@ -75,7 +75,7 @@ def test_match_from_reads_other_config_pairs(toy_paths, tmp_path):
 
 def test_b1_stage(toy_paths, tmp_path, monkeypatch):
     fb = FakeBackend(lambda r: '{"changes": []}')
-    monkeypatch.setattr("vireg.llm.client.make_backend", lambda cfg: fb)
+    monkeypatch.setattr("vireg.classify.stage.make_backend", lambda cfg: fb)
     cfg = _cfg(tmp_path, "b1t", {"method": "b1"}, llm=LLM)
     assert _run(toy_paths, cfg) == 0
     assert read_jsonl(toy_paths.changes("b1t", "toy"), Change) == []
@@ -99,3 +99,34 @@ def test_repo_configs_load():
 
     for name in ["c0", "c1", "c2", "c0_e2e", "c1_e2e", "c2_e2e", "b1"]:
         load_config(ROOT / "configs" / f"{name}.yaml")
+
+
+def test_one_model_load_for_all_doc_pairs(toy_paths, tmp_path, monkeypatch):
+    built = []
+
+    def make(cfg):
+        built.append(cfg)
+        return FakeBackend(answer_by_pair)
+
+    monkeypatch.setattr("vireg.classify.stage.make_backend", make)
+    cfg = _cfg(tmp_path, "c1t", {"method": "c1", "oracle": True}, llm=LLM)
+    assert _run(toy_paths, cfg, "--doc-pair", "toy", "toy") == 0
+    assert len(built) == 1
+
+
+def test_cache_only_miss_on_later_doc_pair_writes_nothing(toy_paths, tmp_path, fake_backend):
+    cfg = _cfg(tmp_path, "c1t", {"method": "c1", "oracle": True}, llm=LLM)
+    assert _run(toy_paths, cfg) == 0  # fills the cache for toy
+    out = toy_paths.changes("c1t", "toy")
+    out.unlink()
+    # second doc pair: toy with another number in Điều 3, so its LLM prompts miss the cache
+    for side in ("old", "new"):
+        dst = toy_paths.tree("toy2", side)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        text = toy_paths.tree("toy", side).read_text(encoding="utf-8")
+        dst.write_text(text.replace('"toy', '"toy2').replace("14 tín chỉ", "16 tín chỉ"), encoding="utf-8")
+    gold2 = toy_paths.gold_pairs("toy2")
+    gold2.parent.mkdir(parents=True, exist_ok=True)
+    gold2.write_text((FIX / "gold_pairs.jsonl").read_text(encoding="utf-8").replace("toy", "toy2"), encoding="utf-8")
+    assert _run(toy_paths, cfg, "--cache-only", "--doc-pair", "toy", "toy2") != 0
+    assert not out.exists() and not toy_paths.changes("c1t", "toy2").exists()

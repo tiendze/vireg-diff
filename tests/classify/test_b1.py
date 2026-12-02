@@ -44,3 +44,11 @@ def test_broken_output_gives_error_change(tmp_path, toy_trees):
     client, _ = make_fake_client(tmp_path, respond=lambda r: '{"changes": [')
     out = run_b1(*toy_trees, "dieu", client)
     assert len(out) == 1 and out[0].pair_id == "b1-error" and out[0].error.startswith("schema:")
+
+
+def test_grouped_added_items_split_per_unit(tmp_path, toy_trees):
+    ans = {"changes": [{"old_ids": ["d3", "d5"], "new_ids": [], "labels": ["DELETED"], "explanation": "", "citations": []}]}
+    client, _ = make_fake_client(tmp_path, respond=lambda r: json.dumps(ans))
+    out = run_b1(*toy_trees, "khoan", client)
+    assert [c.pair_id for c in out] == ["toy@old/d3/k1|-", "toy@old/d3/k2|-", "toy@old/d5|-"]
+    assert all(c.labels == [Label.DELETED] and c.error is None for c in out)
