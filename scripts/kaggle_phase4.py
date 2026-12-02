@@ -13,6 +13,7 @@ The GitHub token comes from the Kaggle secret GITHUB_TOKEN and is never printed.
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -37,12 +38,11 @@ def _token() -> str:
 
 def fetch_data(branch: str) -> None:
     dst = "/kaggle/working/_data_branch"
+    shutil.rmtree(dst, ignore_errors=True)  # a rerun in the same session must not fail on the old clone
     url = f"https://x-access-token:{_token()}@{REPO}"
     r = subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", branch, url, dst], check=False)
     if r.returncode != 0:
         sys.exit(f"cannot clone data branch {branch}")
-    import shutil
-
     shutil.copytree(f"{dst}/data/parsed", "data/parsed", dirs_exist_ok=True)
     print("data/parsed:", sorted(os.listdir("data/parsed")), flush=True)
 
