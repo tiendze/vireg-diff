@@ -1,0 +1,7 @@
+# Few-shot cho C2: chỉ lấy dòng gold có split = dev (load_fewshot báo LeakError nếu không phải dev).
+# Mỗi nhãn chính một ví dụ, chọn cặp ngắn. Tập dev không có dòng REWORDED nào nên không có ví dụ REWORDED.
+# Ba cặp này cũng nằm trong tập dev dùng để chấm, nên điểm dev của C2 lạc quan hơn một chút.
+pairs:
+  - 'p2@old/d2/k1|p2@new/d2/k1'   # MODIFIED_CONDITION
+  - 'p3@old/d1/k1|p3@new/d1/k1'   # MODIFIED_SCOPE
+  - 'p2@old/d1/k2|p2@new/d1/k2'   # UNCHANGED dù câu chữ khác (chỉ chính tả, dấu)
