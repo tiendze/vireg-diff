@@ -10,13 +10,13 @@ from typing import Literal
 
 from vireg.schemas import DocTree, GoldPair, Node, Pair, short_id
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 LABELS_TABLE = """\
 | Nhãn | Khi nào dùng |
 |---|---|
-| MODIFIED_OBLIGATION | Đổi mức bắt buộc: "phải" ↔ "được/có thể", hoặc thêm/bỏ "không" trước "được/phải". Chỉ thêm hay bỏ chữ "phải", hoặc thêm/bớt phương án, thì KHÔNG tính |
-| MODIFIED_SCOPE | Đổi đối tượng hoặc phạm vi áp dụng (áp dụng cho ai, cho cái gì) |
+| MODIFIED_OBLIGATION | HIẾM. Chỉ khi CÙNG một việc đổi mức bắt buộc: câu cũ "phải X" thành câu mới "được/có thể X" (hoặc ngược lại), hoặc thêm/bỏ "không" ngay trước "được/phải". Thêm hay bỏ cả một câu/vế có chữ "phải" là MODIFIED_CONDITION, KHÔNG phải OBLIGATION |
+| MODIFIED_SCOPE | Đổi đối tượng hoặc phạm vi chịu điều chỉnh của chính quy định này (ví dụ thêm một loại người học, một loại chương trình vào phạm vi). Chỉ đổi tên gọi của cùng đối tượng (sinh viên → người học) là REWORDED |
 | MODIFIED_CONDITION | Thêm, bớt hoặc đổi điều kiện áp dụng (khi nào áp dụng) hoặc yêu cầu phải đáp ứng; thêm/bỏ một vế có nội dung quy định; chi tiết bị thay bằng "do cơ sở đào tạo quy định" |
 | MODIFIED_DEADLINE | Đổi mốc hoặc khoảng thời gian phải/được làm một việc (thời gian đào tạo, hạn nộp, số tuần), kể cả khi mốc bị bỏ đi |
 | MODIFIED_NUMBER | Đổi con số, tỷ lệ, số tín chỉ, điểm, ngưỡng (số không chỉ thời gian) |
@@ -41,6 +41,8 @@ Quy tắc ghi nhãn:
 3. MOVED ghi ở CUỐI khi số hiệu Điều/Khoản của hai bên khác nhau (ví dụ [d10/k3] → [d7/k4]).
 4. Liệt kê từng chỗ khác nhau trước khi chọn: có ai phải/được làm khác đi, áp dụng cho ai hoặc khi
    nào khác đi thì là MODIFIED_*; chỉ đổi cách diễn đạt thì là REWORDED.
+5. Mặc định: thêm, bớt hoặc đổi một yêu cầu, điều kiện, thủ tục phải đáp ứng là MODIFIED_CONDITION.
+   Chỉ ghi nhãn có bằng chứng rõ trong câu chữ; thường 1–2 nhãn là đủ.
 
 Trích dẫn: mỗi thay đổi chính kèm ít nhất một trích dẫn. "quote" phải là đoạn chép NGUYÊN VĂN, liên
 tục, từ thân đoạn có mã "node_id" (không chép mã, không sửa chữ, không thêm "..."), "side" là "old"

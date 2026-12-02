@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from vireg.classify.citations import pair_scope, to_citations
 from vireg.classify.outputs import C1Output, C2Output
 from vireg.classify.prompts import build_messages
-from vireg.eval.b0 import same_position, side_nodes, side_text
+from vireg.eval.b0 import _obligations, same_position, side_nodes, side_text
 from vireg.schemas import Change, Citation, DocTree, GoldPair, Label, Node, Pair, short_id
 
 if TYPE_CHECKING:
@@ -44,6 +44,22 @@ def normalize_labels(raw: list[str], moved: bool) -> list[Label]:
     if moved:
         return rest + [Label.MOVED]
     return rest or [Label.UNCHANGED]
+
+
+def obligation_guard(labels: list[Label], pair: Pair, old: DocTree, new: DocTree) -> list[Label]:
+    """Guide G4: OBLIGATION needs a change in the modal words ("phải", "được", "có thể", "không
+    được"). Same counts on both sides -> drop it; if nothing else is left the text still differs,
+    so the pair is REWORDED (MOVED stays last)."""
+    if Label.MODIFIED_OBLIGATION not in labels:
+        return labels
+    if _obligations(side_text(side_nodes(old, pair.old_ids))) != _obligations(
+        side_text(side_nodes(new, pair.new_ids))
+    ):
+        return labels
+    rest = [x for x in labels if x is not Label.MODIFIED_OBLIGATION]
+    if not [x for x in rest if x is not Label.MOVED]:
+        rest = [Label.REWORDED] + rest
+    return rest
 
 
 def _full_citations(trees: list[tuple[DocTree, list[Node]]]) -> list[Citation]:
@@ -106,7 +122,8 @@ def classify_pairs(
         )
         if parsed is not None:
             allowed = pair_scope(old, p.old_ids) | pair_scope(new, p.new_ids)
-            change.labels = normalize_labels(parsed.labels, renumbered(p))
+            labels = normalize_labels(parsed.labels, renumbered(p))
+            change.labels = obligation_guard(labels, p, old, new)
             change.explanation = parsed.explanation
             change.citations = to_citations(parsed.citations, trees, allowed)
         out[i] = change

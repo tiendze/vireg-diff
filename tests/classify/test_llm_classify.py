@@ -83,3 +83,16 @@ def test_renumbered_split_and_merge():
     assert not renumbered(p(["p@old/d1/k2"], ["p@new/d1/k2", "p@new/d2/k7"]))  # split, main keeps number
     assert renumbered(p(["p@old/d2/k2", "p@old/d2/k3"], ["p@new/d2/k2"]))  # merge, one row renumbered
     assert renumbered(p(["p@old/d10/k3"], ["p@new/d7/k4"]))
+
+
+def test_obligation_guard(toy_trees):
+    from vireg.classify.llm_classify import obligation_guard
+
+    old, new = toy_trees
+    d6 = Pair(pair_id="x", doc_pair="toy", old_ids=["toy@old/d6"], new_ids=["toy@new/d6"], method="m")
+    # "được nghỉ" -> "được phép tạm nghỉ": same modal words, so OBLIGATION is dropped
+    assert obligation_guard([Label.MODIFIED_OBLIGATION], d6, old, new) == [Label.REWORDED]
+    assert obligation_guard([Label.MODIFIED_OBLIGATION, Label.MODIFIED_SCOPE], d6, old, new) == [Label.MODIFIED_SCOPE]
+    d5 = Pair(pair_id="x", doc_pair="toy", old_ids=["toy@old/d5"], new_ids=["toy@new/d3/k1"], method="m")
+    # "được thi lại" -> "phải đăng ký": modal words differ, label kept
+    assert obligation_guard([Label.MODIFIED_OBLIGATION], d5, old, new) == [Label.MODIFIED_OBLIGATION]

@@ -19,5 +19,8 @@ llm:
     tensor_parallel_size: 2
     # transformers 5.x đọc rope_parameters, bản cũ đọc rope_scaling: khai báo cả hai, cùng giá trị
     hf_overrides:
+      # vLLM 0.34 lấy giới hạn từ max_position_embeddings (spike 03/12: chỉ khai báo rope thì vẫn báo
+      # trần 32768), nên nâng cả số này
+      max_position_embeddings: 65536
       rope_scaling: {rope_type: yarn, factor: 2.0, original_max_position_embeddings: 32768}
       rope_parameters: {rope_type: yarn, factor: 2.0, original_max_position_embeddings: 32768, rope_theta: 1000000.0}
