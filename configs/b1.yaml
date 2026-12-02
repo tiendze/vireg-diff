@@ -1,0 +1,19 @@
+# B1 (FR-17): cả hai văn bản trong một prompt, cùng model với pipeline (D2).
+# D4: p3 dài 32.466 token, sát trần 32.768 của Qwen2.5, nên bật YaRN (factor 2 → 65.536 token) và chia
+# 2×T4 (tensor parallel). max_tokens lớn vì B1 phải liệt kê mọi thay đổi của cả văn bản.
+name: b1
+doc_pairs: [p1, p2, p3, p4, p5]
+match: {method: none, level: khoan}
+classify: {method: b1}
+verify: {}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  max_tokens: 8192
+  extra:
+    quantization: awq
+    dtype: half
+    max_model_len: 65536
+    tensor_parallel_size: 2
+    hf_overrides: {rope_scaling: {rope_type: yarn, factor: 2.0, original_max_position_embeddings: 32768}}
