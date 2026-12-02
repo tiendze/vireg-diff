@@ -1,0 +1,6 @@
+name: a4
+doc_pairs: [p1, p2, p3]
+split: dev
+match: {method: a4, level: khoan}
+classify: {method: none}
+verify: {}
