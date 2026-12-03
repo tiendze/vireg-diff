@@ -1,0 +1,658 @@
+{
+  "config": "b1",
+  "split": "dev",
+  "n_gold": 24,
+  "n_duplicate_changes": 1,
+  "doc_pairs": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5"
+  ],
+  "matching": null,
+  "classification": {
+    "all": {
+      "macro_f1": 0.0,
+      "per_class": {
+        "DELETED": 0.0,
+        "MODIFIED_CONDITION": 0.0,
+        "MODIFIED_SCOPE": 0.0,
+        "UNCHANGED": 0.0
+      },
+      "confusion": {
+        "labels": [
+          "ADDED",
+          "DELETED",
+          "MOVED",
+          "REWORDED",
+          "MODIFIED_NUMBER",
+          "MODIFIED_CONDITION",
+          "MODIFIED_SCOPE",
+          "MODIFIED_OBLIGATION",
+          "MODIFIED_DEADLINE",
+          "UNCHANGED",
+          "NO_MATCH",
+          "ERROR"
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "coarse_accuracy": 0.0
+    },
+    "easy": {
+      "macro_f1": 0.0,
+      "per_class": {
+        "MODIFIED_CONDITION": 0.0,
+        "MODIFIED_SCOPE": 0.0,
+        "UNCHANGED": 0.0
+      },
+      "confusion": {
+        "labels": [
+          "ADDED",
+          "DELETED",
+          "MOVED",
+          "REWORDED",
+          "MODIFIED_NUMBER",
+          "MODIFIED_CONDITION",
+          "MODIFIED_SCOPE",
+          "MODIFIED_OBLIGATION",
+          "MODIFIED_DEADLINE",
+          "UNCHANGED",
+          "NO_MATCH",
+          "ERROR"
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "coarse_accuracy": 0.0
+    },
+    "hard": {
+      "macro_f1": 0.0,
+      "per_class": {
+        "DELETED": 0.0,
+        "MODIFIED_CONDITION": 0.0,
+        "MODIFIED_SCOPE": 0.0
+      },
+      "confusion": {
+        "labels": [
+          "ADDED",
+          "DELETED",
+          "MOVED",
+          "REWORDED",
+          "MODIFIED_NUMBER",
+          "MODIFIED_CONDITION",
+          "MODIFIED_SCOPE",
+          "MODIFIED_OBLIGATION",
+          "MODIFIED_DEADLINE",
+          "UNCHANGED",
+          "NO_MATCH",
+          "ERROR"
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "coarse_accuracy": 0.0
+    }
+  },
+  "detection": {
+    "all": {
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "easy": {
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "hard": {
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  },
+  "indirect": {
+    "all": {
+      "precision": null,
+      "recall": null,
+      "n": 2
+    },
+    "easy": {
+      "precision": null,
+      "recall": null,
+      "n": 0
+    },
+    "hard": {
+      "precision": null,
+      "recall": null,
+      "n": 2
+    }
+  },
+  "citation": {
+    "all": {
+      "n": 28,
+      "valid_rate": 0.42857142857142855
+    },
+    "easy": {
+      "n": 0,
+      "valid_rate": null
+    },
+    "hard": {
+      "n": 28,
+      "valid_rate": 0.42857142857142855
+    }
+  },
+  "ops": {
+    "all": {
+      "n_calls": 5,
+      "n_cached": 0,
+      "n_errors": 2,
+      "prompt_tokens": 132872,
+      "completion_tokens": 52114,
+      "latency_ms_total": 2792809,
+      "latency_ms_mean": 558561.8
+    }
+  }
+}

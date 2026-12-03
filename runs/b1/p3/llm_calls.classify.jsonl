@@ -1,0 +1,1 @@
+{"cache_key":"9393f93d6484938f3a408e333c64d6a926b27848a55c13bee88978694303cc1a","backend":"vllm","model":"Qwen/Qwen2.5-7B-Instruct-AWQ","model_version":"b25037543e9394b818fdfca67ab2a00ecc7dd641","prompt_tokens":35900,"completion_tokens":16384,"latency_ms":1041742,"cached":false,"error":"schema: <root>: Invalid JSON: EOF while parsing a string at line 15 column 21846"}

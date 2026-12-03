@@ -1,0 +1,1 @@
+{"pair_id":"b1-error","doc_pair":"p2","old_ids":[],"new_ids":[],"labels":[],"explanation":"","citations":[],"indirect":false,"via_refs":[],"llm_calls":["ed6e409cc66ec58875b535e75ae438cc48eb1184897b3ef24b1c950877a272b9"],"method":"b1","error":"schema: <root>: Invalid JSON: EOF while parsing a string at line 32 column 20417","verify_notes":[]}
