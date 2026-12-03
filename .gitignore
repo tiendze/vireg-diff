@@ -232,5 +232,6 @@ docs/report/
 
 # Cache embedding, mảng numpy, file tạm của LLM log
 cache/emb/
+cache/llm/
 *.npy
 runs/**/*.tmp
