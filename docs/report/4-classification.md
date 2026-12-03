@@ -71,7 +71,7 @@ Luật dùng lại đúng hàm của B0 (`side_nodes`, `side_text`, `same_positi
 | `vireg/classify/stage.py` | `data/parsed/<dp>/{old,new}.tree.json`; cặp: gold (oracle) hoặc `runs/<cfg hoặc match_from>/<dp>/pairs.jsonl` | `runs/<cfg>/<dp>/changes.jsonl` (`Change`), `runs/<cfg>/<dp>/llm_calls.classify.jsonl` (`LLMCallLog`) |
 | `vireg/classify/citations.py` | `DocTree`, `QuoteRef` | `Citation` |
 | `vireg/classify/fewshot.py` | `configs/fewshot/c2.yaml`, `gold/<dp>/pairs.jsonl` (chỉ dev) | danh sách ví dụ |
-| `scripts/kaggle_phase4.py` | nhánh dữ liệu `data/kaggle-parsed`, các config | `/kaggle/working/out.zip`, đẩy `runs/` lên nhánh `exp/classify-dev-runs` |
+| `scripts/kaggle_phase4.py` | nhánh dữ liệu `data/kaggle-parsed`, các config | `/kaggle/working/out.zip`, đẩy `runs/` lên nhánh `exp/...` do `--push-branch` chỉ định |
 
 ```
 python -m vireg run --config configs/c0.yaml --stage classify          # không cần GPU
@@ -87,7 +87,7 @@ Script in một dòng tóm tắt cho mỗi config, đóng gói `/kaggle/working/
 
 ## 4. Kết quả trên dev
 
-Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô nằm trên nhánh `exp/classify-dev-runs` (v1) và `exp/classify-dev-runs-v2` (v2).
+Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô của v2 nằm trên nhánh `exp/classify-dev-runs-v2`. Nhánh kết quả v1 đã xóa cho gọn (số v1 giữ trong báo cáo này; bản sao trên máy TV4).
 
 ### 4.1. D2: chọn 7B hay 14B (prompt v1, C1, p1–p3)
 
