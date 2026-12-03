@@ -87,7 +87,9 @@ Script in một dòng tóm tắt cho mỗi config, đóng gói `/kaggle/working/
 
 ## 4. Kết quả trên dev
 
-Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô của v2 nằm trên nhánh `exp/classify-dev-runs-v2`. Nhánh kết quả v1 đã xóa cho gọn (số v1 giữ trong báo cáo này; bản sao trên máy TV4).
+Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô của v2 **và cache LLM** (`cache/llm`, 535 bản ghi) nằm trên nhánh `exp/classify-dev-runs-v2`: fetch nhánh này rồi chạy `--cache-only` là tái tạo được kết quả trên máy không có GPU. Nhánh kết quả v1 đã xóa cho gọn (số v1 giữ trong báo cáo này; bản sao trên máy TV4).
+
+**Chạy lại lần 2 (03/12) để lấy cache:** lượt chạy đầu của v2 không lưu cache, nên đã chạy lại C1, C2, B1 với `--push-cache`. Điểm C1/C2 trên dev **y hệt** lượt đầu (vLLM không tất định tuyệt đối: chỉ 2 cặp ngoài dev của C2 đổi nhãn). B1 dao động hơn (lượt 2 thêm p2 bị cắt output). Bảng dưới là số của lượt 2, khớp với nhánh và cache.
 
 ### 4.1. D2: chọn 7B hay 14B (prompt v1, C1, p1–p3)
 
@@ -104,10 +106,10 @@ Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2:
 |---|---|---|---|---|---|---|---|---|---|
 | C0 (heuristic, không LLM) | – | 0.375 | 0.708 | 0.82 / 1.00 | 1.000 | – | 0 | – | – |
 | C1 zero-shot | v1 | 0.542 | 0.875 | 0.86 / 1.00 | 0.862 | 1 | 265 | 297k / 79k | 460 s |
-| C1 zero-shot | **v2** | 0.562 | 0.792 | 0.82 / 1.00 | 0.913 | 0 | 265 | 327k / 69k | 410 s |
+| C1 zero-shot | **v2** | 0.562 | 0.792 | 0.82 / 1.00 | 0.913 | 0 | 265 | 327k / 69k | 397 s |
 | C2 few-shot + CoT | v1 | 0.723 | 0.958 | 1.00 / 1.00 | 0.815 | 3 | 265 | 707k / 106k | 838 s |
-| **C2 few-shot + CoT** | **v2** | **0.849** | **0.958** | 1.00 / 1.00 | 0.765 | 2 | 265 | 737k / 98k | 807 s |
-| B1 (cả văn bản một prompt) | v2 | 0.000 | 0.000 | 0 / 0 | 0.410 | 1/5 lần gọi | 5 | 133k / 41k | 2383 s |
+| **C2 few-shot + CoT** | **v2** | **0.849** | **0.958** | 1.00 / 1.00 | 0.765 | 2 | 265 | 737k / 98k | 786 s |
+| B1 (cả văn bản một prompt) | v2 | 0.000 | 0.000 | 0 / 0 | 0.429 | 2/5 lần gọi | 5 | 133k / 52k | 2793 s |
 
 - macro-F1 tính trên nhãn chính (nhãn đầu); coarse acc = đúng "có thay đổi / không"; "Phát hiện" = precision/recall của việc báo có thay đổi.
 - C0 trích dẫn hợp lệ 100% vì luật trích toàn thân node, không phải trích dẫn chọn lọc.
@@ -141,10 +143,10 @@ C2 v2 vẫn tốt nhất khi bỏ các dòng few-shot, nên kết luận "C2 > C
 
 B1 chạy được cả 5 cặp văn bản sau khi sửa `max_position_embeddings`, nhưng điểm bằng 0 theo cách chấm chính thức:
 - **Không khớp độ chi tiết:** `align_changes` so khớp theo đúng `pair_id`. B1 thường ghép cả Điều với cả Điều (`d2 ↔ d2`); code mở rộng thành mọi Khoản hai bên trong một cặp, nên không trùng `pair_id` nào của gold mức Khoản.
-- **Bịa mã:** 47/53 `Change` của B1 có `error="b1: unknown id …"` (ví dụ p5 bản cũ có `d1/k10…k24` trong khi Điều 1 cũ chỉ có 3 Khoản). Lỗi được đánh dấu, không bị bỏ qua.
-- **p3 vượt ngân sách:** output bị cắt ở 16.384 token → JSON hỏng → một `Change` `b1-error`, cả p3 tính là ERROR.
+- **Bịa mã:** 42/48 `Change` (p1, p4, p5) của B1 có `error="b1: unknown id …"` (ví dụ p5 bản cũ có `d1/k10…k24` trong khi Điều 1 cũ chỉ có 3 Khoản). Lỗi được đánh dấu, không bị bỏ qua.
+- **p2, p3 vượt ngân sách:** output bị cắt ở 16.384 token → JSON hỏng → mỗi cặp văn bản một `Change` `b1-error`, tính là ERROR. (Lượt chạy đầu chỉ p3 bị cắt: B1 không ổn định giữa các lượt.)
 - Tham khảo (không phải số chính thức): chấm lỏng (lấy `Change` B1 đầu tiên có chung id với dòng gold) vẫn 0/24 nhãn chính đúng; ở p1–p2 gần như mọi cặp bị gán OBLIGATION (B1 không có chốt chặn).
-- Chi phí: 5 lần gọi, 133k token vào, 2.383 s sinh (gấp 3 lần C2), chưa tính nạp model trên 2×T4.
+- Chi phí: 5 lần gọi, 133k token vào, 2.793 s sinh (gấp 3,5 lần C2), chưa tính nạp model trên 2×T4.
 
 Kết luận cho báo cáo cuối: đưa cả văn bản vào một prompt (B1) kém hẳn ghép cặp rồi phân loại từng cặp (C1/C2), cả về chất lượng lẫn chi phí. Đây là kết quả mong đợi của baseline.
 
