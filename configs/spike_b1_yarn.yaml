@@ -7,6 +7,7 @@
 #   (1.000.000 của Qwen2.5), nếu không model chạy với rope_theta sai mà không báo lỗi.
 # - vLLM tính trần ngữ cảnh theo max_position_embeddings, không nhân theo factor, nên phải ghi đè thành 65536.
 #   YaRN tính độ dãn theo original_max_position_embeddings nên việc này không làm sai YaRN.
+# Kết quả 03/12: p3 chạy được, prompt 32.525 token, 407 giây; đếm Điều cũ/mới ra 19/27, thực tế 22/27.
 name: spike_b1_yarn
 doc_pairs: [p3]
 match: {method: none}
