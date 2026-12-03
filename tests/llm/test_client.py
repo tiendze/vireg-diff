@@ -55,6 +55,29 @@ def test_cache_survives_new_client(tmp_path, llm_cfg):
     assert out == Out(label="A") and log.cached and fb2.calls == 0
 
 
+def test_hardware_extras_do_not_change_cache_key(tmp_path):
+    # same model run on 1xT4 (Kaggle) then 2xT4: the cache made on one must hit on the other
+    cfg1 = LLMCfg(backend="fake", model="m", model_version="v1",
+                  extra={"quantization": "awq", "max_model_len": 4096, "enforce_eager": True})
+    cfg2 = LLMCfg(backend="fake", model="m", model_version="v1",
+                  extra={"quantization": "awq", "max_model_len": 32768, "tensor_parallel_size": 2,
+                         "gpu_memory_utilization": 0.95})
+    _client(tmp_path, cfg1)[0].complete(MSG, Out)
+    c2, fb2 = _client(tmp_path, cfg2)
+    _, log = c2.complete(MSG, Out)
+    assert log.cached and fb2.calls == 0
+
+
+def test_model_extras_still_change_cache_key(tmp_path):
+    # keys that can change the answer (quantization, dtype, rope scaling...) stay in the key
+    cfg1 = LLMCfg(backend="fake", model="m", model_version="v1", extra={"quantization": "awq"})
+    cfg2 = LLMCfg(backend="fake", model="m", model_version="v1", extra={"quantization": "gptq"})
+    _client(tmp_path, cfg1)[0].complete(MSG, Out)
+    c2, fb2 = _client(tmp_path, cfg2)
+    _, log = c2.complete(MSG, Out)
+    assert not log.cached and fb2.calls == 1
+
+
 def test_invalid_json_is_marked_not_dropped(tmp_path, llm_cfg):
     c, _ = _client(tmp_path, llm_cfg, respond='{"label": ')  # cut off at max_tokens
     out, log = c.complete(MSG, Out)

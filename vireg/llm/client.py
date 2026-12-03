@@ -18,6 +18,11 @@ if TYPE_CHECKING:
     from vireg.paths import Paths
     from vireg.pipeline import StageOpts
 
+# vLLM settings that only decide speed and memory, not the answer. They are left out of the cache key so
+# a cache made on 1xT4 still hits on 2xT4. An answer cut short by max_model_len fails the schema check and
+# is logged, so it is not hidden. Any other extra key (quantization, dtype, hf_overrides...) stays in the key.
+RUNTIME_EXTRA_KEYS = {"tensor_parallel_size", "gpu_memory_utilization", "enforce_eager", "max_model_len", "max_num_seqs"}
+
 _FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 
@@ -70,7 +75,7 @@ class LLMClient:
             "temperature": self.cfg.temperature,
             "max_tokens": self.cfg.max_tokens,
             "json_schema": schema.model_json_schema(),
-            "extra": self.cfg.extra,
+            "extra": {k: v for k, v in self.cfg.extra.items() if k not in RUNTIME_EXTRA_KEYS},
         }
 
     def complete(self, messages: list[dict], schema: type[BaseModel]) -> tuple[BaseModel | None, LLMCallLog]:
