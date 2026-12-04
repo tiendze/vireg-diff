@@ -113,7 +113,12 @@ def _rank(
     lexical = bm25_rank(old, new, tokenize_vi, top_k, chapter_filter)
     ranked = rrf_fuse([lexical, dense], k=settings.rrf_k, top_k=top_k)
     if reranker is not None:
-        old_text = {node.id: f"{node.title}\n{node.text}" for node in old}
-        new_text = {node.id: f"{node.title}\n{node.text}" for node in new}
+        old_text = {node.id: _rerank_text(node) for node in old}
+        new_text = {node.id: _rerank_text(node) for node in new}
         ranked = rerank(ranked, old_text, new_text, reranker, top_k)
     return ranked
+
+
+def _rerank_text(node: Node) -> str:
+    # The parent "Điều N." prefix helps retrieval but makes the reranker favor equal numbers.
+    return node.text if node.level == "khoan" else f"{node.title}\n{node.text}"

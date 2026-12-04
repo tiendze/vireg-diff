@@ -49,3 +49,27 @@ def test_match_cli_writes_rankings_and_disjoint_pairs(method, toy_paths, monkeyp
         assert any(
             text.startswith("Điều 3. Đăng ký học\n") for call in embedder.calls for text in call
         )
+
+
+def test_a4_reranks_clause_text_without_parent_prefix(toy_paths, monkeypatch):
+    seen: list[tuple[str, str]] = []
+
+    class RecordingReranker(FakeReranker):
+        def score(self, pairs: list[tuple[str, str]]) -> list[float]:
+            seen.extend(pairs)
+            return super().score(pairs)
+
+    monkeypatch.setattr(stage, "make_embedder", lambda paths: FakeEmbedder())
+    monkeypatch.setattr(stage, "make_reranker", RecordingReranker)
+    monkeypatch.setattr(stage, "bm25_rank", lambda old, *args: {node.id: [] for node in old})
+
+    status = main([
+        "run", "--config", str(ROOT / "configs" / "a4.yaml"), "--stage", "match",
+        "--root", str(toy_paths.root), "--doc-pair", "toy",
+    ])
+
+    assert status == 0
+    old_texts = {old for old, _ in seen}
+    assert "Sinh viên phải đăng ký tối thiểu 14 tín chỉ mỗi học kỳ." in old_texts
+    assert not any(text.startswith("Điều") for pair in seen for text in pair)
+    assert any(text.startswith("Cảnh báo\n") for text in old_texts)
