@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from vireg.config import load_config
+from vireg.llm.client import CacheMissError
 from vireg.paths import Paths
 from vireg.pipeline import STAGES, StageOpts, run_stage
 
@@ -29,4 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     except NotImplementedError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    except CacheMissError as e:
+        print(f"error: cache-only: thiếu {len(e.keys)} khóa trong cache, không gọi LLM.", file=sys.stderr)
+        for k in e.keys[:10]:
+            print(f"  {k}", file=sys.stderr)
+        return 3
     return 0

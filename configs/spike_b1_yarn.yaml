@@ -1,0 +1,28 @@
+# Cổng D4 đã chốt (03/12): phương án (a), B1 dùng 14B trên 2×T4 và bật YaRN để vượt trần 32.768 token
+# của Qwen2.5. Spike 27/11 cho thấy p3 có prompt 32.525 token, gần như không còn chỗ cho câu trả lời.
+# factor 2.0 cho tối đa 65.536 vị trí; max_model_len 40960 đủ cho p3 cộng vài nghìn token trả lời.
+# KV của 14B khoảng 192 KB/token nên 40.960 token cần khoảng 7,5 GiB, chia cho 2 GPU.
+# Đã kiểm trên Kaggle 03/12 (vLLM 0.34.0, transformers 5.20.2):
+# - rope_scaling và rope_parameters là cùng một khối; ghi đè sẽ thay cả khối, nên phải ghi lại rope_theta
+#   (1.000.000 của Qwen2.5), nếu không model chạy với rope_theta sai mà không báo lỗi.
+# - vLLM tính trần ngữ cảnh theo max_position_embeddings, không nhân theo factor, nên phải ghi đè thành 65536.
+#   YaRN tính độ dãn theo original_max_position_embeddings nên việc này không làm sai YaRN.
+# Kết quả 03/12: p3 chạy được, prompt 32.525 token, 407 giây; đếm Điều cũ/mới ra 19/27, thực tế 22/27.
+name: spike_b1_yarn
+doc_pairs: [p3]
+match: {method: none}
+classify: {method: none}
+verify: {}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-14B-Instruct-AWQ
+  model_version: 539535859b135b0244c91f3e59816150c8056698
+  max_tokens: 4096
+  extra:
+    quantization: awq
+    dtype: half
+    max_model_len: 40960
+    tensor_parallel_size: 2
+    hf_overrides:
+      max_position_embeddings: 65536
+      rope_parameters: {rope_type: yarn, factor: 2.0, original_max_position_embeddings: 32768, rope_theta: 1000000.0}

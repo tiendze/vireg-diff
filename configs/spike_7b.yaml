@@ -1,0 +1,15 @@
+# Spike Task 2.5 trên Kaggle (1×T4). Không chạy pipeline, chỉ dùng cho scripts/spike_prompts.py.
+# model_version = revision trên Hugging Face, đã cố định theo commit mà spike 27/11 đo được
+# (resolved_sha), để đúng bản trọng số (NFR-02). T4 không hỗ trợ bf16 nên phải dùng dtype: half.
+# Kết quả spike 27/11: 20/20 JSON đúng khuôn, 215 token/giây, model chiếm 5,29 GiB.
+name: spike_7b
+doc_pairs: [p1]
+match: {method: none}
+classify: {method: none}
+verify: {}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  max_tokens: 512
+  extra: {quantization: awq, dtype: half, max_model_len: 8192}
