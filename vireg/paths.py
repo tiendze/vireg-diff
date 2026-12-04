@@ -23,6 +23,9 @@ class Paths:
     def pairs(self, cfg: str, dp: str) -> Path:
         return self.run_dir(cfg, dp) / "pairs.jsonl"
 
+    def scores(self, cfg: str, dp: str) -> Path:
+        return self.run_dir(cfg, dp) / "scores.json"
+
     def changes(self, cfg: str, dp: str) -> Path:
         return self.run_dir(cfg, dp) / "changes.jsonl"
 

@@ -1,5 +1,6 @@
 """JSONL/JSON file I/O. Pipeline stages talk to each other only through these files."""
 
+import json
 import os
 from collections.abc import Iterable
 from pathlib import Path
@@ -35,6 +36,10 @@ def read_jsonl(path: Path, model: type[M]) -> list[M]:
 
 def write_jsonl(path: Path, items: Iterable[BaseModel]) -> None:
     _atomic_write(path, "".join(item.model_dump_json() + "\n" for item in items))
+
+
+def write_json(path: Path, data: object) -> None:
+    _atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
 
 
 def read_tree(path: Path) -> DocTree:
