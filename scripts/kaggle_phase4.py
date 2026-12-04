@@ -6,8 +6,8 @@ Run inside the Kaggle notebook after the code is cloned and installed:
 --data-branch: data/parsed is not in git on the work branches, so it is read from a branch that holds
 only data/parsed. Each config runs in its own process (frees GPU memory between models); a failing
 config is reported and skipped. Writes /kaggle/working/out.zip (cache/llm + runs). --push-branch
-commits runs/ to that branch so the results can be fetched without a download; add --push-cache to
-commit cache/llm too (for re-running with --cache-only on a machine without GPU).
+commits runs/ (never cache/llm, gate D6) to that branch so the results can be fetched without a
+download; the cache is shared through out.zip.
 The GitHub token comes from the Kaggle secret GITHUB_TOKEN and is never printed.
 """
 
@@ -48,10 +48,10 @@ def fetch_data(branch: str) -> None:
     print("data/parsed:", sorted(os.listdir("data/parsed")), flush=True)
 
 
-def push_runs(branch: str, message: str, with_cache: bool = False) -> None:
+def push_runs(branch: str, message: str) -> None:
     git = ["git", "-c", "user.name=kaggle-run", "-c", "user.email=kaggle-run@users.noreply.github.com"]
     subprocess.run([*git, "checkout", "-q", "-B", branch], check=True)
-    subprocess.run([*git, "add", "-f", "runs", *(["cache/llm"] if with_cache else [])], check=True)
+    subprocess.run([*git, "add", "-f", "runs"], check=True)
     subprocess.run([*git, "commit", "-q", "-m", message], check=False)
     url = f"https://x-access-token:{_token()}@{REPO}"
     r = subprocess.run([*git, "push", "-q", "-f", url, f"HEAD:refs/heads/{branch}"], check=False,
@@ -77,7 +77,6 @@ def main() -> None:
     ap.add_argument("--out", default="/kaggle/working/phase4_results.jsonl")
     ap.add_argument("--data-branch")
     ap.add_argument("--push-branch")
-    ap.add_argument("--push-cache", action="store_true")
     args = ap.parse_args()
     if args.data_branch:
         fetch_data(args.data_branch)
@@ -103,7 +102,7 @@ def main() -> None:
         z.write(args.out, "phase4_results.jsonl")
     print("wrote /kaggle/working/out.zip")
     if args.push_branch:
-        push_runs(args.push_branch, f"exp(classify): Kaggle runs {' '.join(args.configs)}", args.push_cache)
+        push_runs(args.push_branch, f"exp(classify): Kaggle runs {' '.join(args.configs)}")
 
 
 if __name__ == "__main__":

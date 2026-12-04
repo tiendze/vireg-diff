@@ -61,7 +61,8 @@ Luật dùng lại đúng hàm của B0 (`side_nodes`, `side_text`, `same_positi
 
 - `build_b1_messages`: liệt kê mọi đơn vị ở mức `match.level` (khoan, gồm cả Điều không có Khoản, giống tập gán nhãn) dạng `[old:d3/k1]`, `[new:d3/k1]`; yêu cầu liệt kê mọi cặp có thay đổi, ADDED, DELETED.
 - `run_b1`: id ngắn → id đầy đủ; id không tồn tại vẫn ra `Change` kèm `error="b1: unknown id …"`; output hỏng → một `Change` `pair_id="b1-error"`.
-- **D4 (đề xuất, chờ TV1 duyệt):** B1 dùng cùng model 7B với pipeline; bật YaRN factor 2 (65.536 token), chia 2×T4 (`tensor_parallel_size 2`), `max_tokens 16384`. Lý do: p3 dài 32.466 token, vừa khít trần 32.768 nên không còn chỗ cho câu trả lời nếu không mở rộng ngữ cảnh.
+- **Theo cổng D4 (đã chốt 03/12 trong master):** B1 dùng **14B** (`Qwen2.5-14B-Instruct-AWQ`), chia 2×T4 (`tensor_parallel_size 2`), bật YaRN factor 2; khối `llm` lấy theo `configs/spike_b1_yarn.yaml`, riêng `max_model_len 49152` và `max_tokens 16384` để còn chỗ cho câu trả lời dài. Lý do: p3 dài 32.525 token, vừa khít trần 32.768 nên không còn chỗ cho câu trả lời nếu không mở rộng ngữ cảnh.
+- Lượt chạy ở Task 4.8 dùng nhầm 7B (sai D4). `configs/b1.yaml` đã sửa sang 14B; số B1 ở mục 4 là của lượt 7B, chờ chạy lại.
 - vLLM 0.34 lấy trần ngữ cảnh từ `max_position_embeddings`: lần chạy đầu chỉ khai báo `rope_scaling` nên bị từ chối ("max_model_len 65536 > 32768"). Bản sửa thêm `max_position_embeddings: 65536` vào `hf_overrides`; lần chạy thứ hai chạy được cả 5 cặp văn bản.
 
 ## 3. Module: input, output, lệnh chạy
@@ -87,9 +88,14 @@ Script in một dòng tóm tắt cho mỗi config, đóng gói `/kaggle/working/
 
 ## 4. Kết quả trên dev
 
-Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô của v2 **và cache LLM** (`cache/llm`, 535 bản ghi) nằm trên nhánh `exp/classify-dev-runs-v2`: fetch nhánh này rồi chạy `--cache-only` là tái tạo được kết quả trên máy không có GPU. Nhánh kết quả v1 đã xóa cho gọn (số v1 giữ trong báo cáo này; bản sao trên máy TV4).
+Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2: 9, p3: 10). Chưa chạy đánh giá test (theo quy tắc: chỉ chạy test sau khi chốt cấu hình). Chạy oracle (cặp lấy từ gold), nên đây là điểm phân loại thuần, chưa tính lỗi ghép cặp. Kết quả thô của v2 nằm trên nhánh `exp/classify-dev-runs-v2`. Cache LLM (`cache/llm`, 535 bản ghi) chia sẻ qua `out.zip` theo cổng D6 (không đưa cache vào git): giải nén `cache/llm` vào thư mục gốc rồi chạy `--cache-only` là tái tạo được kết quả trên máy không có GPU. (Nhánh exp hiện vẫn còn bản cache do lượt chạy với `--push-cache`; tùy chọn này đã bỏ khỏi script.)
 
-**Chạy lại lần 2 (03/12) để lấy cache:** lượt chạy đầu của v2 không lưu cache, nên đã chạy lại C1, C2, B1 với `--push-cache`. Điểm C1/C2 trên dev **y hệt** lượt đầu (vLLM không tất định tuyệt đối: chỉ 2 cặp ngoài dev của C2 đổi nhãn). B1 dao động hơn (lượt 2 thêm p2 bị cắt output). Bảng dưới là số của lượt 2, khớp với nhánh và cache.
+**Sau khi gộp `main`:** `main` đã bỏ các tham số phần cứng (`max_model_len`, `tensor_parallel_size`…) khỏi khóa cache (commit `177f274`), nên cache cũ không còn trúng. Chạy trước một lần:
+```
+python scripts/migrate_cache_keys.py --config configs/c1.yaml configs/c2.yaml
+``` Nhánh kết quả v1 đã xóa cho gọn (số v1 giữ trong báo cáo này; bản sao trên máy TV4).
+
+**Chạy lại lần 2 (03/12) để lấy cache:** lượt chạy đầu của v2 không lưu cache, nên đã chạy lại C1, C2, B1 với `--push-cache` (tùy chọn này nay đã bỏ theo D6). Điểm C1/C2 trên dev **y hệt** lượt đầu (vLLM không tất định tuyệt đối: chỉ 2 cặp ngoài dev của C2 đổi nhãn). B1 dao động hơn (lượt 2 thêm p2 bị cắt output). Bảng dưới là số của lượt 2, khớp với nhánh và cache.
 
 ### 4.1. D2: chọn 7B hay 14B (prompt v1, C1, p1–p3)
 
@@ -109,7 +115,7 @@ Mọi số dưới đây **chỉ dùng 24 dòng gold `split = dev`** (p1: 5, p2:
 | C1 zero-shot | **v2** | 0.562 | 0.792 | 0.82 / 1.00 | 0.913 | 0 | 265 | 327k / 69k | 397 s |
 | C2 few-shot + CoT | v1 | 0.723 | 0.958 | 1.00 / 1.00 | 0.815 | 3 | 265 | 707k / 106k | 838 s |
 | **C2 few-shot + CoT** | **v2** | **0.849** | **0.958** | 1.00 / 1.00 | 0.765 | 2 | 265 | 737k / 98k | 786 s |
-| B1 (cả văn bản một prompt) | v2 | 0.000 | 0.000 | 0 / 0 | 0.429 | 2/5 lần gọi | 5 | 133k / 52k | 2793 s |
+| B1 (cả văn bản một prompt), **7B, sai D4, chờ chạy lại với 14B** | v2 | 0.000 | 0.000 | 0 / 0 | 0.429 | 2/5 lần gọi | 5 | 133k / 52k | 2793 s |
 
 - macro-F1 tính trên nhãn chính (nhãn đầu); coarse acc = đúng "có thay đổi / không"; "Phát hiện" = precision/recall của việc báo có thay đổi.
 - C0 trích dẫn hợp lệ 100% vì luật trích toàn thân node, không phải trích dẫn chọn lọc.
@@ -141,6 +147,8 @@ C2 v2 vẫn tốt nhất khi bỏ các dòng few-shot, nên kết luận "C2 > C
 
 ### 4.4. B1
 
+> Số trong mục này là lượt chạy **7B**, không theo cổng D4 (14B). Config đã sửa; cần chạy lại B1 rồi thay số.
+
 B1 chạy được cả 5 cặp văn bản sau khi sửa `max_position_embeddings`, nhưng điểm bằng 0 theo cách chấm chính thức:
 - **Không khớp độ chi tiết:** `align_changes` so khớp theo đúng `pair_id`. B1 thường ghép cả Điều với cả Điều (`d2 ↔ d2`); code mở rộng thành mọi Khoản hai bên trong một cặp, nên không trùng `pair_id` nào của gold mức Khoản.
 - **Bịa mã:** 42/48 `Change` (p1, p4, p5) của B1 có `error="b1: unknown id …"` (ví dụ p5 bản cũ có `d1/k10…k24` trong khi Điều 1 cũ chỉ có 3 Khoản). Lỗi được đánh dấu, không bị bỏ qua.
@@ -148,7 +156,7 @@ B1 chạy được cả 5 cặp văn bản sau khi sửa `max_position_embedding
 - Tham khảo (không phải số chính thức): chấm lỏng (lấy `Change` B1 đầu tiên có chung id với dòng gold) vẫn 0/24 nhãn chính đúng; ở p1–p2 gần như mọi cặp bị gán OBLIGATION (B1 không có chốt chặn).
 - Chi phí: 5 lần gọi, 133k token vào, 2.793 s sinh (gấp 3,5 lần C2), chưa tính nạp model trên 2×T4.
 
-Kết luận cho báo cáo cuối: đưa cả văn bản vào một prompt (B1) kém hẳn ghép cặp rồi phân loại từng cặp (C1/C2), cả về chất lượng lẫn chi phí. Đây là kết quả mong đợi của baseline.
+Kết luận cho báo cáo cuối: đưa cả văn bản vào một prompt (B1) kém hẳn ghép cặp rồi phân loại từng cặp (C1/C2), cả về chất lượng lẫn chi phí. Đây là kết quả mong đợi của baseline (cần xác nhận lại sau khi chạy B1 với 14B).
 
 ## 5. Lệch kế hoạch, việc còn dở, rủi ro
 
@@ -158,11 +166,12 @@ Kết luận cho báo cáo cuối: đưa cả văn bản vào một prompt (B1) 
 - **Hai góp ý review chưa sửa** (để Phase 6/8 nếu cần):
   - `renumbered` chỉ xét số hiệu, không xét đổi Chương (cặp giữ số hiệu nhưng đổi Chương sẽ không có MOVED từ code, khác nhánh "giống hệt" của luật G1 = B).
   - Chưa giới hạn độ dài trích dẫn; model có thể trích cả đoạn dài.
-- **B1/D4** vẫn là đề xuất, cần TV1 duyệt; nếu không dùng YaRN thì dự phòng là trần 32.768 và cắt bớt (p3 sẽ thiếu phần cuối).
+- **B1 chưa chạy theo D4:** lượt chạy hiện có dùng 7B; cần chạy lại với 14B (config đã sửa). Với 14B, ngân sách trả lời vẫn là 16.384 token nên p2, p3 có thể vẫn bị cắt output (được ghi `b1-error`, không bỏ qua).
 
 ## 6. Bước tiếp theo
 
-1. TV1 review nhánh `feat/classify`, duyệt D2 (7B) và D4 (YaRN cho B1).
-2. Khi gộp vào `main`: nhánh này đã gộp `feat/llm-layer` và `feat/eval`; xung đột duy nhất đã gặp là import ở `vireg/cli.py` (giữ cả hai). Gộp theo thứ tự `feat/llm-layer` → `feat/eval` → `feat/classify` để tránh xung đột lặp lại.
-3. Có `pairs.jsonl` của A4 thì chạy `c1_e2e`, `c2_e2e` trên Kaggle (cùng script, `--configs c1_e2e c2_e2e`).
-4. Chốt cấu hình (đề xuất: **C2 + prompt v2 + 7B**) rồi mới chạy test.
+1. TV1 review nhánh `feat/classify`, duyệt D2 (7B).
+2. Chạy lại B1 với 14B theo D4 trên Kaggle (2×T4): `!python scripts/kaggle_phase4.py --data-branch data/kaggle-parsed --push-branch exp/classify-b1-14b --configs b1` (nhánh mới: script đẩy kiểu `-f`, đẩy vào `exp/classify-dev-runs-v2` sẽ ghi đè kết quả C1/C2 trên đó), rồi thay số B1 ở mục 4.
+3. Khi gộp vào `main`: nhánh này đã gộp `feat/llm-layer` và `feat/eval`; xung đột duy nhất đã gặp là import ở `vireg/cli.py` (giữ cả hai). Gộp theo thứ tự `feat/llm-layer` → `feat/eval` → `feat/classify` để tránh xung đột lặp lại.
+4. Có `pairs.jsonl` của A4 thì chạy `c1_e2e`, `c2_e2e` trên Kaggle (cùng script, `--configs c1_e2e c2_e2e`).
+5. Chốt cấu hình (đề xuất: **C2 + prompt v2 + 7B**) rồi mới chạy test.
