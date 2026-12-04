@@ -1,7 +1,7 @@
 """HTTP backend for any OpenAI-compatible /chat/completions endpoint (Ollama, Groq, Gemini).
 
 Sends one request at a time (free tiers are rate-limited). Whether each provider honours
-`response_format` is still to be checked in the Kaggle spike (Task 2.5); it is set in one place below.
+`response_format` was not measured (gate D3 chose vLLM, the Ollama spike was skipped); it is set in one place below.
 """
 
 from __future__ import annotations

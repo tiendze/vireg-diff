@@ -1,7 +1,7 @@
 """Offline vLLM backend (Kaggle T4). `vllm` is imported only on the first generate(), never on CPU machines.
 
-The structured-output parameter name differs across vLLM versions and is still to be confirmed in the
-Kaggle spike (Task 2.5); both known names are handled in _sampling_params only.
+Structured output uses StructuredOutputsParams (checked on Kaggle with vLLM 0.34.0, spike 27/11). The older
+GuidedDecodingParams name is kept as a fallback for older vLLM; both are handled in _sampling_params only.
 """
 
 from __future__ import annotations
