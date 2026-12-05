@@ -2,9 +2,19 @@
 
 import re
 import unicodedata
+from typing import TYPE_CHECKING
+
+from pydantic import BaseModel
 
 from vireg.classify.citations import full_id, locate_quote
-from vireg.schemas import Citation, DocTree, Side
+from vireg.schemas import Change, Citation, DocTree, Label, Side, short_id
+
+if TYPE_CHECKING:
+    from vireg.llm.client import LLMClient
+
+
+class QuoteRepair(BaseModel):
+    quote: str
 
 
 def citation_ok(c: Citation, trees: dict[Side, DocTree]) -> bool:
@@ -45,3 +55,71 @@ def _locate_loose(tree: DocTree, node_id: str, quote: str) -> tuple[int, int] | 
     start = node.span.char_start + origin[i]
     end = node.span.char_start + origin[i + len(needle) - 1] + 1
     return start, end
+
+
+def _repair_messages(change: Change, c: Citation, body: str) -> list[dict]:
+    prompt = (
+        f"Nhận định về thay đổi: {change.explanation}\n"
+        f"Trích dẫn cũ (không khớp nguyên văn): {c.quote}\n"
+        f"Thân node:\n{body}\n\n"
+        "Hãy trích NGUYÊN VĂN từ thân node câu ngắn nhất chứng minh nhận định trên. "
+        'Chỉ trả về JSON {"quote": "..."}.'
+    )
+    return [
+        {"role": "system", "content": "Bạn trích dẫn nguyên văn từ văn bản quy định tiếng Việt, không diễn đạt lại."},
+        {"role": "user", "content": prompt},
+    ]
+
+
+def verify_changes(changes: list[Change], trees: dict[Side, DocTree], client: "LLMClient") -> list[Change]:
+    """Keep valid citations, relocate drifted ones, and ask the LLM (one batch) to re-quote the rest.
+    Citations that cannot be fixed are dropped and noted. Labels never change; inputs are not mutated."""
+    out = [c.model_copy(deep=True) for c in changes]
+    # slots[i][j] is the final citation, or None when dropped; todo holds (i, j, node body) still to repair
+    slots: list[list[Citation | None]] = []
+    todo: list[tuple[int, int, str]] = []
+    for i, ch in enumerate(out):
+        row: list[Citation | None] = []
+        for j, c in enumerate(ch.citations):
+            tag = f"{c.side}:{short_id(c.node_id)}"
+            if citation_ok(c, trees):
+                row.append(c)
+                continue
+            try:
+                body = trees[c.side].node(full_id(trees[c.side], c.node_id)).text
+            except KeyError:  # no such node: nothing to quote from
+                row.append(None)
+                ch.verify_notes.append(f"dropped citation {tag}")
+                continue
+            fixed = relocate(c, trees)
+            if fixed is not None:
+                row.append(fixed)
+                ch.verify_notes.append(f"relocated citation {tag}")
+            else:
+                row.append(c)
+                todo.append((i, j, body))
+        slots.append(row)
+    if todo:
+        items = [
+            (_repair_messages(out[i], out[i].citations[j], body), QuoteRepair) for i, j, body in todo
+        ]
+        for (i, j, _), (parsed, log) in zip(todo, client.complete_batch(items)):
+            ch, c = out[i], out[i].citations[j]
+            tag = f"{c.side}:{short_id(c.node_id)}"
+            ch.llm_calls.append(log.cache_key)
+            fixed = None
+            if parsed is None:
+                ch.verify_notes.append(f"dropped citation {tag}: {log.error}")
+            else:
+                fixed = relocate(c.model_copy(update={"quote": parsed.quote, "char_start": -1, "char_end": -1}), trees)
+                if fixed is not None and citation_ok(fixed, trees):
+                    ch.verify_notes.append(f"repaired citation {tag}")
+                else:
+                    fixed = None
+                    ch.verify_notes.append(f"dropped citation {tag}")
+            slots[i][j] = fixed
+    for ch, row in zip(out, slots):
+        ch.citations = [c for c in row if c is not None]
+        if not ch.citations and ch.labels[0] is not Label.UNCHANGED:
+            ch.verify_notes.append("unsupported")
+    return out
