@@ -157,7 +157,7 @@ Kết quả: `runs/b0/metrics.json` (50 dòng gold dev). Cột `n_gold` là số
 
 ### 5.1. Các config Phase 4 chấm lại trên dev 50 dòng
 
-Báo cáo Phase 4 chấm trên 24 dòng dev cũ. Sau khi chia split, C1/C2/B1 chỉ cần chạy lại `evaluate` (Change của C1/C2 đã phủ cả 560 cặp gold; B1 xử lý cả văn bản), không gọi lại LLM. C0 chạy lại `classify` (không có LLM) rồi `evaluate`. Bảng đầy đủ (gồm easy/hard, trích dẫn, token): `docs/report/tables-dev.md`, sinh bằng `python -m vireg report --configs b0 c0 c1 c2 b1 --out docs/report/tables-dev.md`.
+Báo cáo Phase 4 chấm trên 24 dòng dev cũ. Sau khi chia split, C1/C2/B1 chỉ cần chạy lại `evaluate` (Change của C1/C2 đã phủ cả 560 cặp gold; B1 xử lý cả văn bản), không gọi lại LLM. C0 chạy lại `classify` (không có LLM) rồi `evaluate`. Bảng đầy đủ (gồm easy/hard, trích dẫn, token): `docs/report/tables-dev.md`, sinh bằng `python -m vireg report --configs a0 a1 a2 a3 a4 b0 c0 c0_e2e c1 c2 b1 --out docs/report/tables-dev.md`.
 
 | Config | macro-F1 (24 dòng, báo cáo Phase 4) | macro-F1 (50 dòng) | coarse acc | Phát hiện G5 P / R | Phát hiện theo node P / R / F1 | Trích dẫn hợp lệ (n) |
 |---|---|---|---|---|---|---|
@@ -185,6 +185,40 @@ F1 từng lớp trên dev 50 dòng (lớp có trong gold dev):
 - **Gián tiếp:** recall 0 ở mọi config vì Reference Resolver (Phase 6) chưa có. Dev chỉ có 7 dòng có tham chiếu chéo.
 - B1 có 1 Change trùng `pair_id` (`n_duplicate_changes = 1`), đã lấy cái đầu theo quy tắc G5.
 
+### 5.2. Ghép cặp A0–A4 trên dev 50 dòng (cả 5 cặp văn bản)
+
+Ngày 05/12 TV-Ghép cặp mở rộng `a0`–`a4.yaml` sang p1–p5 (trước đó chỉ p1–p3), ghép thêm p4, p5 và chỉnh lại ngưỡng A4 trên dev 50 dòng:
+```
+python -m vireg.matching.tune --config configs/a4.yaml --grid 0.05:0.99:0.01
+```
+| Ngưỡng | 0,05–0,47 | 0,75–0,85 | 0,93 | 0,94 | 0,95 (cũ) | **0,96** | 0,97 | 0,98 | 0,99 |
+|---|---|---|---|---|---|---|---|---|---|
+| F1 mức cặp | 0,540 | 0,594 | 0,629 | 0,654 | 0,648 | **0,697** | 0,685 | 0,649 | 0,559 |
+
+Chọn **0,96** (trước là 0,95; dải cũ `0,05:0,95` dừng đúng ở mép nên không thấy đỉnh). Ngưỡng chỉ có tác dụng trong khoảng 0,93–0,98 vì ứng viên hạng 1 thường có điểm reranker rất cao, và đỉnh khá nhọn trên 50 dòng, nên có thể không giữ được khi sang test. Sau khi đổi ngưỡng, A4 được ghép lại trên cả 5 cặp văn bản.
+
+| Config | R@1 | R@3 | R@5 | MRR | P | R | **F1 mức cặp** | F1 easy / hard |
+|---|---|---|---|---|---|---|---|---|
+| A0 (số hiệu) | 0,386 | 0,386 | 0,386 | 0,386 | 0,263 | 0,400 | 0,317 | 1,000 / 0,140 |
+| A1 (BM25) | 0,932 | 0,977 | 0,977 | 0,955 | 0,519 | 0,540 | 0,529 | 0,692 / 0,468 |
+| A2 (bge-m3) | 0,886 | 0,932 | 0,955 | 0,911 | 0,620 | 0,620 | 0,620 | 0,923 / 0,507 |
+| A3 (RRF) | 0,909 | 0,955 | 1,000 | 0,943 | 0,540 | 0,540 | 0,540 | 0,769 / 0,453 |
+| **A4** (A3 + reranker + ngưỡng 0,96) | 0,886 | 0,977 | 1,000 | 0,934 | 0,644 | 0,760 | **0,697** | 0,889 / 0,627 |
+
+**Nhận xét:**
+- **Retrieval giải quyết được bài toán ghép số hiệu:** trên tập khó A0 chỉ đạt F1 0,140, A4 đạt 0,627. Đây là bằng chứng cho câu "sao cần retrieval?" (spec 7.3), cần xác nhận trên test.
+- **Sinh ứng viên gần như không phải nút thắt:** mọi phương pháp retrieval có R@5 ≥ 0,955, A3/A4 đạt 1,0. Khoảng cách từ R@k ~0,93 xuống F1 ~0,5–0,7 nằm ở bước dựng cặp (tách/gộp, ngưỡng "không có cặp"). Cặp tách/gộp chỉ được tính đúng khi trùng hoàn toàn với gold.
+- A1 (BM25) có R@1 cao nhất (0,932) nhưng F1 mức cặp thấp; reranker của A4 không tăng R@1 mà tăng F1 nhờ ngưỡng loại bớt cặp sai.
+
+**Phân loại end-to-end (C0 trên cặp của A4):**
+
+| Config | macro-F1 | coarse acc | Phát hiện G5 P / R | Phát hiện theo node P / R / F1 | Trích dẫn hợp lệ (n) |
+|---|---|---|---|---|---|
+| C0 oracle | 0,483 | 0,840 | 0,889 / 1,000 | 0,885 / 1,000 / 0,939 | 1,000 (97) |
+| C0 e2e (`match_from: a4`) | 0,432 | 0,620 | 0,848 / 0,700 | 0,885 / 1,000 / 0,939 | 1,000 (107) |
+
+Lỗi ghép cặp làm macro-F1 giảm 0,05 và recall phát hiện theo cặp giảm từ 1,0 xuống 0,70 (các dòng gold bị ghép sai thành `NO_MATCH`). Phát hiện theo node không đổi vì C0 vẫn báo thay đổi ở đúng các node đó, chỉ là với cặp khác gold. C1/C2 e2e cần LLM nên để Phase 8 chạy trên Kaggle.
+
 ## 6. Module, input, output, lệnh chạy
 
 | Module | Input | Output | Lệnh |
@@ -210,7 +244,7 @@ Hành vi chặn lỗi của `evaluate`: thiếu cả `changes.jsonl` lẫn `veri
 ## 8. Việc còn dở và bước tiếp theo
 
 - **Đã chấm lại C0/C1/C2/B1 trên dev 50 dòng** (mục 5.1). Báo cáo Phase 4 vẫn giữ số 24 dòng; khi đọc thì lấy số ở mục 5.1. `runs/c1`, `c2`, `b1` là kết quả của TV-Phân loại, chưa commit; chỉ `metrics.json` trong đó được tính lại.
-- **Config e2e chưa chạy được đủ:** `c*_e2e` khai báo p1–p5 và đọc cặp của `a4`, nhưng `runs/a4` mới có p1–p3. Cần chạy A4 cho p4, p5 (TV-Ghép cặp) hoặc thu hẹp `doc_pairs` của config e2e trước Phase 8.
+- **Config e2e đã chạy được:** A0–A4 đã mở rộng sang p1–p5 (mục 5.2), C0 e2e đã chấm trên dev. Còn C1/C2 e2e (Phase 8, Kaggle).
 - TV-Phân loại có thể chỉnh tiếp prompt trên dev 50 dòng (ví dụ few-shot REWORDED); khi đó tăng `PROMPT_VERSION` và chạy lại C1/C2 trên Kaggle.
 - Dev giờ có 1 dòng REWORDED: TV-Phân loại có thể khôi phục yêu cầu few-shot REWORDED như đã hẹn.
 - Phase 8: chốt cấu hình trên dev, rồi mới tạo các config `split: test, locked: true` và chạy test một lần.
