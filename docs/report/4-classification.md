@@ -117,7 +117,7 @@ python scripts/migrate_cache_keys.py --config configs/c1.yaml configs/c2.yaml
 | **C2 few-shot + CoT** | **v2** | **0.849** | **0.958** | 1.00 / 1.00 | 0.765 | 2 | 265 | 737k / 98k | 786 s |
 | B1 (cả văn bản một prompt), 14B theo D4 | v2 | 0.208 | 0.208 | 0 / 0 | 0.585 | 0 | 5 | 133k / 47k | 6687 s |
 
-- macro-F1 tính trên nhãn chính (nhãn đầu); coarse acc = đúng "có thay đổi / không"; "Phát hiện" = precision/recall của việc báo có thay đổi.
+- macro-F1 tính trên nhãn chính (nhãn đầu); coarse acc = độ chính xác của nhãn chính sau khi gộp mọi `MODIFIED_*` thành một nhãn `MODIFIED` (các nhãn khác giữ nguyên, nên không phải độ chính xác "có thay đổi / không"); "Phát hiện" = precision/recall của việc báo có thay đổi.
 - C0 trích dẫn hợp lệ 100% vì luật trích toàn thân node, không phải trích dẫn chọn lọc.
 - "Thời gian sinh" là tổng latency trong `LLMCallLog`, chưa tính thời gian nạp model.
 - C1/C2 chạy oracle trên cả 265 cặp (mọi dòng gold, chỉ dùng phần ghép cặp, không dùng nhãn); điểm chỉ tính trên dev.
