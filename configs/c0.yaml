@@ -1,0 +1,6 @@
+# C0: luật heuristic của B0 (Task 5.1), chạy trên cặp gold (oracle). Không gọi LLM.
+name: c0
+doc_pairs: [p1, p2, p3, p4, p5]
+match: {method: none, level: khoan}
+classify: {method: c0, oracle: true}
+verify: {}

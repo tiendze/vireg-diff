@@ -1,0 +1,12 @@
+# Task 4.7 (cổng D2): C1 oracle trên các cặp dev, chỉ khác trial_14b ở khối llm.
+name: trial_7b
+doc_pairs: [p1, p2, p3]
+match: {method: none, level: khoan}
+classify: {method: c1, oracle: true}
+verify: {}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  max_tokens: 1024
+  extra: {quantization: awq, dtype: half, max_model_len: 8192}

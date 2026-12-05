@@ -145,7 +145,9 @@ class LLMClient:
             write_jsonl(self.log_path, self.calls)
 
 
-def make_client(cfg: RunConfig, paths: Paths, dp: str, opts: StageOpts) -> LLMClient:
+def make_client(
+    cfg: RunConfig, paths: Paths, dp: str, opts: StageOpts, backend: Backend | None = None
+) -> LLMClient:
     if cfg.llm is None:
         raise ValueError(f"config {cfg.name!r} has no llm block")
     return LLMClient(
@@ -153,4 +155,5 @@ def make_client(cfg: RunConfig, paths: Paths, dp: str, opts: StageOpts) -> LLMCl
         DiskCache(paths.llm_cache_dir()),
         paths.llm_log(cfg.name, dp, opts.stage),
         cache_only=opts.cache_only,
+        backend=backend,
     )

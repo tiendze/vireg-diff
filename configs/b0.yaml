@@ -1,0 +1,6 @@
+name: b0
+doc_pairs: [p1, p2, p3]
+split: dev
+match: {method: a0}
+classify: {method: c0}
+verify: {}
