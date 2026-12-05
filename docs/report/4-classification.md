@@ -108,6 +108,8 @@ python scripts/migrate_cache_keys.py --config configs/c1.yaml configs/c2.yaml
 
 ### 4.2. Bảng so sánh chính (cả 5 cặp văn bản, chấm trên dev)
 
+> **Cập nhật 05/12 (Phase 5, sau khi chia dev/test):** bảng dưới tính trên 24 dòng dev cũ, cũng là tập đã dùng để chỉnh prompt v2. Trên dev 50 dòng (thêm 26 dòng chưa dùng để chỉnh, không gọi lại LLM), macro-F1 là C0 0,483 · C1 0,534 · C2 0,615 · B1 0,094. Thứ tự C2 > C1 > C0 giữ nguyên. Bảng đầy đủ ở `docs/report/5-evaluation.md` mục 5.1 và `docs/report/tables-dev.md`.
+
 | Phương pháp | Prompt | macro-F1 | coarse acc | Phát hiện P / R | Trích dẫn hợp lệ | Sai schema | Lần gọi LLM | Token vào / ra | Thời gian sinh |
 |---|---|---|---|---|---|---|---|---|---|
 | C0 (heuristic, không LLM) | – | 0.375 | 0.708 | 0.82 / 1.00 | 1.000 | – | 0 | – | – |
