@@ -1,5 +1,5 @@
 name: a2
-doc_pairs: [p1, p2, p3]
+doc_pairs: [p1, p2, p3, p4, p5]
 split: dev
 match: {method: a2, level: khoan}
 classify: {method: none}
