@@ -6,7 +6,7 @@ from vireg.schemas import Change, DocTree, Node, Side, short_id
 _INDIRECT_LABELS = {"UNCHANGED", "MOVED", "REWORDED"}
 
 
-def _subtree(tree: DocTree, node_id: str) -> list[Node]:
+def subtree(tree: DocTree, node_id: str) -> list[Node]:
     return [n for n in tree.nodes if n.id == node_id or n.id.startswith(node_id + "/")]
 
 
@@ -19,7 +19,7 @@ def resolver_candidates(changes: list[Change], trees: dict[Side, DocTree]) -> li
         side: Side = "old" if c.old_ids else "new"
         tree = trees[side]
         ids = c.old_ids or c.new_ids
-        if any(n.refs or term_usage(n, tree) for i in ids for n in _subtree(tree, i)):
+        if any(n.refs or term_usage(n, tree) for i in ids for n in subtree(tree, i)):
             out.append(c)
     return out
 
@@ -29,7 +29,7 @@ class ResolverTools:
         self.trees = trees
         self.changes = changes
 
-    def _parse(self, node_id: str) -> tuple[Side, str] | None:
+    def parse_id(self, node_id: str) -> tuple[Side, str] | None:
         """(side, full id) of an existing node; a short id means the old side."""
         nid = node_id.strip().strip("[]")
         side: Side = "old"
@@ -73,7 +73,7 @@ class ResolverTools:
         return f"Thay đổi (cũ: {old}; mới: {new})\nnhãn: {', '.join(str(l) for l in c.labels)}\ngiải thích: {c.explanation}"
 
     def get_node(self, node_id: str) -> str:
-        parsed = self._parse(node_id)
+        parsed = self.parse_id(node_id)
         if parsed is None:
             return f"không tìm thấy: {node_id}"
         side, nid = parsed
@@ -87,7 +87,7 @@ class ResolverTools:
         return "\n\n".join(parts)
 
     def get_change(self, node_id: str) -> str:
-        parsed = self._parse(node_id)
+        parsed = self.parse_id(node_id)
         if parsed is None:
             return f"không tìm thấy: {node_id}"
         found = self._find_changes(*parsed)

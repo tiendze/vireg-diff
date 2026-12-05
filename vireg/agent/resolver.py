@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
-from vireg.agent.tools import ResolverTools, _subtree, resolver_candidates
+from vireg.agent.tools import ResolverTools, resolver_candidates, subtree
 from vireg.parsing.refs import term_usage
 from vireg.schemas import Change, DocTree, Side, short_id
 
@@ -48,7 +48,7 @@ def _start_message(c: Change, trees: dict[Side, DocTree]) -> str:
     for nid in c.old_ids or c.new_ids:
         refs: list[str] = []
         terms: list[str] = []
-        for n in _subtree(tree, nid):
+        for n in subtree(tree, nid):
             refs += [prefix + short_id(r) for r in n.refs if prefix + short_id(r) not in refs]
             terms += [t for t in term_usage(n, tree) if t not in terms]
         node = tree.node(nid)
@@ -65,10 +65,11 @@ def _observe(tools: ResolverTools, step: ResolverStep) -> str:
 
 
 def _finish(ch: Change, step: ResolverStep, tools: ResolverTools) -> None:
-    """Keep only via_refs that are real nodes (as full ids); indirect without any of them is False."""
+    """Keep only via_refs that are real nodes (as full ids); indirect without any of them is False.
+    via_refs stays empty unless the final indirect is True."""
     via: list[str] = []
     for ref in step.via_refs:
-        parsed = tools._parse(ref)
+        parsed = tools.parse_id(ref)
         if parsed is None:
             ch.verify_notes.append(f"resolver: dropped via_ref {ref}")
         elif parsed[1] not in via:
@@ -77,7 +78,7 @@ def _finish(ch: Change, step: ResolverStep, tools: ResolverTools) -> None:
     if indirect and not via:
         indirect = False
         ch.verify_notes.append("no valid via_refs")
-    ch.indirect, ch.via_refs = indirect, via
+    ch.indirect, ch.via_refs = indirect, via if indirect else []
     if step.explanation:
         ch.explanation += f" | gián tiếp: {step.explanation}"
 
@@ -101,7 +102,7 @@ def resolve_all(
             break
         results = client.complete_batch([(convs[i], ResolverStep) for i in active])
         still = []
-        for i, (step, log) in zip(active, results):
+        for i, (step, log) in zip(active, results, strict=True):
             ch = out[i]
             ch.llm_calls.append(log.cache_key)
             if step is None:

@@ -74,6 +74,19 @@ def test_via_refs_normalised_to_full_ids(toy_trees, tmp_path, sample):
     assert d4.indirect and d4.via_refs == ["toy@old/d3/k1", "toy@new/d3/k1", "toy@new/d3"]
 
 
+def test_not_indirect_clears_via_refs(toy_trees, tmp_path, sample):
+    client, _ = make_fake_client(tmp_path, respond=_script(_step("finish", indirect=False, via_refs=["d3/k1"])))
+    d4 = next(c for c in resolve_all(sample, _trees(toy_trees), client) if c.pair_id == D4)
+    assert not d4.indirect and d4.via_refs == []
+    assert d4.verify_notes == ["resolver: steps=1, actions=finish"]
+
+
+def test_indirect_omitted_means_false(toy_trees, tmp_path, sample):
+    client, _ = make_fake_client(tmp_path, respond=_script(_step("finish", via_refs=["d3/k1"])))
+    d4 = next(c for c in resolve_all(sample, _trees(toy_trees), client) if c.pair_id == D4)
+    assert not d4.indirect and d4.via_refs == []
+
+
 def test_batched_per_step(toy_trees, tmp_path, sample):
     d3 = next(c for c in sample if c.pair_id == "toy@old/d3|toy@new/d3")
     other = d3.model_copy(update={"labels": [Label.UNCHANGED]})  # candidate through the term "tín chỉ"
