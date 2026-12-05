@@ -188,8 +188,8 @@ def test_added_has_only_new_side_citation(toy_trees):
 def test_b0_config_loads():
     cfg = load_config(ROOT / "configs/b0.yaml")
     assert cfg.name == "b0"
-    assert cfg.doc_pairs == ["p1", "p2", "p3"]
+    assert cfg.doc_pairs == ["p1", "p2", "p3", "p4", "p5"]
     assert cfg.split == "dev"
-    assert cfg.match.method == "a0"
+    assert cfg.match.method == "a0" and cfg.match.level == "khoan"
     assert cfg.classify.method == "c0"
     assert cfg.verify.verifier is False and cfg.verify.resolver is False
