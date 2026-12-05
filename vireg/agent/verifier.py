@@ -120,6 +120,6 @@ def verify_changes(changes: list[Change], trees: dict[Side, DocTree], client: "L
             slots[i][j] = fixed
     for ch, row in zip(out, slots):
         ch.citations = [c for c in row if c is not None]
-        if not ch.citations and ch.labels[0] is not Label.UNCHANGED:
+        if not ch.citations and ch.labels and ch.labels[0] is not Label.UNCHANGED:
             ch.verify_notes.append("unsupported")
     return out

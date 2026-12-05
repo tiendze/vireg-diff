@@ -1,11 +1,10 @@
 import json
 
 from tests.classify.conftest import make_fake_client
+from tests.helpers import FIX
 from vireg.agent.verifier import citation_ok, verify_changes
 from vireg.io import read_jsonl
 from vireg.schemas import Change, Citation, Label
-
-FIX = "tests/fixtures/toy/changes_sample.jsonl"
 
 
 def _trees(toy_trees):
@@ -37,7 +36,7 @@ def _answer(quote):
 def test_valid_citations_never_call_llm(toy_trees, tmp_path):
     trees = _trees(toy_trees)
     client, fb = make_fake_client(tmp_path, respond=_answer("x"))
-    changes = [c for c in read_jsonl(FIX, Change) if all(citation_ok(x, trees) for x in c.citations)]
+    changes = [c for c in read_jsonl(FIX / "changes_sample.jsonl", Change) if all(citation_ok(x, trees) for x in c.citations)]
     assert len(changes) >= 5
     out = verify_changes(changes, trees, client)
     assert fb.calls == 0
@@ -116,3 +115,11 @@ def test_one_batch_for_all_changes(toy_trees, tmp_path):
     out = verify_changes([_change([_bad("bịa một")]), _change([_bad("bịa hai")])], trees, client)
     assert fb.calls == 1 and len(fb.requests) == 2  # two prompts, one complete_batch
     assert all(len(o.citations) == 1 for o in out)
+
+
+def test_empty_labels_do_not_crash_nor_unsupported(toy_trees, tmp_path):
+    trees = _trees(toy_trees)
+    client, _ = make_fake_client(tmp_path)
+    c = _change([]).model_copy(update={"labels": [], "error": "schema"})
+    (out,) = verify_changes([c], trees, client)
+    assert out.labels == [] and out.verify_notes == []
