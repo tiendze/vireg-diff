@@ -1,0 +1,12 @@
+# python -m vireg.eval.split --doc-pairs p1 p2 p3 p4 p5 --dev-size 50 --seed 2026 --force-dev-nodes gold/split_force_dev_nodes.txt
+# run once on 2026-12-05 at commit 089e4cb; do not rerun on rewritten gold
+p1 easy: dev=0 test=2
+p1 hard: dev=11 test=99
+p2 easy: dev=10 test=72
+p2 hard: dev=3 test=12
+p3 easy: dev=2 test=0
+p3 hard: dev=16 test=138
+p4 easy: dev=0 test=4
+p4 hard: dev=4 test=91
+p5 easy: dev=1 test=21
+p5 hard: dev=3 test=71
