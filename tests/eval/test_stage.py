@@ -47,7 +47,8 @@ def test_dev_scores_only_dev_rows(toy_paths):
     put_changes(toy_paths)
     m = evaluate(toy_paths, make_cfg())
     assert set(m) == {"config", "split", "n_gold", "n_duplicate_changes", "doc_pairs", "matching",
-                      "classification", "detection", "indirect", "citation", "ops"}  # fmt: skip
+                      "classification", "detection", "node_detection", "indirect", "citation",
+                      "ops"}  # fmt: skip
     assert m["n_duplicate_changes"] == 0
     assert (m["config"], m["split"], m["n_gold"], m["doc_pairs"]) == ("t", "dev", 3, ["toy"])
     assert m["matching"] is None
@@ -57,6 +58,10 @@ def test_dev_scores_only_dev_rows(toy_paths):
     assert cls["all"]["macro_f1"] == 1.0
     assert cls["hard"]["per_class"] == {"DELETED": 1.0}
     assert m["detection"]["all"] == {"precision": 1.0, "recall": 1.0}
+    nd = m["node_detection"]
+    assert set(nd) == {"all", "easy", "hard"}
+    assert nd["all"] == {"precision": 1.0, "recall": 1.0, "f1": 1.0, "n_nodes": 5}  # d1 d3 d5old
+    assert nd["hard"]["n_nodes"] == 1 and nd["easy"]["n_nodes"] == 4
     assert m["citation"]["all"] == {"n": 4, "valid_rate": 1.0}
     assert m["citation"]["easy"]["n"] == 3
     assert m["citation"]["hard"]["n"] == 1
@@ -105,7 +110,7 @@ def test_classify_none_nulls_classification_groups(toy_paths):
     shutil.copy(FIX / "pairs_a0.jsonl", pairs)
     m = evaluate(toy_paths, make_cfg(match="a0", classify="none"))
     assert m["matching"] is not None
-    for key in ("classification", "detection", "indirect", "citation"):
+    for key in ("classification", "detection", "node_detection", "indirect", "citation"):
         assert m[key] is None
 
 
@@ -186,9 +191,9 @@ def test_report_present_config_cells(toy_paths, tmp_path):
     assert "| config | subset | split | n_gold | R@1 | R@3 | R@5 | MRR | P | R | F1 |" in lines
     matching = "| t | all | dev | 3 | — | — | — | — | — | — | — |"
     assert matching in lines  # matching is null
-    cost = "| t | all | dev | 3 | 1.000 | 1.000 | 1.000 | 4 | 2 | 20 | 10 | 200 |"
+    cost = "| t | all | dev | 3 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 4 | 2 | 20 | 10 | 200 |"
     assert cost in lines
-    assert "| t | hard | dev | 3 | 1.000 | 1.000 | 1.000 | 1 | — | — | — | — |" in lines
+    assert "| t | hard | dev | 3 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | — | — | — | — |" in lines
     assert "| t | all | dev | 3 | 1 | — | — |" in lines  # indirect: n, R, P (R and P undefined)
     assert lines.index("| nope | all | — | — | — | — | — | — | — | — | — |") < lines.index(matching)
 
@@ -287,3 +292,34 @@ def test_classify_none_has_zero_duplicates(toy_paths):
     pairs.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(FIX / "pairs_a0.jsonl", pairs)
     assert evaluate(toy_paths, make_cfg(match="a0", classify="none"))["n_duplicate_changes"] == 0
+
+
+def test_report_cost_table_header_has_node_columns_after_det_p(toy_paths, tmp_path):
+    put_changes(toy_paths)
+    evaluate(toy_paths, make_cfg())
+    out = tmp_path / "tables.md"
+    main(["report", "--configs", "t", "--out", str(out), "--root", str(toy_paths.root)])
+    head = next(x for x in out.read_text(encoding="utf-8").splitlines() if "det_P" in x)
+    cols = [c.strip() for c in head.strip("|").split("|")]
+    assert cols[cols.index("det_P") + 1 : cols.index("det_P") + 4] == ["node_P", "node_R", "node_F1"]
+
+
+def test_node_detection_is_scored_per_subset_on_the_same_changes(toy_paths):
+    put_changes(toy_paths)
+    dst = toy_paths.changes("t", "toy")
+    changes = read_jsonl(dst, Change)
+    for c in changes:
+        if c.pair_id.endswith("d3"):
+            c.labels = [Label.UNCHANGED]  # misses the 2 d3 nodes
+    write_jsonl(dst, changes)
+    nd = evaluate(toy_paths, make_cfg())["node_detection"]
+    assert nd["all"]["precision"] == 1.0 and nd["all"]["recall"] == pytest.approx(1 / 3)
+    assert nd["all"]["f1"] == 0.5 and nd["all"]["n_nodes"] == 5
+    assert nd["easy"]["recall"] == 0.0 and nd["easy"]["f1"] == 0.0  # d3 is the only easy positive
+    assert nd["hard"] == {"precision": 1.0, "recall": 1.0, "f1": 1.0, "n_nodes": 1}
+
+
+def test_node_detection_uses_the_requested_split_only(toy_paths):
+    put_changes(toy_paths)
+    nd = evaluate(toy_paths, make_cfg(split="test"))["node_detection"]
+    assert nd["all"]["n_nodes"] == 7  # d2 d4 (2 each), d5 new, d6 (2)

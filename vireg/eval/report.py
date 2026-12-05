@@ -22,6 +22,8 @@ TABLES = [
     ]),
     ("Phát hiện, trích dẫn, chi phí", [
         ("det_R", "detection", "recall"), ("det_P", "detection", "precision"),
+        ("node_P", "node_detection", "precision"), ("node_R", "node_detection", "recall"),
+        ("node_F1", "node_detection", "f1"),
         ("cit_valid", "citation", "valid_rate"), ("cit_n", "citation", "n"),
         ("n_calls", "ops", "n_calls"), ("prompt_tok", "ops", "prompt_tokens"),
         ("completion_tok", "ops", "completion_tokens"),

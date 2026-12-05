@@ -14,6 +14,7 @@ from vireg.eval.metrics import (
     classification_metrics,
     detection_metrics,
     indirect_metrics,
+    node_detection_metrics,
     ops_metrics,
 )
 from vireg.io import read_jsonl, read_tree
@@ -70,6 +71,7 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
         "matching": None,
         "classification": None,
         "detection": None,
+        "node_detection": None,
         "indirect": None,
         "citation": None,
     }
@@ -87,6 +89,7 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
         aligned = {name: align_changes(changes, sub) for name, sub in subsets.items()}
         out["classification"] = {n: classification_metrics(a) for n, a in aligned.items()}
         out["detection"] = {n: detection_metrics(a) for n, a in aligned.items()}
+        out["node_detection"] = {n: node_detection_metrics(changes, sub) for n, sub in subsets.items()}
         out["indirect"] = {n: indirect_metrics(a) for n, a in aligned.items()}
         out["citation"] = {}
         for name, sub in subsets.items():

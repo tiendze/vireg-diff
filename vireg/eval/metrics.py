@@ -1,6 +1,8 @@
 """Classification, detection, indirect, citation and ops metrics. Callers pass only the gold rows
 to score; nothing here filters by split. Results hold plain Python values so they dump to JSON."""
 
+import math
+
 from sklearn.metrics import f1_score
 
 from vireg.schemas import Change, DocTree, GoldPair, Label, LLMCallLog
@@ -72,6 +74,40 @@ def detection_metrics(aligned: Aligned) -> dict[str, float]:
         [str(g.labels[0]) != "UNCHANGED" for g, _, _ in aligned],
         [p not in NOT_DETECTED for _, _, p in aligned],
     )
+
+
+def node_detection_metrics(changes: list[Change], gold: list[GoldPair]) -> dict:
+    """Detection per node, so a system that groups clauses differently from gold is still credited.
+
+    Units: every node id in old_ids + new_ids of the given gold rows (a set; old and new ids differ
+    because ids embed the side); n_nodes is their number. A unit is gold-positive when the gold row
+    holding it has labels[0] != UNCHANGED (same rule as detection_metrics). It is predicted-positive
+    when at least one Change has it in old_ids + new_ids and a non-empty labels list whose
+    labels[0] is not UNCHANGED; a Change with labels == [] (schema error) never makes a node
+    positive, and a node no Change mentions is predicted negative. Nodes that appear in changes
+    but in none of the given gold rows are ignored, as in the other metrics: dev/test scoping holds
+    and a change outside gold is not penalised.
+
+    TP = units both gold- and predicted-positive; precision = TP / predicted-positive units;
+    recall = TP / gold-positive units; f1 = 2PR / (P + R). Undefined values: recall nan without a
+    gold-positive unit; precision 0.0 when nothing is predicted positive but gold has positives,
+    nan when both are empty; f1 0.0 when P + R == 0, nan when P or R is nan."""
+    gold_pos = {
+        node: str(g.labels[0]) != "UNCHANGED" for g in gold for node in g.old_ids + g.new_ids
+    }
+    flagged = {
+        node
+        for c in changes
+        if c.labels and str(c.labels[0]) != "UNCHANGED"
+        for node in c.old_ids + c.new_ids
+    }
+    m = _precision_recall(list(gold_pos.values()), [node in flagged for node in gold_pos])
+    p, r = m["precision"], m["recall"]
+    if math.isnan(p) or math.isnan(r):
+        f1 = NAN
+    else:
+        f1 = 2 * p * r / (p + r) if p + r else 0.0
+    return {**m, "f1": f1, "n_nodes": len(gold_pos)}
 
 
 def indirect_metrics(aligned: Aligned) -> dict:

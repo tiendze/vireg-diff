@@ -10,6 +10,7 @@ from vireg.eval.metrics import (
     classification_metrics,
     detection_metrics,
     indirect_metrics,
+    node_detection_metrics,
     ops_metrics,
 )
 from vireg.io import read_jsonl
@@ -283,3 +284,75 @@ def test_results_are_json_serialisable(sample, gold, toy_trees_by_key):
         ops_metrics([log(), log(cached=True)]),
     ):
         json.dumps(result)
+
+
+def merged(ns, labels, dp="toy"):
+    old, new = [f"{dp}@old/d{n}" for n in ns], [f"{dp}@new/d{n}" for n in ns]
+    return Change(
+        pair_id=make_pair_id(old, new), doc_pair=dp, old_ids=old, new_ids=new,
+        labels=[Label(lab) for lab in labels], method="t",
+    )  # fmt: skip
+
+
+def test_node_detection_toy_sample(sample, gold):
+    # 12 nodes (d1-d4 and d6: 2 each; d5 old and new are separate rows); gold-positive: d3 x2, d5 old, d5 new, d6 x2 = 6
+    m = node_detection_metrics(sample, gold)
+    assert m == {"precision": 1.0, "recall": 1.0, "f1": 1.0, "n_nodes": 12}
+    # drop the d6 change: its 2 nodes become predicted negative -> TP 4, predicted 4
+    m = node_detection_metrics([c for c in sample if not c.pair_id.endswith("d6")], gold)
+    assert m["precision"] == 1.0
+    assert m["recall"] == pytest.approx(4 / 6)
+    assert m["f1"] == pytest.approx(0.8)  # 2 * 1 * (2/3) / (5/3)
+    assert m["n_nodes"] == 12
+
+
+def test_node_detection_credits_a_merged_change_that_pair_detection_misses():
+    gold = [row(1, "MODIFIED_NUMBER"), row(2, "MODIFIED_NUMBER")]
+    changes = [merged([1, 2], ["MODIFIED_CONDITION"])]
+    assert detection_metrics(align_changes(changes, gold))["recall"] == 0.0  # G5: NO_MATCH
+    assert node_detection_metrics(changes, gold) == {
+        "precision": 1.0, "recall": 1.0, "f1": 1.0, "n_nodes": 4,
+    }  # fmt: skip
+
+
+def test_node_detection_empty_labels_change_never_flags_a_node():
+    gold = [row(1, "MODIFIED_NUMBER"), row(2, "MODIFIED_NUMBER")]
+    m = node_detection_metrics([chg(1, []), chg(2, ["MODIFIED_NUMBER"])], gold)
+    assert m["precision"] == 1.0 and m["recall"] == 0.5  # 2 of 4 gold-positive nodes
+    assert m["f1"] == pytest.approx(2 / 3)
+
+
+def test_node_detection_one_non_unchanged_change_is_enough():
+    gold = [row(1, "MODIFIED_NUMBER")]
+    changes = [chg(1, ["UNCHANGED"]), merged([1], ["MODIFIED_NUMBER"])]
+    assert node_detection_metrics(changes, gold)["recall"] == 1.0
+
+
+def test_node_detection_ignores_changes_outside_gold():
+    gold = [row(1, "MODIFIED_NUMBER")]
+    m = node_detection_metrics([chg(1, ["MODIFIED_NUMBER"]), chg(9, ["ADDED"])], gold)
+    assert m == {"precision": 1.0, "recall": 1.0, "f1": 1.0, "n_nodes": 2}
+
+
+def test_node_detection_false_positive_lowers_precision():
+    gold = [row(1, "MODIFIED_NUMBER"), row(2, "UNCHANGED")]
+    m = node_detection_metrics([chg(1, ["MODIFIED_NUMBER"]), chg(2, ["REWORDED"])], gold)
+    assert m["precision"] == 0.5 and m["recall"] == 1.0  # 4 predicted, 2 gold-positive, TP 2
+    assert m["f1"] == pytest.approx(2 / 3)
+
+
+def test_node_detection_undefined_values():
+    positive, negative = [row(1, "ADDED")], [row(1, "UNCHANGED")]
+    m = node_detection_metrics([], positive)
+    assert (m["precision"], m["recall"], m["f1"]) == (0.0, 0.0, 0.0)
+    m = node_detection_metrics([], negative)
+    assert all(math.isnan(m[k]) for k in ("precision", "recall", "f1"))
+    m = node_detection_metrics([chg(1, ["ADDED"])], negative)  # nothing to find, one false alarm
+    assert m["precision"] == 0.0 and math.isnan(m["recall"]) and math.isnan(m["f1"])
+    assert node_detection_metrics([], [])["n_nodes"] == 0
+
+
+def test_node_detection_returns_plain_python_values(sample, gold):
+    m = node_detection_metrics(sample, gold)
+    assert type(m["n_nodes"]) is int and all(type(m[k]) is float for k in ("precision", "recall", "f1"))
+    json.dumps(m)
