@@ -97,3 +97,50 @@ def test_repo_configs_b2_full():
     assert (full.verify.verifier, full.verify.resolver) == (True, True)
     assert b2.llm == full.llm and b2.match == full.match and b2.classify == full.classify
     assert b2.classify.method == "c2" and not b2.classify.oracle and b2.match.method == "a4"
+
+
+def _by_id(toy_paths, name):
+    return {c.pair_id: c for c in read_jsonl(toy_paths.verified(name, "toy"), Change)}
+
+
+D6 = "toy@old/d6|toy@new/d6"
+
+
+def test_verifier_only_does_not_resolve(toy_paths, tmp_path, fake_backend):
+    _seed(toy_paths, "vonly")
+    cfg = _cfg(tmp_path, "vonly", {"verifier": True, "resolver": False}, llm=LLM)
+    assert _run(toy_paths, cfg) == 0
+    out = _by_id(toy_paths, "vonly")
+    assert not out[D4].indirect and out[D4].via_refs == [] and out[D4].verify_notes == []
+    assert out[D6].verify_notes  # the verifier still repaired or dropped the bad citation
+    assert not any(n.startswith("resolver") for c in out.values() for n in c.verify_notes)
+
+
+def test_resolver_only_does_not_verify(toy_paths, tmp_path, fake_backend):
+    _seed(toy_paths, "ronly")
+    cfg = _cfg(tmp_path, "ronly", {"verifier": False, "resolver": True}, llm=LLM)
+    assert _run(toy_paths, cfg) == 0
+    out = _by_id(toy_paths, "ronly")
+    src = {c.pair_id: c for c in read_jsonl(FIX / "changes_sample.jsonl", Change)}
+    assert out[D4].indirect and out[D4].via_refs == ["toy@old/d3/k1"]
+    assert out[D6].citations == src[D6].citations and out[D6].verify_notes == []
+    assert all(n.startswith("resolver") for c in out.values() for n in c.verify_notes)
+
+
+def test_max_steps_from_config_reaches_resolver(toy_paths, tmp_path, monkeypatch):
+    never = FakeBackend(lambda req: json.dumps({"thought": "t", "action": "get_node", "arg": "d3"}))
+    monkeypatch.setattr("vireg.classify.stage.make_backend", lambda cfg: never)
+    _seed(toy_paths, "steps1")
+    cfg = _cfg(tmp_path, "steps1", {"verifier": False, "resolver": True, "max_steps": 1}, llm=LLM)
+    assert _run(toy_paths, cfg) == 0
+    d4 = _by_id(toy_paths, "steps1")[D4]
+    assert never.calls == 1 and len(d4.llm_calls) == 1 and not d4.indirect
+    assert d4.verify_notes == ["resolver: max_steps", "resolver: steps=1, actions=get_node"]
+
+
+def test_full_run_writes_llm_log(toy_paths, tmp_path, fake_backend):
+    _seed(toy_paths, "logt")
+    cfg = _cfg(tmp_path, "logt", {"verifier": True, "resolver": True}, llm=LLM)
+    assert _run(toy_paths, cfg) == 0
+    log = toy_paths.llm_log("logt", "toy", "verify")
+    assert log.exists() and log.read_text(encoding="utf-8").strip()
