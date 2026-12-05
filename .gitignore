@@ -227,7 +227,6 @@ __marimo__/
 CLAUDE.md
 docs/superpowers/specs/
 docs/superpowers/plans/
-docs/report/
 /Đồ án*.pdf
 
 # Cache embedding, mảng numpy, file tạm của LLM log
