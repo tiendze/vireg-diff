@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from vireg.classify.citations import pair_scope, to_citations
 from vireg.classify.outputs import C1Output, C2Output
 from vireg.classify.prompts import build_messages
-from vireg.eval.b0 import _obligations, same_position, side_nodes, side_text
+from vireg.eval.b0 import obligations, same_position, side_nodes, side_text
 from vireg.schemas import Change, Citation, DocTree, GoldPair, Label, Node, Pair, short_id
 
 if TYPE_CHECKING:
@@ -52,7 +52,7 @@ def obligation_guard(labels: list[Label], pair: Pair, old: DocTree, new: DocTree
     so the pair is REWORDED (MOVED stays last)."""
     if Label.MODIFIED_OBLIGATION not in labels:
         return labels
-    if _obligations(side_text(side_nodes(old, pair.old_ids))) != _obligations(
+    if obligations(side_text(side_nodes(old, pair.old_ids))) != obligations(
         side_text(side_nodes(new, pair.new_ids))
     ):
         return labels

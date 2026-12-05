@@ -43,7 +43,7 @@ Luật dùng lại đúng hàm của B0 (`side_nodes`, `side_text`, `same_positi
 
 - Bỏ trùng, xếp theo thứ tự ưu tiên của hướng dẫn: OBLIGATION > SCOPE > CONDITION > DEADLINE > NUMBER > REWORDED > MOVED. Đã có `MODIFIED_*` thì bỏ `REWORDED`. `UNCHANGED` đứng một mình.
 - **`MOVED` do code quyết định theo số hiệu, không để LLM đoán:** thêm `MOVED` ở cuối khi có node cũ mất số hiệu (luật L3: gộp mà một hàng đổi số → MOVED; G5: tách mà đích chính giữ số → không MOVED). LLM trả `UNCHANGED` mà cặp đổi số thì thành `MOVED`.
-- **Chốt chặn OBLIGATION (`obligation_guard`, thêm ở 4.8):** theo luật G4 của hướng dẫn gán nhãn, OBLIGATION cần đổi từ chỉ mức bắt buộc. Nếu số lần xuất hiện "phải / được / có thể / không được" (hàm `_obligations` của B0) ở hai bên bằng nhau thì bỏ nhãn này; không còn nhãn nào khác thì dùng `REWORDED` (vẫn giữ `MOVED` ở cuối nếu có). Chỉ áp cho C1/C2, B1 giữ nguyên output của LLM.
+- **Chốt chặn OBLIGATION (`obligation_guard`, thêm ở 4.8):** theo luật G4 của hướng dẫn gán nhãn, OBLIGATION cần đổi từ chỉ mức bắt buộc. Nếu số lần xuất hiện "phải / được / có thể / không được" (hàm `obligations` của B0) ở hai bên bằng nhau thì bỏ nhãn này; không còn nhãn nào khác thì dùng `REWORDED` (vẫn giữ `MOVED` ở cuối nếu có). Chỉ áp cho C1/C2, B1 giữ nguyên output của LLM.
 
 ### 2.4. Trích dẫn (Task 4.2, Phase 6 dùng lại)
 

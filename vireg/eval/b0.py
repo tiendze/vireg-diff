@@ -39,7 +39,7 @@ def same_position(old: DocTree, old_nodes: list[Node], new: DocTree, new_nodes: 
     ]
 
 
-def _obligations(text: str) -> Counter:
+def obligations(text: str) -> Counter:
     return Counter(m.group().lower() for m in OBLIGATION.finditer(text))
 
 
@@ -53,7 +53,7 @@ def _label(pair: Pair, old: DocTree, new: DocTree, old_nodes, new_nodes) -> Labe
         return Label.UNCHANGED if same_position(old, old_nodes, new, new_nodes) else Label.MOVED
     if Counter(NUMBER.findall(old_text)) != Counter(NUMBER.findall(new_text)):
         return Label.MODIFIED_NUMBER
-    if _obligations(old_text) != _obligations(new_text):
+    if obligations(old_text) != obligations(new_text):
         return Label.MODIFIED_OBLIGATION
     return Label.REWORDED
 

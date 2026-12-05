@@ -4,7 +4,7 @@ import pytest
 
 from tests.helpers import ROOT
 from vireg.config import load_config
-from vireg.eval.b0 import _obligations, heuristic_change
+from vireg.eval.b0 import heuristic_change, obligations
 from vireg.schemas import DocTree, Label, Node, Pair, Span, make_pair_id
 
 
@@ -88,7 +88,7 @@ def test_khong_duoc_vs_duoc_is_obligation():
 
 
 def test_khong_duoc_not_double_counted_as_duoc():
-    assert _obligations("Không được nghỉ, được thi") == Counter({"không được": 1, "được": 1})
+    assert obligations("Không được nghỉ, được thi") == Counter({"không được": 1, "được": 1})
 
 
 def test_obligation_is_case_insensitive():
