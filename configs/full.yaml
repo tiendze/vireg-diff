@@ -1,0 +1,13 @@
+# FULL: như b2 nhưng bật cả Verifier và Reference Resolver. Giữ split: dev tới bước khóa ở Phase 8.
+name: full
+doc_pairs: [p1, p2, p3, p4, p5]
+split: dev
+match: {method: a4, level: khoan, threshold: 0.96}
+classify: {method: c2, fewshot: configs/fewshot/c2.yaml}
+verify: {verifier: true, resolver: true}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  max_tokens: 1024
+  extra: {quantization: awq, dtype: half, max_model_len: 8192}
