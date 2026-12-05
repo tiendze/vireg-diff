@@ -162,3 +162,42 @@ def test_cli_with_no_disagreement_still_writes_header(tmp_path, capsys):
     assert "disagreements=0" in capsys.readouterr().out
     with open(out, encoding="utf-8-sig", newline="") as f:
         assert list(csv.reader(f)) == [KEYS]
+
+
+def write_two_doc_pairs(tmp_path):
+    paths = Paths(tmp_path)
+    a1 = [row(["p1@o1"], ["p1@n1"], [A], dp="p1"), row(["p1@o2"], ["p1@n2"], [D], dp="p1")]
+    a2 = [row(["p2@o1"], ["p2@n1"], [A], dp="p2"), row(["p2@o2"], ["p2@n2"], [D], dp="p2")]
+    b2 = [row(["p2@o1"], ["p2@n1"], [A], dp="p2"), row(["p2@o2"], ["p2@n2"], [A], dp="p2")]
+    write_jsonl(paths.annotator_file("p1", "xx_an"), a1)
+    write_jsonl(paths.annotator_file("p1", "yy_binh"), a1)
+    write_jsonl(paths.annotator_file("p2", "xx_an"), a2)
+    write_jsonl(paths.annotator_file("p2", "yy_binh"), b2)
+    out = tmp_path / "disagreements.csv"
+    return ["--root", str(tmp_path), "--a", "xx_an", "--b", "yy_binh", "--out", str(out)], out
+
+
+def test_cli_pools_rows_of_several_doc_pairs(tmp_path, capsys):
+    argv, out = write_two_doc_pairs(tmp_path)
+    assert main([*argv, "--doc-pair", "p1", "p2"]) == 0
+    text = capsys.readouterr().out
+    # pooled labels a [A D A D], b [A D A A]: po .75, chance .5 -> 0.5 (p1 alone would give 1.0)
+    assert "label_kappa=0.500 pairs=4" in text
+    assert "units=8" in text and "disagreements=1" in text
+    with open(out, encoding="utf-8-sig", newline="") as f:
+        assert [r["pair_id"] for r in csv.DictReader(f)] == ["p2@o2|p2@n2"]
+
+
+def test_cli_single_doc_pair_still_accepted(tmp_path, capsys):
+    argv, _ = write_two_doc_pairs(tmp_path)
+    assert main([*argv, "--doc-pair", "p1"]) == 0
+    assert "label_kappa=1.000 pairs=2" in capsys.readouterr().out
+
+
+def test_cli_repeated_doc_pair_is_a_parser_error(tmp_path, capsys):
+    argv, out = write_two_doc_pairs(tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        main([*argv, "--doc-pair", "p1", "p2", "p1"])
+    assert exc.value.code == 2
+    assert "given more than once: p1" in capsys.readouterr().err
+    assert not out.exists()

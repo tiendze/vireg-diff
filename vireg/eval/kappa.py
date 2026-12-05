@@ -85,15 +85,18 @@ def main(argv: list[str] | None = None) -> int:
         prog="vireg.eval.kappa", description="Cohen's kappa and disagreement list"
     )
     parser.add_argument("--root", help="project root (default: current directory)")
-    parser.add_argument("--doc-pair", required=True)
+    parser.add_argument("--doc-pair", required=True, nargs="+", help="one or more, rows are pooled")
     parser.add_argument("--a", required=True, help="annotator name (file under annotators/)")
     parser.add_argument("--b", required=True)
     parser.add_argument("--out", required=True, help="disagreements CSV")
     args = parser.parse_args(argv)
+    repeated = sorted({d for d in args.doc_pair if args.doc_pair.count(d) > 1})
+    if repeated:
+        parser.error(f"doc pair given more than once: {', '.join(repeated)}")
 
     paths = Paths(Path(args.root) if args.root else Path.cwd())
-    a = read_jsonl(paths.annotator_file(args.doc_pair, args.a), GoldPair)
-    b = read_jsonl(paths.annotator_file(args.doc_pair, args.b), GoldPair)
+    a = [r for dp in args.doc_pair for r in read_jsonl(paths.annotator_file(dp, args.a), GoldPair)]
+    b = [r for dp in args.doc_pair for r in read_jsonl(paths.annotator_file(dp, args.b), GoldPair)]
     rows = disagreements(a, b)
 
     out = Path(args.out)
