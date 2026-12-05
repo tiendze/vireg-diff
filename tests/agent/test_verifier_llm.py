@@ -123,3 +123,48 @@ def test_empty_labels_do_not_crash_nor_unsupported(toy_trees, tmp_path):
     c = _change([]).model_copy(update={"labels": [], "error": "schema"})
     (out,) = verify_changes([c], trees, client)
     assert out.labels == [] and out.verify_notes == []
+
+
+def test_broken_citation_outside_pair_dropped_without_llm(toy_trees, tmp_path):
+    trees = _trees(toy_trees)
+    client, fb = make_fake_client(tmp_path, respond=_answer("14 tín chỉ"))
+    # old d4 exists but is not part of the d3 pair; the quote is unlocatable
+    (out,) = verify_changes([_change([_bad(node_id="toy@old/d4")])], trees, client)
+    assert fb.calls == 0 and out.llm_calls == []
+    assert out.citations == []
+    assert "dropped citation old:d4: outside pair" in out.verify_notes
+    assert "unsupported" in out.verify_notes
+
+
+def test_outside_pair_check_covers_descendants_and_new_side(toy_trees, tmp_path):
+    trees = _trees(toy_trees)
+    client, fb = make_fake_client(tmp_path, respond=_answer("x"))
+    inside = _bad("14 tín chỉ", node_id="d3/k1")  # descendant of the pair's d3: relocated
+    outside_new = Citation(side="new", node_id="toy@new/d4", quote="bịa", char_start=-1, char_end=-1)
+    (out,) = verify_changes([_change([inside, outside_new])], trees, client)
+    assert fb.calls == 0
+    assert [c.node_id for c in out.citations] == ["toy@old/d3/k1"]
+    assert out.verify_notes[:2] == ["relocated citation old:d3/k1", "dropped citation new:d4: outside pair"]
+
+
+def test_valid_citation_outside_pair_is_kept(toy_trees, tmp_path):
+    trees = _trees(toy_trees)
+    client, fb = make_fake_client(tmp_path, respond=_answer("x"))
+    node = trees["old"].node("toy@old/d4")
+    quote = node.text.split("\n")[0]
+    good = Citation(
+        side="old", node_id=node.id, quote=quote, char_start=node.span.char_start, char_end=node.span.char_start + len(quote)
+    )
+    assert citation_ok(good, trees)
+    (out,) = verify_changes([_change([good])], trees, client)
+    assert out.citations == [good] and out.verify_notes == [] and fb.calls == 0
+
+
+def test_relocation_that_fails_citation_ok_goes_to_llm(toy_trees, tmp_path, monkeypatch):
+    trees = _trees(toy_trees)
+    broken = _bad("14 tín chỉ").model_copy(update={"char_start": 0, "char_end": 3})
+    monkeypatch.setattr("vireg.agent.verifier.relocate", lambda c, t: broken)
+    client, fb = make_fake_client(tmp_path, respond=_answer("14 tín chỉ"))
+    (out,) = verify_changes([_change([_bad()])], trees, client)
+    assert fb.calls == 1 and len(out.llm_calls) == 1
+    assert "relocated citation old:d3/k1" not in out.verify_notes

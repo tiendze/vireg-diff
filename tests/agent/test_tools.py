@@ -1,3 +1,5 @@
+import re
+
 from tests.helpers import FIX
 from vireg.agent.tools import ResolverTools, resolver_candidates
 from vireg.io import read_jsonl
@@ -82,3 +84,57 @@ def test_get_term(toy_trees):
     out = ResolverTools(_trees(toy_trees), _changes()).get_term("Tín chỉ")
     assert old.node(old.terms["tín chỉ"]).text.split("\n")[0] in out
     assert "UNCHANGED" in out
+
+
+def test_printed_ids_parse_back_on_renumbered_pair(toy_trees):
+    trees = _trees(toy_trees)
+    d3 = next(c for c in _changes() if c.old_ids == ["toy@old/d3"])
+    renumbered = d3.model_copy(update={"new_ids": ["toy@new/d4"]})  # old d3 became new d4
+    tools = ResolverTools(trees, [renumbered, *(c for c in _changes() if c.pair_id != d3.pair_id)])
+    outputs = [
+        tools.get_node("d3"),
+        tools.get_node("new:d4"),
+        tools.get_node("toy@new/d4"),
+        tools.get_node("new:toy@new/d4"),
+        tools.get_change("d3"),
+        tools.get_change("new:d4"),
+        tools.get_term("tín chỉ"),
+    ]
+    for out in outputs:
+        assert "[new " not in out
+        headers = re.findall(r"^\[([^\]]+)\]", out, flags=re.MULTILINE)
+        described = [
+            i
+            for m in re.finditer(r"\(cũ: (.*?); mới: (.*?)\)", out)
+            for i in (m.group(1) + ", " + m.group(2)).split(", ")
+            if i != "-"
+        ]
+        assert headers or described
+        for tid in headers:
+            side, nid = tools.parse_id(tid)
+            assert trees[side].node(nid).text in out  # the header labels the body printed under it
+        for tid in described:
+            assert tools.parse_id(tid) is not None
+    # describe lists name the real nodes of the change, on the right side
+    assert tools.parse_id("d3") == ("old", "toy@old/d3")
+    assert tools.parse_id("new:d4") == ("new", "toy@new/d4")
+    assert "(cũ: d3; mới: new:d4)" in tools.get_change("d3")
+    assert re.findall(r"^\[([^\]]+)\]", tools.get_node("d3"), flags=re.MULTILINE) == ["d3", "new:d4"]
+
+
+def test_parse_id_prefix_before_full_id(toy_trees):
+    tools = ResolverTools(_trees(toy_trees), _changes())
+    assert tools.parse_id("new:toy@new/d3") == ("new", "toy@new/d3")
+    assert tools.parse_id("old:toy@old/d3") == ("old", "toy@old/d3")
+    assert tools.parse_id("old:d3/k1") == ("old", "toy@old/d3/k1")
+    assert tools.parse_id("new:toy@new/d9") is None
+
+
+def test_get_term_normalises_nfc(toy_trees):
+    import unicodedata
+
+    tools = ResolverTools(_trees(toy_trees), _changes())
+    nfd = unicodedata.normalize("NFD", "Tín chỉ")
+    assert nfd != "Tín chỉ"
+    assert tools.get_term(nfd) == tools.get_term("Tín chỉ")
+    assert not tools.get_term(nfd).startswith("không tìm thấy")

@@ -63,7 +63,7 @@ def test_invalid_via_refs_dropped(toy_trees, tmp_path, sample):
     out = {c.pair_id: c for c in resolve_all(sample, _trees(toy_trees), client)}
     d4 = out[D4]
     assert not d4.indirect and d4.via_refs == []
-    assert d4.verify_notes == ["resolver: dropped via_ref d99", "no valid via_refs", "resolver: steps=1, actions=finish"]
+    assert d4.verify_notes == ["resolver: dropped via_ref d99", "resolver: no valid via_refs", "resolver: steps=1, actions=finish"]
     assert d4.explanation == "Điều khoản không đổi."
 
 
@@ -116,3 +116,11 @@ def test_schema_error_stops_with_reason(toy_trees, tmp_path, sample):
     assert fb.calls == 1 and not d4.indirect and len(d4.llm_calls) == 1
     assert d4.verify_notes[0].startswith("resolver: schema")
     assert d4.verify_notes[1] == "resolver: steps=1, actions="
+
+
+def test_empty_explanation_has_no_leading_separator(toy_trees, tmp_path, sample):
+    sample = [c.model_copy(update={"explanation": ""}) if c.pair_id == D4 else c for c in sample]
+    finish = _step("finish", indirect=True, via_refs=["d3/k1"], explanation="khoản 1 Điều 3 đổi")
+    client, _ = make_fake_client(tmp_path, respond=_script(finish))
+    d4 = next(c for c in resolve_all(sample, _trees(toy_trees), client) if c.pair_id == D4)
+    assert d4.explanation == "gián tiếp: khoản 1 Điều 3 đổi"

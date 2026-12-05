@@ -35,7 +35,7 @@ class VerifyCfg(BaseModel):
 
     verifier: bool = False
     resolver: bool = False
-    max_steps: int = 4
+    max_steps: int = Field(4, ge=1)
 
 
 class LLMCfg(BaseModel):

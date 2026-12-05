@@ -1,5 +1,7 @@
 """Candidates and lookup tools for the Reference Resolver (S6). Each tool returns an observation string."""
 
+import unicodedata
+
 from vireg.parsing.refs import term_usage
 from vireg.schemas import Change, DocTree, Node, Side, short_id
 
@@ -33,10 +35,10 @@ class ResolverTools:
         """(side, full id) of an existing node; a short id means the old side."""
         nid = node_id.strip().strip("[]")
         side: Side = "old"
+        if nid.startswith(("old:", "new:")):
+            side, nid = ("new" if nid.startswith("new:") else "old"), nid[4:]
         if "@" in nid:
             side = "new" if nid.split("/", 1)[0].endswith("@new") else "old"
-        elif nid.startswith(("old:", "new:")):
-            side, nid = ("new" if nid.startswith("new:") else "old"), nid[4:]
         tree = self.trees[side]
         if "@" not in nid:
             nid = f"{tree.doc_pair}@{side}/{nid}"
@@ -62,14 +64,19 @@ class ResolverTools:
                 return found
         return [c for c in self.changes if any(i.startswith(nid + "/") for i in self._ids(c, side))]
 
+    @staticmethod
+    def _tid(side: Side, nid: str) -> str:
+        """Id in tool syntax: d3/k1 for the old side, new:d3/k1 for the new side (what parse_id reads back)."""
+        return short_id(nid) if side == "old" else f"new:{short_id(nid)}"
+
     def _show(self, side: Side, nid: str) -> str:
         n = self.trees[side].node(nid)
-        head = f"[{side} {short_id(nid)}] {n.title}".rstrip()
+        head = f"[{self._tid(side, nid)}] {n.title}".rstrip()
         return f"{head}\n{n.text}"
 
     def _describe(self, c: Change) -> str:
-        old = ", ".join(short_id(i) for i in c.old_ids) or "-"
-        new = ", ".join(short_id(i) for i in c.new_ids) or "-"
+        old = ", ".join(self._tid("old", i) for i in c.old_ids) or "-"
+        new = ", ".join(self._tid("new", i) for i in c.new_ids) or "-"
         return f"Thay đổi (cũ: {old}; mới: {new})\nnhãn: {', '.join(str(l) for l in c.labels)}\ngiải thích: {c.explanation}"
 
     def get_node(self, node_id: str) -> str:
@@ -96,7 +103,7 @@ class ResolverTools:
         return "\n\n".join(self._describe(c) for c in found)
 
     def get_term(self, term: str) -> str:
-        key = term.strip().lower()
+        key = unicodedata.normalize("NFC", term).strip().lower()
         parts: list[str] = []
         label_side: tuple[Side, str] | None = None
         for side in ("old", "new"):

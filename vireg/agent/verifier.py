@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from vireg.classify.citations import full_id, locate_quote
+from vireg.classify.citations import full_id, locate_quote, pair_scope
 from vireg.schemas import Change, Citation, DocTree, Label, Side, short_id
 
 if TYPE_CHECKING:
@@ -79,20 +79,26 @@ def verify_changes(changes: list[Change], trees: dict[Side, DocTree], client: "L
     slots: list[list[Citation | None]] = []
     todo: list[tuple[int, int, str]] = []
     for i, ch in enumerate(out):
+        scope = pair_scope(trees["old"], ch.old_ids) | pair_scope(trees["new"], ch.new_ids)
         row: list[Citation | None] = []
         for j, c in enumerate(ch.citations):
             tag = f"{c.side}:{short_id(c.node_id)}"
             if citation_ok(c, trees):
                 row.append(c)
                 continue
+            nid = full_id(trees[c.side], c.node_id)
             try:
-                body = trees[c.side].node(full_id(trees[c.side], c.node_id)).text
+                body = trees[c.side].node(nid).text
             except KeyError:  # no such node: nothing to quote from
                 row.append(None)
                 ch.verify_notes.append(f"dropped citation {tag}")
                 continue
+            if nid not in scope:  # a broken citation may only be fixed inside the pair
+                row.append(None)
+                ch.verify_notes.append(f"dropped citation {tag}: outside pair")
+                continue
             fixed = relocate(c, trees)
-            if fixed is not None:
+            if fixed is not None and citation_ok(fixed, trees):
                 row.append(fixed)
                 ch.verify_notes.append(f"relocated citation {tag}")
             else:

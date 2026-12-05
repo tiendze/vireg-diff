@@ -77,10 +77,11 @@ def _finish(ch: Change, step: ResolverStep, tools: ResolverTools) -> None:
     indirect = bool(step.indirect)
     if indirect and not via:
         indirect = False
-        ch.verify_notes.append("no valid via_refs")
+        ch.verify_notes.append("resolver: no valid via_refs")
     ch.indirect, ch.via_refs = indirect, via if indirect else []
     if step.explanation:
-        ch.explanation += f" | gián tiếp: {step.explanation}"
+        extra = f"gián tiếp: {step.explanation}"
+        ch.explanation = f"{ch.explanation} | {extra}" if ch.explanation else extra
 
 
 def resolve_all(
