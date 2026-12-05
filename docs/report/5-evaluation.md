@@ -155,6 +155,36 @@ Kết quả: `runs/b0/metrics.json` (50 dòng gold dev). Cột `n_gold` là số
 - **Phát hiện theo node** cao (P 0,885, R 1,0) vì B0 báo "có thay đổi" ở gần như mọi node đã đổi số hoặc thêm/xóa. Trên tập easy, precision theo node chỉ 0,375, cho thấy B0 báo nhầm nhiều node không đổi. Xem hạn chế ở mục 2.3.
 - Trích dẫn hợp lệ 100% vì C0 trích toàn thân node.
 
+### 5.1. Các config Phase 4 chấm lại trên dev 50 dòng
+
+Báo cáo Phase 4 chấm trên 24 dòng dev cũ. Sau khi chia split, C1/C2/B1 chỉ cần chạy lại `evaluate` (Change của C1/C2 đã phủ cả 560 cặp gold; B1 xử lý cả văn bản), không gọi lại LLM. C0 chạy lại `classify` (không có LLM) rồi `evaluate`. Bảng đầy đủ (gồm easy/hard, trích dẫn, token): `docs/report/tables-dev.md`, sinh bằng `python -m vireg report --configs b0 c0 c1 c2 b1 --out docs/report/tables-dev.md`.
+
+| Config | macro-F1 (24 dòng, báo cáo Phase 4) | macro-F1 (50 dòng) | coarse acc | Phát hiện G5 P / R | Phát hiện theo node P / R / F1 | Trích dẫn hợp lệ (n) |
+|---|---|---|---|---|---|---|
+| B0 (A0 + C0) | — | 0,261 | 0,260 | 0,667 / 0,250 | 0,885 / 1,000 / 0,939 | 1,000 (135) |
+| C0 (oracle) | 0,375 | 0,483 | 0,840 | 0,889 / 1,000 | 0,885 / 1,000 / 0,939 | 1,000 (97) |
+| C1 (oracle) | 0,562 | 0,534 | 0,860 | 0,889 / 1,000 | 0,885 / 1,000 / 0,939 | 0,944 (90) |
+| C2 (oracle) | 0,849 | 0,615 | 0,960 | 1,000 / 1,000 | 1,000 / 1,000 / 1,000 | 0,871 (93) |
+| B1 (14B, cả văn bản) | 0,208 | 0,094 | 0,180 | 0,000 / 0,000 | 0,923 / 0,312 / 0,466 | 0,329 (85) |
+
+F1 từng lớp trên dev 50 dòng (lớp có trong gold dev):
+
+| Config | ADDED | DELETED | MOVED | REWORDED | CONDITION | SCOPE | DEADLINE | UNCHANGED |
+|---|---|---|---|---|---|---|---|---|
+| C0 | 1,00 | 1,00 | 1,00 | 0,20 | 0,00 | 0,00 | 0,00 | 0,67 |
+| C1 | 1,00 | 1,00 | 1,00 | 0,00 | 0,22 | 0,38 | 0,00 | 0,67 |
+| C2 | 1,00 | 1,00 | 0,80 | 0,00 | 0,45 | 0,67 | 0,00 | 1,00 |
+| B1 | 0,00 | 0,00 | 0,00 | 0,00 | 0,00 | 0,00 | 0,00 | 0,75 |
+
+**Nhận xét:**
+- **Thứ tự C2 > C1 > C0 giữ nguyên, nhưng khoảng cách hẹp lại.** macro-F1 của C2 giảm từ 0,849 (24 dòng) xuống 0,615 (50 dòng). 24 dòng cũ là tập đã dùng để chỉnh prompt v2, nên số cũ lạc quan; 26 dòng mới chưa từng dùng để chỉnh. Ba cặp few-shot của C2 vẫn nằm trong dev 50 dòng.
+- **ADDED, DELETED, MOVED gần như luôn đúng** vì do luật quyết định ở chế độ oracle (cặp lấy từ gold). Điểm khác nhau giữa các phương pháp nằm ở các lớp `MODIFIED_*`, REWORDED và UNCHANGED.
+- **Lớp khó:** `MODIFIED_DEADLINE` và `REWORDED` (mỗi lớp 1 dòng dev) đều 0 ở C1/C2; F1 từng lớp trên 1 dòng không có ý nghĩa thống kê.
+- **B1:** theo G5 vẫn là 0/0 (không `pair_id` nào trùng gold). Theo node: precision 0,923, recall 0,312. B1 báo đúng phần lớn những node nó nhắc tới, nhưng bỏ sót khoảng 2/3 số node có thay đổi. Đây là bằng chứng cho câu "sao không đưa hết cho LLM?", cần xác nhận trên test với Full.
+- **Phát hiện theo node của C0/C1 bằng B0** (0,885 / 1,0): chỉ số này chỉ xét "có thay đổi hay không" trên từng node, và cả ba đều báo thay đổi ở gần như mọi node. Precision theo node trên tập easy chỉ 0,375 vì ba phương pháp đều đẩy các cặp chỉ khác chính tả sang REWORDED; riêng C2 đúng hết nhờ ví dụ few-shot "chỉ khác chính tả → UNCHANGED".
+- **Gián tiếp:** recall 0 ở mọi config vì Reference Resolver (Phase 6) chưa có. Dev chỉ có 7 dòng có tham chiếu chéo.
+- B1 có 1 Change trùng `pair_id` (`n_duplicate_changes = 1`), đã lấy cái đầu theo quy tắc G5.
+
 ## 6. Module, input, output, lệnh chạy
 
 | Module | Input | Output | Lệnh |
@@ -179,7 +209,9 @@ Hành vi chặn lỗi của `evaluate`: thiếu cả `changes.jsonl` lẫn `veri
 
 ## 8. Việc còn dở và bước tiếp theo
 
-- **Phase 4 cần chấm lại trên dev 50 dòng.** Số C0/C1/C2/B1 trong báo cáo Phase 4 tính trên 24 dòng dev cũ. `runs/c1`, `runs/c2` (trên máy, chưa commit) đã có Change cho cả 560 cặp gold, phủ đủ 50 dòng dev, nên chỉ cần chạy lại `--stage evaluate` (nhẹ, không cần Kaggle). B1 không theo cặp gold nên cũng chỉ cần evaluate lại; cột phát hiện theo node sẽ có số cho B1.
+- **Đã chấm lại C0/C1/C2/B1 trên dev 50 dòng** (mục 5.1). Báo cáo Phase 4 vẫn giữ số 24 dòng; khi đọc thì lấy số ở mục 5.1. `runs/c1`, `c2`, `b1` là kết quả của TV-Phân loại, chưa commit; chỉ `metrics.json` trong đó được tính lại.
+- **Config e2e chưa chạy được đủ:** `c*_e2e` khai báo p1–p5 và đọc cặp của `a4`, nhưng `runs/a4` mới có p1–p3. Cần chạy A4 cho p4, p5 (TV-Ghép cặp) hoặc thu hẹp `doc_pairs` của config e2e trước Phase 8.
+- TV-Phân loại có thể chỉnh tiếp prompt trên dev 50 dòng (ví dụ few-shot REWORDED); khi đó tăng `PROMPT_VERSION` và chạy lại C1/C2 trên Kaggle.
 - Dev giờ có 1 dòng REWORDED: TV-Phân loại có thể khôi phục yêu cầu few-shot REWORDED như đã hẹn.
 - Phase 8: chốt cấu hình trên dev, rồi mới tạo các config `split: test, locked: true` và chạy test một lần.
 - Góp ý nhỏ còn để lại từ các vòng review: `.superpowers/sdd/phase-5-evaluation/progress.md` (không nằm trong git).
