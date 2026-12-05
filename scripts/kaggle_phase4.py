@@ -7,7 +7,8 @@ Run inside the Kaggle notebook after the code is cloned and installed:
 only data/parsed. Each config runs in its own process (frees GPU memory between models); a failing
 config is reported and skipped. Writes /kaggle/working/out.zip (cache/llm + runs). --push-branch
 commits runs/ (never cache/llm, gate D6) to that branch so the results can be fetched without a
-download; the cache is shared through out.zip.
+download; the cache is shared through out.zip. --doc-pair limits every config to those doc pairs.
+The full output of each command goes to /kaggle/working/logs/<config>.<stage>.log (also in out.zip).
 The GitHub token comes from the Kaggle secret GITHUB_TOKEN and is never printed.
 """
 
@@ -21,11 +22,18 @@ import time
 import zipfile
 from pathlib import Path
 
+LOGS = Path("/kaggle/working/logs")
 
-def run(cmd: list[str]) -> tuple[int, float, str]:
+
+def run(cmd: list[str], log_name: str) -> tuple[int, float, str]:
     t = time.time()
     r = subprocess.run(cmd, check=False, capture_output=True, text=True)
-    return r.returncode, time.time() - t, (r.stdout + r.stderr)[-3000:]
+    out = r.stdout + r.stderr
+    LOGS.mkdir(parents=True, exist_ok=True)
+    # keep the full output: the root cause (e.g. of a vLLM EngineDeadError) is often far above the tail
+    with open(LOGS / f"{log_name}.log", "a", encoding="utf-8") as f:
+        f.write(f"$ {' '.join(cmd)}\n{out}\n")
+    return r.returncode, time.time() - t, out[-3000:]
 
 
 REPO = "github.com/tiendze/vireg-diff.git"
@@ -49,6 +57,9 @@ def fetch_data(branch: str) -> None:
 
 
 def push_runs(branch: str, message: str) -> None:
+    if not Path("runs").exists():  # every config failed: nothing to push, out.zip still has the logs
+        print("push", branch, "skipped: no runs/", flush=True)
+        return
     git = ["git", "-c", "user.name=kaggle-run", "-c", "user.email=kaggle-run@users.noreply.github.com"]
     subprocess.run([*git, "checkout", "-q", "-B", branch], check=True)
     subprocess.run([*git, "add", "-f", "runs"], check=True)
@@ -77,15 +88,19 @@ def main() -> None:
     ap.add_argument("--out", default="/kaggle/working/phase4_results.jsonl")
     ap.add_argument("--data-branch")
     ap.add_argument("--push-branch")
+    ap.add_argument("--doc-pair", nargs="+", help="default: doc_pairs of each config")
     args = ap.parse_args()
     if args.data_branch:
         fetch_data(args.data_branch)
+    dp = ["--doc-pair", *args.doc_pair] if args.doc_pair else []
     for name in args.configs:
         cfg = f"configs/{name}.yaml"
-        code, secs, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", "classify"])
+        code, secs, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", "classify", *dp],
+                               f"{name}.classify")
         row = {"config": name, "classify_rc": code, "classify_s": round(secs, 1)}
         if code == 0:
-            code, _, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", "evaluate"])
+            code, _, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", "evaluate", *dp],
+                                f"{name}.evaluate")
             row["evaluate_rc"] = code
             if code == 0:
                 row.update(summary(name))
@@ -95,10 +110,11 @@ def main() -> None:
         with open(args.out, "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     with zipfile.ZipFile("/kaggle/working/out.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for folder in ["cache/llm", "runs"]:
+        for folder in ["cache/llm", "runs", str(LOGS)]:
             for root, _, files in os.walk(folder):
                 for fn in files:
-                    z.write(os.path.join(root, fn))
+                    p = os.path.join(root, fn)
+                    z.write(p, os.path.relpath(p, "/kaggle/working") if os.path.isabs(p) else p)
         z.write(args.out, "phase4_results.jsonl")
     print("wrote /kaggle/working/out.zip")
     if args.push_branch:
