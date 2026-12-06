@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
     v = cfg.verify
     use_llm = v.verifier or v.resolver
-    backend = SharedBackend(cfg.llm) if use_llm and cfg.llm is not None else None
+    llm = cfg.verify_llm
+    backend = SharedBackend(llm) if use_llm and llm is not None else None
     results: list[tuple[str, list[Change], LLMClient | None]] = []
     missing: list[str] = []
     for dp in opts.doc_pairs:
@@ -29,7 +30,7 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
             results.append((dp, changes, None))
             continue
         trees = {"old": read_tree(paths.tree(dp, "old")), "new": read_tree(paths.tree(dp, "new"))}
-        client = make_client(cfg, paths, dp, opts, backend)
+        client = make_client(cfg, paths, dp, opts, backend, llm=llm)
         try:
             if v.verifier:
                 changes = verify_changes(changes, trees, client)

@@ -8,7 +8,7 @@ from tests.helpers import FIX, ROOT
 from vireg.cli import main
 from vireg.io import read_jsonl
 from vireg.llm.backends.fake import FakeBackend
-from vireg.schemas import Change
+from vireg.schemas import Change, LLMCallLog
 
 LLM = {"backend": "vllm", "model": "m", "model_version": "v1"}
 D4 = "toy@old/d4|toy@new/d4"
@@ -87,6 +87,31 @@ def test_cache_only_empty_cache_fails_and_writes_nothing(toy_paths, tmp_path, fa
     assert _run(toy_paths, cfg, "--cache-only") != 0
     assert not toy_paths.verified("fullt", "toy").exists()
     assert fake_backend.calls == 0
+
+
+def test_verify_llm_block_is_used_for_verify(toy_paths, tmp_path, monkeypatch):
+    fb = FakeBackend(_respond)
+    models = []
+
+    def make(cfg):
+        models.append(cfg.model)
+        return fb
+
+    monkeypatch.setattr("vireg.classify.stage.make_backend", make)
+    _seed(toy_paths, "sepllm")
+    verify = {"verifier": True, "resolver": True, "llm": {**LLM, "model": "m14"}}
+    cfg = _cfg(tmp_path, "sepllm", verify, llm=LLM)
+    assert _run(toy_paths, cfg) == 0
+    assert models == ["m14"]
+    calls = read_jsonl(toy_paths.llm_log("sepllm", "toy", "verify"), LLMCallLog)
+    assert calls and {c.model for c in calls} == {"m14"}
+
+
+def test_verify_llm_without_shared_llm_block(toy_paths, tmp_path, fake_backend):
+    _seed(toy_paths, "onlyv")
+    verify = {"verifier": True, "resolver": True, "llm": {**LLM, "model": "m14"}}
+    assert _run(toy_paths, _cfg(tmp_path, "onlyv", verify)) == 0
+    assert len(read_jsonl(toy_paths.verified("onlyv", "toy"), Change)) == 7
 
 
 def test_repo_configs_b2_full():

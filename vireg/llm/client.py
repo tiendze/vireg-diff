@@ -146,12 +146,18 @@ class LLMClient:
 
 
 def make_client(
-    cfg: RunConfig, paths: Paths, dp: str, opts: StageOpts, backend: Backend | None = None
+    cfg: RunConfig,
+    paths: Paths,
+    dp: str,
+    opts: StageOpts,
+    backend: Backend | None = None,
+    llm: LLMCfg | None = None,
 ) -> LLMClient:
-    if cfg.llm is None:
+    llm = llm or cfg.llm
+    if llm is None:
         raise ValueError(f"config {cfg.name!r} has no llm block")
     return LLMClient(
-        cfg.llm,
+        llm,
         DiskCache(paths.llm_cache_dir()),
         paths.llm_log(cfg.name, dp, opts.stage),
         cache_only=opts.cache_only,

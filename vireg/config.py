@@ -30,14 +30,6 @@ class ClassifyCfg(BaseModel):
     match_from: str | None = None
 
 
-class VerifyCfg(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    verifier: bool = False
-    resolver: bool = False
-    max_steps: int = Field(4, ge=1)
-
-
 class LLMCfg(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -49,6 +41,16 @@ class LLMCfg(BaseModel):
     base_url: str | None = None
     api_key_env: str | None = None
     extra: dict = Field(default_factory=dict)
+
+
+class VerifyCfg(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    verifier: bool = False
+    resolver: bool = False
+    max_steps: int = Field(4, ge=1)
+    # Model riêng cho stage verify; None = dùng llm chung của config.
+    llm: LLMCfg | None = None
 
 
 class RunConfig(BaseModel):
@@ -63,15 +65,18 @@ class RunConfig(BaseModel):
     verify: VerifyCfg
     llm: LLMCfg | None = None
 
+    @property
+    def verify_llm(self) -> LLMCfg | None:
+        return self.verify.llm or self.llm
+
     @model_validator(mode="after")
     def _check(self) -> RunConfig:
         if self.split == "test" and not self.locked:
             raise ValueError("split=test requires locked: true (config must be frozen before test)")
-        needs_llm = (
-            self.classify.method in {"c1", "c2", "b1"} or self.verify.verifier or self.verify.resolver
-        )
-        if needs_llm and self.llm is None:
-            raise ValueError("this config needs an llm block (classify c1/c2/b1 or verify enabled)")
+        if self.classify.method in {"c1", "c2", "b1"} and self.llm is None:
+            raise ValueError("this config needs an llm block (classify c1/c2/b1)")
+        if (self.verify.verifier or self.verify.resolver) and self.verify_llm is None:
+            raise ValueError("this config needs an llm block or verify.llm (verify enabled)")
         return self
 
 
