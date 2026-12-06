@@ -1,0 +1,15 @@
+# Thử nghiệm Phase 6 (dev): như full nhưng stage verify dùng 14B. CHỈ chạy --stage verify:
+# changes.jsonl lấy từ runs/full (classify c2 bằng 7B), chép sang runs/full_14b trước khi chạy.
+# Không chạy classify bằng config này (sẽ phân loại lại bằng 14B). Khối llm lấy từ trial_14b (1×T4, enforce_eager).
+name: full_14b
+doc_pairs: [p1, p2, p3, p4, p5]
+split: dev
+match: {method: a4, level: khoan, threshold: 0.96}
+classify: {method: c2, fewshot: configs/fewshot/c2.yaml}
+verify: {verifier: true, resolver: true}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-14B-Instruct-AWQ
+  model_version: 539535859b135b0244c91f3e59816150c8056698
+  max_tokens: 1024
+  extra: {quantization: awq, dtype: half, max_model_len: 8192, enforce_eager: true}
