@@ -39,6 +39,15 @@ class ResolverStep(BaseModel):
     explanation: str = ""
 
 
+class ResolverFinish(ResolverStep):
+    """Schema of the last step: only "finish" is allowed (so the backend constrains the output)."""
+
+    action: Literal["finish"] = "finish"
+
+
+LAST_STEP = "\n\nĐây là bước cuối: bắt buộc trả action \"finish\" và kết luận indirect dựa trên những gì đã xem."
+
+
 def _start_message(c: Change, trees: dict[Side, DocTree]) -> str:
     """The candidate's nodes (old side, else new): body, refs as short ids and glossary terms used."""
     side: Side = "old" if c.old_ids else "new"
@@ -101,7 +110,12 @@ def resolve_all(
     for step_no in range(1, max_steps + 1):
         if not active:
             break
-        results = client.complete_batch([(convs[i], ResolverStep) for i in active])
+        last = step_no == max_steps
+        if last:  # force a conclusion: nudge in the final user message, schema allows only finish
+            reqs = [(convs[i][:-1] + [{**convs[i][-1], "content": convs[i][-1]["content"] + LAST_STEP}], ResolverFinish) for i in active]
+        else:
+            reqs = [(convs[i], ResolverStep) for i in active]
+        results = client.complete_batch(reqs)
         still = []
         for i, (step, log) in zip(active, results, strict=True):
             ch = out[i]
@@ -113,9 +127,8 @@ def resolve_all(
                 actions[i].append(step.action)
                 if step.action == "finish":
                     _finish(ch, step, tools)
-                elif step_no == max_steps:
-                    ch.indirect = False
-                    ch.verify_notes.append("resolver: max_steps")
+                    if last:
+                        ch.verify_notes.append("resolver: forced finish")
                 else:
                     convs[i] = convs[i] + [
                         {"role": "assistant", "content": step.model_dump_json()},

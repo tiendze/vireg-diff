@@ -50,12 +50,63 @@ def test_resolver_finds_indirect(toy_trees, tmp_path, sample):
     assert not src.indirect and src.llm_calls == [] and src.verify_notes == []
 
 
-def test_max_steps_gives_false(toy_trees, tmp_path, sample):
-    client, fb = make_fake_client(tmp_path, respond=lambda req: _step("get_node", "d3"))
-    out = {c.pair_id: c for c in resolve_all(sample, _trees(toy_trees), client, max_steps=4)}
-    d4 = out[D4]
+NUDGE = "\n\nĐây là bước cuối: bắt buộc trả action \"finish\" và kết luận indirect dựa trên những gì đã xem."
+
+
+def _actions(req):
+    return req.json_schema["properties"]["action"]
+
+
+def _only_finish(req):
+    a = _actions(req)
+    return a.get("const") == "finish" or a.get("enum") == ["finish"]
+
+
+def test_last_step_forces_finish(toy_trees, tmp_path, sample):
+    finish = _step("finish", indirect=True, via_refs=["d3/k1"], explanation="khoản 1 Điều 3 đổi")
+    client, fb = make_fake_client(
+        tmp_path,
+        respond=lambda req: finish if len(req.messages) == 8 else _step("get_node", f"d3 {len(req.messages)}"),
+    )
+    d4 = next(c for c in resolve_all(sample, _trees(toy_trees), client, max_steps=4) if c.pair_id == D4)
+    assert fb.calls == 4 and len(d4.llm_calls) == 4
+    assert d4.indirect and d4.via_refs == ["toy@old/d3/k1"]
+    assert d4.verify_notes == ["resolver: forced finish", "resolver: steps=4, actions=get_node,get_node,get_node,finish"]
+    *early, last = fb.requests
+    for req in early:  # earlier steps: unchanged prompt and the full-action schema
+        assert not req.messages[-1]["content"].endswith(NUDGE) and not _only_finish(req)
+        assert len(_actions(req)["enum"]) == 4
+    assert last.messages[-1]["role"] == "user" and last.messages[-1]["content"].endswith(NUDGE)
+    assert last.messages[-1]["content"].startswith("Quan sát: ")
+    assert _only_finish(last)
+
+
+def test_last_step_still_not_finish_is_schema_error(toy_trees, tmp_path, sample):
+    client, fb = make_fake_client(tmp_path, respond=lambda req: _step("get_node", f"d3 {len(req.messages)}"))
+    d4 = next(c for c in resolve_all(sample, _trees(toy_trees), client, max_steps=4) if c.pair_id == D4)
     assert fb.calls == 4 and not d4.indirect and len(d4.llm_calls) == 4
-    assert d4.verify_notes == ["resolver: max_steps", "resolver: steps=4, actions=get_node,get_node,get_node,get_node"]
+    assert d4.verify_notes[0].startswith("resolver: schema")
+    assert d4.verify_notes[1] == "resolver: steps=4, actions=get_node,get_node,get_node"
+    assert not any("max_steps" in n or "forced" in n for n in d4.verify_notes)
+
+
+def test_max_steps_one_is_already_last_step(toy_trees, tmp_path, sample):
+    client, fb = make_fake_client(tmp_path, respond=_script(_step("finish", indirect=False)))
+    d4 = next(c for c in resolve_all(sample, _trees(toy_trees), client, max_steps=1) if c.pair_id == D4)
+    (req,) = fb.requests
+    assert len(req.messages) == 2 and req.messages[1]["content"].startswith("Node cần xét:")
+    assert req.messages[1]["content"].endswith(NUDGE) and _only_finish(req)
+    assert d4.verify_notes == ["resolver: forced finish", "resolver: steps=1, actions=finish"]
+
+
+def test_last_step_is_batched(toy_trees, tmp_path, sample):
+    d3 = next(c for c in sample if c.pair_id == "toy@old/d3|toy@new/d3")
+    other = d3.model_copy(update={"labels": [Label.UNCHANGED]})
+    d4 = next(c for c in sample if c.pair_id == D4)
+    client, fb = make_fake_client(tmp_path, respond=_script(_step("get_change", "d3/k1"), _step("finish", indirect=False)))
+    out = resolve_all([d4, other], _trees(toy_trees), client, max_steps=2)
+    assert fb.calls == 2 and [_only_finish(r) for r in fb.requests] == [False, False, True, True]
+    assert all(o.verify_notes == ["resolver: forced finish", "resolver: steps=2, actions=get_change,finish"] for o in out)
 
 
 def test_invalid_via_refs_dropped(toy_trees, tmp_path, sample):

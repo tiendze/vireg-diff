@@ -135,7 +135,8 @@ def test_max_steps_from_config_reaches_resolver(toy_paths, tmp_path, monkeypatch
     assert _run(toy_paths, cfg) == 0
     d4 = _by_id(toy_paths, "steps1")[D4]
     assert never.calls == 1 and len(d4.llm_calls) == 1 and not d4.indirect
-    assert d4.verify_notes == ["resolver: max_steps", "resolver: steps=1, actions=get_node"]
+    assert d4.verify_notes[0].startswith("resolver: schema")
+    assert d4.verify_notes[1] == "resolver: steps=1, actions="
 
 
 def test_full_run_writes_llm_log(toy_paths, tmp_path, fake_backend):
