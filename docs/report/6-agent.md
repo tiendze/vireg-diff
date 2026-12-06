@@ -13,7 +13,8 @@ Người làm: trưởng nhóm · Branch: `feat/agent` · Cập nhật: 06/12/20
 | 6.5 | Stage `verify`; `configs/b2.yaml`, `configs/full.yaml` | `978aae2` |
 | Review toàn branch | Id bên mới in đúng cú pháp `new:`; kiểm phạm vi cặp; `max_steps ≥ 1`; thêm test stage | `17e5c98`, `303a73f` |
 | 6.6 | Chạy `full` trên Kaggle, chạy lại `--cache-only`, chấm B2 và Full trên dev | `a64a337` |
-| 6.7 | Sau lượt dev đầu: Resolver bắt buộc `finish` ở bước cuối; chạy lại verify trên Kaggle | `8307a55` + commit này |
+| 6.7 | Sau lượt dev đầu: Resolver bắt buộc `finish` ở bước cuối; chạy lại verify trên Kaggle | `8307a55`, `ea5a476` |
+| Thử nghiệm | `configs/full_14b.yaml`: stage verify dùng Qwen2.5-14B, trên đúng `changes.jsonl` của `full` (mục 3.6) | `2a8fd09` + commit này |
 
 Kiểm tra: `python -m pytest -q` → 429 passed; `ruff check .` sạch. Mỗi task qua một vòng review spec + chất lượng, cuối cùng có review toàn branch. **Chưa chạy trên test.**
 
@@ -120,6 +121,39 @@ Các ca đáng chú ý:
 
 Kaggle không có cache cũ nên phân loại lại cả các cặp đã có trong cache của `c2_e2e`. Trong 145 khóa trùng, 40 khóa ra câu trả lời khác dù temperature = 0 (khác batch giữa hai phiên GPU). Trên máy cá nhân giữ bản cache cũ, vì các số C2/C2-e2e đã báo cáo dựa trên nó. Hệ quả: `runs/full` và `runs/b2` dùng `changes.jsonl` của Kaggle làm bản chuẩn; chạy lại `--stage classify --cache-only` cho hai config này trên máy sẽ **không** ra đúng file đó. Stage verify thì tái lập đúng từng byte.
 
+### 3.6. Thử nghiệm: 14B cho riêng stage verify
+
+**Cách làm:** `configs/full_14b.yaml` giống `full`, chỉ khác block `llm`: `Qwen/Qwen2.5-14B-Instruct-AWQ` (revision `5395358…`), lấy từ `trial_14b` (1×T4, `enforce_eager`, `max_model_len` 8192). Trên Kaggle chỉ chạy `--stage verify` trên `changes.jsonl` của `full` (C2 bằng 7B) chép sang `runs/full_14b`; trên máy chạy lại `--cache-only` trùng từng byte, rồi `evaluate` (chép thêm `pairs.jsonl` của `full`, tức a4). Như vậy Full (7B) và Full-14B chỉ khác model của stage verify. Đây là ablation có chủ ý vi phạm quy tắc "mọi cấu hình cùng model".
+
+| Chỉ số (dev 50 dòng) | B2 | Full 7B (lượt 2) | Full, verify 14B |
+|---|---|---|---|
+| macro-F1 | 0,492 | 0,492 | 0,492 |
+| Citation valid rate (n = 104) | 0,904 | 1,000 | 1,000 |
+| Indirect precision / recall (7 dòng `has_crossref`) | 0 / 0 | 0 / 0 | **1,0 / 1,0** |
+| Lần gọi LLM của stage verify | 0 | 74 | 57 |
+| Token prompt / completion của verify | 0 | 50.698 / 7.500 | 32.272 / 4.802 |
+| Tổng latency các lần gọi verify | 0 | 99,4 s | 142,5 s |
+| Lỗi schema ở verify | 0 | 1 | 0 |
+
+(`metrics.json` của `full_14b` chỉ có log verify trong mục `ops`; phần classify giống hệt `full`: 219 lần gọi.)
+
+**Verifier (toàn bộ 618 Change):** relocated 61 (như 7B, phần này không dùng LLM), repaired 13 (7B: 9), dropped 1 ngoài cặp (7B: 5); citation 950 → 949. Khác với nhận xét ở Phase 4 (D2: 14B hay chép sai nguyên văn khi phân loại), ở bước sửa trích dẫn 14B làm tốt hơn 7B.
+
+**Resolver (17 ứng viên):**
+
+| | 7B (lượt 2) | 14B |
+|---|---|---|
+| Số bước 2 / 3 / 4 | 2 / 3 / 12 | 9 / 6 / 2 |
+| Kết luận tự nhiên / bị ép ở bước cuối | 4 / 12 | 15 / 2 |
+| Action `get_node` / `get_change` / `get_term` / `finish` | 16 / 16 / 12 / 16 | 0 / 26 / 1 / 17 |
+| `indirect=True` | 3 | 9 |
+
+14B đi thẳng vào việc: chuỗi phổ biến nhất là `get_change > finish` (9 lần), `get_change > get_change > finish` (5). Nó không phí bước cho `get_node` hay gọi `get_term` với cụm từ không phải thuật ngữ như 7B.
+
+- **Ca gold `p2 d28/k4`:** `get_change(d27/k1)` → `finish` với `indirect=True`, `via_refs = [p2@old/d27/k1]`, đúng như gold. Trong 7 dòng `has_crossref` của dev, 14B không báo nhầm dòng nào.
+- 9 ca `indirect=True` trên toàn bộ dữ liệu phần lớn dẫn chiếu tới điều/khoản đã đổi thật (`p2 d28/k6` → `d16/k2` đổi phạm vi; `p5 d4/k2` → Điều 5 bị xóa; `p2 d27/k2` → `d27/k1`). Vài ca đáng ngờ, nằm ngoài dev nên chưa chấm được: `p5 d12/k2` (`via_refs` gồm `d2/k5`), `p4 d16` (REWORDED).
+- **Giới hạn:** dev chỉ có 1 dòng gold `indirect=True`, nên "recall 1,0" là 1/1. Kết quả cho thấy hướng đi, chưa đủ để kết luận chắc.
+
 ## 4. Module, input, output, lệnh chạy
 
 | Module | Input | Output | Lệnh |
@@ -129,15 +163,15 @@ Kaggle không có cache cũ nên phân loại lại cả các cặp đã có tro
 | `vireg/agent/resolver.py` | như trên + `max_steps` | `list[Change]` (`indirect`, `via_refs`, `verify_notes`) | hàm `resolve_all` |
 | `vireg/agent/stage.py` | `runs/<cfg>/<dp>/changes.jsonl`, `data/parsed/<dp>/{old,new}.tree.json` | `runs/<cfg>/<dp>/verified.jsonl`, `llm_calls.verify.jsonl` | `python -m vireg run --config configs/full.yaml --stage verify [--cache-only]` |
 
-Đánh giá: `python -m vireg run --config configs/{b2,full}.yaml --stage evaluate` → `runs/{b2,full}/metrics.json` (stage evaluate đọc `verified.jsonl` nếu có).
+Đánh giá: `python -m vireg run --config configs/{b2,full,full_14b}.yaml --stage evaluate` → `runs/{b2,full}/metrics.json` (stage evaluate đọc `verified.jsonl` nếu có).
 
 ## 5. Việc còn dở và bước tiếp theo
 
-- **Ép `finish` ở bước cuối đã giải quyết việc hết bước** (11/17 → 0/17), nhưng chưa cải thiện indirect trên dev: dòng gold dương duy nhất vẫn bị kết luận sai. Với 1 dòng dương, dev không đủ để tinh chỉnh tiếp có ý nghĩa; cấu hình `full` giữ `max_steps: 4` + ép `finish` để chốt ở Phase 8.
-- **Chất lượng phán đoán của Resolver là điểm yếu chính.** Các hướng có thể thử (chưa làm, cần trưởng nhóm quyết):
-  - Bỏ REWORDED/MOVED khỏi ứng viên, hoặc nói rõ trong system prompt rằng thay đổi câu chữ của chính node (kể cả đánh số lại dẫn chiếu) không phải thay đổi gián tiếp.
-  - Kiểm tất định `via_refs`: phải thuộc `refs` của node và không phải chính node.
-  - Thử model 14B cho riêng stage verify (ít lần gọi, khoảng 74).
-- **Indirect trên dev chỉ có 1 dòng gold dương**, nên recall chỉ có thể là 0 hoặc 1. Khi so B2 và Full, dựa chủ yếu vào citation valid rate và thống kê action; indirect recall chỉ mang tính minh họa.
+- **Chọn model cho stage verify (cần trưởng nhóm quyết trước Phase 8):** 14B cho Resolver phán đoán tốt hơn hẳn (dev: bắt đúng dòng gián tiếp duy nhất, không báo nhầm; ít bước, ít lời gọi, không lỗi schema) mà chi phí thêm nhỏ (khoảng 57 lời gọi). Nhưng dùng 14B cho verify trong khi classify dùng 7B là lệch quy tắc "mọi cấu hình LLM cùng model". Hai cách:
+  - Giữ `full` (7B) làm cấu hình chính theo quy tắc, báo cáo `full_14b` như một ablation.
+  - Chốt `full_14b` làm cấu hình Full, ghi rõ trong báo cáo cuối rằng stage verify dùng 14B và lý do.
+- Ép `finish` ở bước cuối (Task 6.7) giải quyết việc hết bước với 7B (11/17 → 0/17); với 14B chỉ 2/17 ứng viên cần tới nó.
+- Hướng cải thiện khác (chưa làm): kiểm tất định `via_refs` phải thuộc `refs` của node và không phải chính node; nói rõ trong system prompt rằng đổi câu chữ của chính node không phải thay đổi gián tiếp.
+- **Indirect trên dev chỉ có 1 dòng gold dương**, nên recall chỉ có thể là 0 hoặc 1. Khi so cấu hình, dựa thêm vào citation valid rate và thống kê action; indirect recall chỉ mang tính minh họa.
 - vLLM không tất định giữa các phiên (mục 3.5 và lượt 2): kết quả chuẩn là file đã commit, không phải lần chạy lại trên GPU.
 - Góp ý nhỏ còn để lại từ các vòng review nằm trong `.superpowers/sdd/phase-6-agent/progress.md` (không nằm trong git).
