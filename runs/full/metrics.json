@@ -704,11 +704,11 @@
     "all": {
       "n_calls": 293,
       "n_cached": 74,
-      "n_errors": 1,
-      "prompt_tokens": 653521,
-      "completion_tokens": 86110,
-      "latency_ms_total": 692525,
-      "latency_ms_mean": 2363.566552901024
+      "n_errors": 2,
+      "prompt_tokens": 653529,
+      "completion_tokens": 87901,
+      "latency_ms_total": 721261,
+      "latency_ms_mean": 2461.641638225256
     }
   }
 }

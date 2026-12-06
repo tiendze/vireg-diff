@@ -12,9 +12,10 @@ Người làm: trưởng nhóm · Branch: `feat/agent` · Cập nhật: 06/12/20
 | 6.4 | Vòng ReAct của Resolver, chạy theo lô từng bước (`resolve_all`) | `7950387`, `c5877ef` |
 | 6.5 | Stage `verify`; `configs/b2.yaml`, `configs/full.yaml` | `978aae2` |
 | Review toàn branch | Id bên mới in đúng cú pháp `new:`; kiểm phạm vi cặp; `max_steps ≥ 1`; thêm test stage | `17e5c98`, `303a73f` |
-| 6.6 | Chạy `full` trên Kaggle, chạy lại `--cache-only`, chấm B2 và Full trên dev | commit báo cáo này |
+| 6.6 | Chạy `full` trên Kaggle, chạy lại `--cache-only`, chấm B2 và Full trên dev | `a64a337` |
+| 6.7 | Sau lượt dev đầu: Resolver bắt buộc `finish` ở bước cuối; chạy lại verify trên Kaggle | `8307a55` + commit này |
 
-Kiểm tra: `python -m pytest -q` → 426 passed; `ruff check .` sạch. Mỗi task qua một vòng review spec + chất lượng, cuối cùng có review toàn branch. **Chưa chạy trên test.**
+Kiểm tra: `python -m pytest -q` → 429 passed; `ruff check .` sạch. Mỗi task qua một vòng review spec + chất lượng, cuối cùng có review toàn branch. **Chưa chạy trên test.**
 
 ## 2. Thiết kế
 
@@ -46,7 +47,8 @@ Change không phải UNCHANGED mà hết citation → note `unsupported`. Nhãn 
 - Mỗi bước LLM trả `ResolverStep{thought, action, arg, indirect, via_refs, explanation}`. Nối `assistant` = JSON bước và `user` = `"Quan sát: <kết quả công cụ>"`.
 - Ở bước t, mọi ứng viên chưa kết thúc được gửi bằng **một** `complete_batch` (vLLM chạy theo lô).
 - `finish`: `via_refs` chuẩn hóa về id đầy đủ, chỉ giữ id có thật (id lạ → note). `indirect=True` mà không còn ref hợp lệ → `False` + note `resolver: no valid via_refs`. `indirect=False` thì `via_refs = []`. Giải thích nối vào `Change.explanation` sau `" | gián tiếp: "`.
-- Output sai schema → dừng, `indirect=False`, note `resolver: <lỗi>`. Hết `max_steps` (mặc định 4, `verify.max_steps`) → `indirect=False`, note `resolver: max_steps`.
+- Output sai schema → dừng, `indirect=False`, note `resolver: <lỗi>`.
+- **Bước cuối** (bước thứ `max_steps`, mặc định 4, `verify.max_steps`; thêm ở Task 6.7): quan sát cuối được nối câu "Đây là bước cuối: bắt buộc trả action \"finish\" và kết luận indirect dựa trên những gì đã xem." và request dùng schema `ResolverFinish` (`action` chỉ được là `finish`), nên agent luôn kết luận; note `resolver: forced finish`. Các bước trước giữ nguyên prompt. (Bản đầu, ở lượt dev 1: hết bước thì `indirect=False`, note `resolver: max_steps`.)
 - Mọi `cache_key` vào `llm_calls`; mỗi ứng viên có note `resolver: steps=<n>, actions=<…>`.
 
 ### 2.3. Stage `verify` và config
@@ -66,19 +68,21 @@ Cả hai để `split: dev`, model Qwen2.5-7B-Instruct-AWQ (cùng block `llm` v�
 
 - **Kaggle (T4):** notebook `notebooks/kaggle_run.ipynb`, `BRANCH = feat/agent` (commit `303a73f`), `CONFIG = configs/full.yaml`. Chép `runs/a4/<dp>/pairs.jsonl` sang `runs/full/<dp>/` (block match giống hệt a4; notebook không cài extras `[match]`), rồi chạy `--stage classify` và `--stage verify`. Classify mất khoảng 10,5 phút, verify khoảng 1 phút (tính cả nạp model). Fingerprint cache khớp máy cá nhân.
 - **Máy cá nhân:** giải nén `out_full.zip`; chạy lại `python -m vireg run --config configs/full.yaml --stage verify --cache-only` → `verified.jsonl` **trùng từng byte** với bản Kaggle ở cả 5 cặp văn bản. B2 dựng từ đúng `pairs.jsonl`/`changes.jsonl` của full rồi chạy `--stage verify` (chép nguyên), nên B2 và Full chỉ khác nhau ở stage verify. Cuối cùng `--stage evaluate` cho cả hai.
+- **Lượt 2 (sau Task 6.7):** Kaggle chỉ chạy `--stage verify` trên đúng `changes.jsonl` đã commit (`a64a337`). Chạy lại `--cache-only` trên máy cũng trùng từng byte. 43 khóa cache của verify (bước 1–3 và sửa trích dẫn, prompt không đổi) được sinh lại với nội dung khác lần 1, do vLLM không tất định giữa các phiên; trên máy đã thay bằng bản lượt 2. Vì vậy `verified.jsonl` lượt 1 không chạy lại được nữa, nhưng vẫn nằm trong git ở commit `a64a337`.
 
 ### 3.2. Bảng dev (50 dòng gold)
 
-| Chỉ số | B2 | Full |
-|---|---|---|
-| macro-F1 (nhãn chính) | 0,492 | 0,492 |
-| Citation valid rate (n = 104) | 0,904 | **1,000** |
-| Indirect precision / recall (7 dòng `has_crossref`, 1 dòng gold `indirect=True`) | 0 / 0 | 0 / 0 |
-| Số lần gọi LLM | 219 | 293 (+74) |
-| Token prompt / completion | 602.831 / 80.401 | 653.521 / 86.110 (+50.690 / +5.709) |
-| Tổng latency các lần gọi | 621,8 s | 692,5 s (+70,7 s) |
+| Chỉ số | B2 | Full lượt 1 (hết bước → False) | Full lượt 2 (ép `finish` bước cuối) |
+|---|---|---|---|
+| macro-F1 (nhãn chính) | 0,492 | 0,492 | 0,492 |
+| Citation valid rate (n = 104) | 0,904 | **1,000** | **1,000** |
+| Indirect precision / recall (7 dòng `has_crossref`, 1 dòng gold `indirect=True`) | 0 / 0 | 0 / 0 | 0 / 0 |
+| Số lần gọi LLM | 219 | 293 (+74) | 293 (+74) |
+| Token prompt / completion | 602.831 / 80.401 | 653.521 / 86.110 | 653.529 / 87.901 |
+| Tổng latency các lần gọi | 621,8 s | 692,5 s | 721,3 s |
+| Lần gọi lỗi schema | 1 (classify) | 1 | 2 (+1 ở Resolver) |
 
-macro-F1 bằng nhau đúng như thiết kế: Resolver không đổi nhãn chính, Verifier chỉ sửa trích dẫn.
+macro-F1 bằng nhau đúng như thiết kế: Resolver không đổi nhãn chính, Verifier chỉ sửa trích dẫn. Verify trên Kaggle mất khoảng 1–2 phút cho cả 5 cặp văn bản.
 
 ### 3.3. Verifier trên toàn bộ 618 Change (p1–p5)
 
@@ -94,16 +98,23 @@ macro-F1 bằng nhau đúng như thiết kế: Resolver không đổi nhãn chí
 
 ### 3.4. Resolver: agent đã tự quyết gì (từ `verify_notes`)
 
-- 17 ứng viên trên p1–p5. Số bước: 2 bước (2 ứng viên), 3 bước (3), 4 bước (12).
-- **Chỉ 6/17 ứng viên `finish`; 11/17 hết `max_steps`.** 2 ứng viên kết luận `indirect=True`.
-- Tổng action: `get_change` 20, `get_node` 19, `get_term` 16, `finish` 6. Action đầu tiên: `get_node` 11, `get_change` 6.
-- Chuỗi hay gặp nhất: `get_node > get_change > get_term > get_term` (3 lần, hết bước), `get_change > get_term > finish` (2), `get_change > finish` (2).
+17 ứng viên trên p1–p5. Số bước: 2 bước (2 ứng viên), 3 bước (3), 4 bước (12), giống nhau ở hai lượt.
 
-Ba ca đáng chú ý:
+| | Lượt 1 | Lượt 2 |
+|---|---|---|
+| Kết luận bằng `finish` | 6 | 16 (trong đó 12 bị ép ở bước cuối) |
+| Hết `max_steps` | 11 | 0 |
+| Lỗi schema | 0 | 1 (`p2 d28/k6`: model sinh lặp tới hết `max_tokens` 1024, đã đánh dấu) |
+| `indirect=True` | 2 | 3 |
+| Action `get_node` / `get_change` / `get_term` / `finish` | 19 / 20 / 16 / 6 | 16 / 16 / 12 / 16 |
 
-1. **Dòng gold `indirect=True` duy nhất của dev** (`p2 d28/k4`, dẫn chiếu `khoản 1 Điều 27`): agent xem `d27/k1`, rồi `get_change(d27/k1)` thấy `MODIFIED_CONDITION` ngay ở bước 2, nhưng bước 3 lại xem lại chính node, bước 4 gọi `get_term` với cả cụm "quy định tại khoản 1 Điều 27…". Hết bước → `indirect=False`. Đây là lý do recall gián tiếp trên dev = 0.
-2. `p5 d4/k2` (UNCHANGED, dẫn chiếu Điều 5 mà `d5/k1` bị xóa): agent kết luận `indirect=True`, `via_refs = [p5@old/d5]`. Hợp lý, nhưng dòng này không nằm trong dev gold nên chưa chấm được.
-3. `p2 d11/k2` (REWORDED, câu chữ đổi "khoản 2 Điều 10" → "khoản 3 Điều 10"): agent kết luận `indirect=True`. Theo định nghĩa ở spec 6.2, đây là thay đổi câu chữ của chính điều (đánh số lại dẫn chiếu), nên khả năng cao là dương tính giả.
+Chuỗi hay gặp nhất ở lượt 2: `get_node > get_change > get_term > finish` (7 lần), `get_node > get_node > get_node > finish` (2), `get_change > finish` (2). Agent hay gọi `get_term` với cả một cụm từ không phải thuật ngữ (công cụ trả "không tìm thấy"), tốn một bước.
+
+Các ca đáng chú ý:
+
+1. **Dòng gold `indirect=True` duy nhất của dev** (`p2 d28/k4`, dẫn chiếu `khoản 1 Điều 27`). Lượt 1: thấy `d27/k1` là `MODIFIED_CONDITION` ở bước 2 nhưng không kết luận, hết bước → False. Lượt 2: đã kết luận, nhưng là `indirect=False`, với lý do "thuật ngữ … không được nhắc trong thay đổi của d27/k1" (dù thay đổi đó là thêm điều kiện tốt nghiệp, đúng thứ `d28/k4` dẫn chiếu). Cơ chế đã chạy đúng; sai là ở phán đoán của model 7B. Recall gián tiếp trên dev vẫn = 0.
+2. `p5 d4/k2` (UNCHANGED, dẫn chiếu Điều 5 mà `d5/k1` bị xóa): cả hai lượt đều `indirect=True`, `via_refs = [p5@old/d5]`. Hợp lý, nhưng không nằm trong dev gold.
+3. Dương tính giả nhiều khả năng: `p5 d17/k2` (MOVED) có `via_refs` là chính nó; `p4 d16/k1+k2` (REWORDED) dựa vào cách diễn đạt của chính điều. Ca `p2 d11/k2` (REWORDED do đánh số lại dẫn chiếu) của lượt 1 không còn bị gắn `indirect` ở lượt 2.
 
 ### 3.5. Phát hiện phụ: vLLM không tất định giữa các phiên
 
@@ -122,10 +133,11 @@ Kaggle không có cache cũ nên phân loại lại cả các cặp đã có tro
 
 ## 5. Việc còn dở và bước tiếp theo
 
-- **Resolver hết bước quá nhiều (11/17).** Đề xuất thử trên dev (được phép tinh chỉnh trên dev), mỗi phương án cần một lượt Kaggle chỉ chạy `--stage verify` (vài phút):
-  - (a) Ở bước cuối, thêm câu nhắc "đây là bước cuối, bắt buộc `finish`" (ca `d28/k4` đã thấy thay đổi từ bước 2, chỉ thiếu lệnh kết luận).
-  - (b) Tăng `max_steps` lên 6.
-  - Cần trưởng nhóm chọn trước khi chốt cấu hình ở Phase 8.
+- **Ép `finish` ở bước cuối đã giải quyết việc hết bước** (11/17 → 0/17), nhưng chưa cải thiện indirect trên dev: dòng gold dương duy nhất vẫn bị kết luận sai. Với 1 dòng dương, dev không đủ để tinh chỉnh tiếp có ý nghĩa; cấu hình `full` giữ `max_steps: 4` + ép `finish` để chốt ở Phase 8.
+- **Chất lượng phán đoán của Resolver là điểm yếu chính.** Các hướng có thể thử (chưa làm, cần trưởng nhóm quyết):
+  - Bỏ REWORDED/MOVED khỏi ứng viên, hoặc nói rõ trong system prompt rằng thay đổi câu chữ của chính node (kể cả đánh số lại dẫn chiếu) không phải thay đổi gián tiếp.
+  - Kiểm tất định `via_refs`: phải thuộc `refs` của node và không phải chính node.
+  - Thử model 14B cho riêng stage verify (ít lần gọi, khoảng 74).
 - **Indirect trên dev chỉ có 1 dòng gold dương**, nên recall chỉ có thể là 0 hoặc 1. Khi so B2 và Full, dựa chủ yếu vào citation valid rate và thống kê action; indirect recall chỉ mang tính minh họa.
-- Dương tính giả kiểu `p2 d11/k2` (REWORDED do đánh số lại dẫn chiếu): có thể bỏ REWORDED khỏi ứng viên, hoặc nói rõ trong system prompt. Để sau khi có thêm dữ liệu.
+- vLLM không tất định giữa các phiên (mục 3.5 và lượt 2): kết quả chuẩn là file đã commit, không phải lần chạy lại trên GPU.
 - Góp ý nhỏ còn để lại từ các vòng review nằm trong `.superpowers/sdd/phase-6-agent/progress.md` (không nằm trong git).
