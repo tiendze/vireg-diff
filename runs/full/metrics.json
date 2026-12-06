@@ -671,13 +671,13 @@
   },
   "indirect": {
     "all": {
-      "precision": 0.0,
-      "recall": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
       "n": 7
     },
     "easy": {
-      "precision": 0.0,
-      "recall": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
       "n": 1
     },
     "hard": {
@@ -702,13 +702,13 @@
   },
   "ops": {
     "all": {
-      "n_calls": 293,
-      "n_cached": 74,
-      "n_errors": 2,
-      "prompt_tokens": 653529,
-      "completion_tokens": 87901,
-      "latency_ms_total": 721261,
-      "latency_ms_mean": 2461.641638225256
+      "n_calls": 276,
+      "n_cached": 57,
+      "n_errors": 1,
+      "prompt_tokens": 635103,
+      "completion_tokens": 85203,
+      "latency_ms_total": 764366,
+      "latency_ms_mean": 2769.442028985507
     }
   }
 }

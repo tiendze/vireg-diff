@@ -14,9 +14,10 @@ Người làm: trưởng nhóm · Branch: `feat/agent` · Cập nhật: 06/12/20
 | Review toàn branch | Id bên mới in đúng cú pháp `new:`; kiểm phạm vi cặp; `max_steps ≥ 1`; thêm test stage | `17e5c98`, `303a73f` |
 | 6.6 | Chạy `full` trên Kaggle, chạy lại `--cache-only`, chấm B2 và Full trên dev | `a64a337` |
 | 6.7 | Sau lượt dev đầu: Resolver bắt buộc `finish` ở bước cuối; chạy lại verify trên Kaggle | `8307a55`, `ea5a476` |
-| Thử nghiệm | `configs/full_14b.yaml`: stage verify dùng Qwen2.5-14B, trên đúng `changes.jsonl` của `full` (mục 3.6) | `2a8fd09` + commit này |
+| Thử nghiệm | `configs/full_14b.yaml`: stage verify dùng Qwen2.5-14B, trên đúng `changes.jsonl` của `full` (mục 3.6) | `2a8fd09`, `9690fc7` |
+| 6.8 | Quyết định: Full = classify 7B + verify 14B. Config có khối `verify.llm` riêng; `full.yaml` dùng 14B cho verify | `7a20647` + commit này |
 
-Kiểm tra: `python -m pytest -q` → 429 passed; `ruff check .` sạch. Mỗi task qua một vòng review spec + chất lượng, cuối cùng có review toàn branch. **Chưa chạy trên test.**
+Kiểm tra: `python -m pytest -q` → 436 passed; `ruff check .` sạch. Mỗi task qua một vòng review spec + chất lượng, cuối cùng có review toàn branch. **Chưa chạy trên test.**
 
 ## 2. Thiết kế
 
@@ -59,9 +60,10 @@ Change không phải UNCHANGED mà hết citation → note `unsupported`. Nhãn 
 | Config | match | classify | verify |
 |---|---|---|---|
 | `b2` | a4, mức Khoản, threshold 0,96 | c2 + few-shot `configs/fewshot/c2.yaml` (không oracle) | tắt cả hai |
-| `full` | như b2 | như b2 | verifier + resolver, `max_steps` 4 |
+| `full` | như b2 | như b2 (7B) | verifier + resolver, `max_steps` 4, **model 14B** (`verify.llm`, từ 06/12) |
+| `full_14b` | như b2 | như b2 | như `full`; config thử nghiệm của mục 3.6, kết quả trùng `full` |
 
-Cả hai để `split: dev`, model Qwen2.5-7B-Instruct-AWQ (cùng block `llm` với `c2.yaml`).
+Mọi config để `split: dev`. Block `llm` chung là Qwen2.5-7B-Instruct-AWQ (giống `c2.yaml`), dùng cho classify. `verify.llm` (tùy chọn, thêm ở Task 6.8) là model riêng cho stage verify; không có thì verify dùng `llm` chung. `full.yaml` đặt `verify.llm` = Qwen2.5-14B-Instruct-AWQ (revision `5395358…`, 1×T4, `enforce_eager`, `max_model_len` 8192).
 
 ## 3. Chạy trên dev
 
@@ -165,12 +167,12 @@ Kaggle không có cache cũ nên phân loại lại cả các cặp đã có tro
 
 Đánh giá: `python -m vireg run --config configs/{b2,full,full_14b}.yaml --stage evaluate` → `runs/{b2,full}/metrics.json` (stage evaluate đọc `verified.jsonl` nếu có).
 
-## 5. Việc còn dở và bước tiếp theo
+## 5. Quyết định, việc còn dở và bước tiếp theo
 
-- **Chọn model cho stage verify (cần trưởng nhóm quyết trước Phase 8):** 14B cho Resolver phán đoán tốt hơn hẳn (dev: bắt đúng dòng gián tiếp duy nhất, không báo nhầm; ít bước, ít lời gọi, không lỗi schema) mà chi phí thêm nhỏ (khoảng 57 lời gọi). Nhưng dùng 14B cho verify trong khi classify dùng 7B là lệch quy tắc "mọi cấu hình LLM cùng model". Hai cách:
-  - Giữ `full` (7B) làm cấu hình chính theo quy tắc, báo cáo `full_14b` như một ablation.
-  - Chốt `full_14b` làm cấu hình Full, ghi rõ trong báo cáo cuối rằng stage verify dùng 14B và lý do.
-- Ép `finish` ở bước cuối (Task 6.7) giải quyết việc hết bước với 7B (11/17 → 0/17); với 14B chỉ 2/17 ứng viên cần tới nó.
+- **Đã chốt (trưởng nhóm, 06/12/2026): cấu hình Full = classify C2 bằng 7B + stage verify bằng 14B**, trong một file `configs/full.yaml`. Lý do: ở dev, 14B cho Resolver phán đoán đúng dòng gián tiếp duy nhất mà 7B bỏ sót ở cả hai lượt, ít bước hơn, không lỗi schema, sửa trích dẫn tốt hơn; chi phí thêm nhỏ (khoảng 57 lời gọi). Đây là **ngoại lệ có chủ ý** với quy tắc "mọi cấu hình LLM cùng model": B2 và Full vẫn dùng cùng model 7B cho phần chung (classify), chỉ stage verify (không có trong B2) dùng 14B. Báo cáo cuối phải ghi rõ điểm này.
+- Sau thay đổi, `python -m vireg run --config configs/full.yaml --stage verify --cache-only` tái lập đúng `verified.jsonl` của `full_14b` (trùng từng byte), nên `runs/full` giờ chứa kết quả verify 14B. Kết quả verify 7B (lượt 1, lượt 2) nằm trong git ở commit `a64a337` và `ea5a476`.
+- **Phase 8 trên Kaggle:** chạy classify và verify bằng hai lệnh `python -m vireg run` riêng (mỗi lệnh một tiến trình), để model 7B giải phóng GPU trước khi nạp 14B.
+- Ép `finish` ở bước cuối (Task 6.7) giữ lại: với 14B chỉ 2/17 ứng viên cần tới nó.
 - Hướng cải thiện khác (chưa làm): kiểm tất định `via_refs` phải thuộc `refs` của node và không phải chính node; nói rõ trong system prompt rằng đổi câu chữ của chính node không phải thay đổi gián tiếp.
 - **Indirect trên dev chỉ có 1 dòng gold dương**, nên recall chỉ có thể là 0 hoặc 1. Khi so cấu hình, dựa thêm vào citation valid rate và thống kê action; indirect recall chỉ mang tính minh họa.
 - vLLM không tất định giữa các phiên (mục 3.5 và lượt 2): kết quả chuẩn là file đã commit, không phải lần chạy lại trên GPU.
