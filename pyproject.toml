@@ -23,7 +23,7 @@ dependencies = [
 dev = ["pytest", "ruff", "nbstripout"]
 match = ["rank-bm25", "pyvi", "FlagEmbedding"]
 llm = ["vllm"]
-demo = ["streamlit"]
+demo = ["fastapi", "uvicorn", "python-multipart"]
 
 [tool.setuptools.packages.find]
 include = ["vireg*"]

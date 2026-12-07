@@ -1,5 +1,3 @@
-import shutil
-
 import pytest
 
 from demo.runner import DemoPaths, UnknownPairError, _llm_step, analyze_upload, identify_pair
@@ -10,51 +8,6 @@ from vireg.parsing.extract import extract_text
 from vireg.parsing.normalize import normalize_text
 from vireg.paths import Paths
 from vireg.schemas import LLMCallLog
-
-CFG_C0 = """\
-name: t
-doc_pairs: [toy]
-match: {method: none, level: khoan}
-classify: {method: c0}
-verify: {}
-"""
-
-CFG_C1 = """\
-name: t
-doc_pairs: [toy]
-match: {method: none, level: khoan}
-classify: {method: c1}
-verify: {}
-llm:
-  backend: vllm
-  model: dummy
-  model_version: v0
-"""
-
-
-@pytest.fixture
-def repo(tmp_path):
-    """A fake repo root with the toy doc pair already parsed, matched and with gold."""
-    root = tmp_path / "repo"
-    paths = Paths(root)
-    for side in ("old", "new"):
-        dst = paths.tree("toy", side)
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(FIX / f"{side}.tree.json", dst)
-    pairs = paths.pairs("t", "toy")
-    pairs.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(FIX / "pairs_a0.jsonl", pairs)
-    gold = paths.gold_pairs("toy")
-    gold.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(FIX / "gold_pairs.jsonl", gold)
-    return paths
-
-
-@pytest.fixture
-def cfg_path(tmp_path):
-    path = tmp_path / "t.yaml"
-    path.write_text(CFG_C0, encoding="utf-8")
-    return path
 
 
 @pytest.fixture
@@ -140,10 +93,7 @@ def test_analyze_upload_missing_pairs_file(repo, cfg_path, work):
     assert not (work / "runs").exists()
 
 
-def test_analyze_upload_cache_miss_never_builds_backend(repo, tmp_path, work, monkeypatch):
-    cfg = tmp_path / "t_c1.yaml"
-    cfg.write_text(CFG_C1, encoding="utf-8")
-
+def test_analyze_upload_cache_miss_never_builds_backend(repo, cfg_c1_path, work, monkeypatch):
     def boom(*args, **kwargs):
         raise AssertionError("backend must not be built in cache-only mode")
 
@@ -154,7 +104,7 @@ def test_analyze_upload_cache_miss_never_builds_backend(repo, tmp_path, work, mo
     ):
         monkeypatch.setattr(target, boom)
     with pytest.raises(CacheMissError):
-        analyze_upload(repo, cfg, FIX / "old.txt", FIX / "new.txt", work)
+        analyze_upload(repo, cfg_c1_path, FIX / "old.txt", FIX / "new.txt", work)
 
 
 def test_rejects_unsupported_suffix(repo, cfg_path, work, tmp_path):
