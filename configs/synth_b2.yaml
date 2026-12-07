@@ -1,0 +1,18 @@
+# SYNTH_B2: như b2 (ghép a0, phân loại c2, không verify) trên bộ tổng hợp.
+# Bộ tổng hợp (synthetic): sinh từ p1 bằng phép sửa có kiểm soát, nhãn gold biết trước. Báo cáo riêng, không trộn với p1–p5.
+# Chỉ chạy sau khi đã khóa prompt C2 (Task 8.2). Cần data/parsed/synth-* sinh bằng:
+#   python -m vireg.synth --source p1 --side old --seed 2026 --n-per-kind 10 --max-xref 15 --level dieu
+# match.level phải bằng mức của gold (dieu), vì eval ghép theo pair_id.
+name: synth_b2
+doc_pairs: [synth-basic, synth-xref-0, synth-xref-1, synth-xref-2, synth-xref-3, synth-xref-4, synth-xref-5]
+split: test
+locked: true
+match: {method: a0, level: dieu}
+classify: {method: c2, fewshot: configs/fewshot/c2.yaml}
+verify: {verifier: false, resolver: false}
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  max_tokens: 1024
+  extra: {quantization: awq, dtype: half, max_model_len: 8192}
