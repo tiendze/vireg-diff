@@ -86,9 +86,13 @@ def _gold(
     return rows
 
 
-def make_basic(src: DocTree, rng: Random, n_per_kind: int, level: str) -> Case:
-    """Edit up to `n_per_kind` Khoản per kind of TRANSFORMS, at most one Khoản per Điều."""
-    old = _old_side(src, "synth-basic")
+def make_basic(
+    src: DocTree, rng: Random, n_per_kind: int, level: str, prefix: str = "synth"
+) -> Case:
+    """Edit up to `n_per_kind` Khoản per kind of TRANSFORMS, at most one Khoản per Điều.
+
+    The doc_pair is `<prefix>-basic`."""
+    old = _old_side(src, f"{prefix}-basic")
     khoans = [n for n in old.nodes if n.level == "khoan"]
     edits: dict[str, str] = {}
     meta: dict[str, tuple[Label, str]] = {}
@@ -133,8 +137,10 @@ def _referrers(tree: DocTree, target: Node) -> dict[str, list[str]]:
     return found
 
 
-def make_xref_cases(src: DocTree, rng: Random, max_cases: int, level: str) -> list[Case]:
-    """Cases `synth-xref-<i>`: change a number in a Khoản T that another Điều cites.
+def make_xref_cases(
+    src: DocTree, rng: Random, max_cases: int, level: str, prefix: str = "synth"
+) -> list[Case]:
+    """Cases `<prefix>-xref-<i>`: change a number in a Khoản T that another Điều cites.
 
     The row containing T is MODIFIED_NUMBER; rows containing a citing node are UNCHANGED with
     indirect=True and via_refs = what they cite (T or its Điều); every other row is UNCHANGED.
@@ -150,7 +156,7 @@ def make_xref_cases(src: DocTree, rng: Random, max_cases: int, level: str) -> li
         body = change_number(t.text, rng)
         if body is None:
             continue
-        doc_pair = f"synth-xref-{len(cases)}"
+        doc_pair = f"{prefix}-xref-{len(cases)}"
         old = _old_side(src, doc_pair)
         target = old.node(f"{doc_pair}@old/{short_id(t.id)}")
         new = _edited_new_side(old, {target.id: body})

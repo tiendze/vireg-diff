@@ -1,6 +1,6 @@
 """python -m vireg.synth --source p1 --side old --seed 2026 --n-per-kind 10 --max-xref 15 --level dieu
 
-Writes data/parsed/synth-*/{old,new}.tree.json and gold/synth-*/pairs.jsonl under --root.
+Writes data/parsed/synth-<source>-*/{old,new}.tree.json and gold/synth-<source>-*/pairs.jsonl under --root.
 """
 
 import argparse
@@ -33,15 +33,16 @@ def main(argv: list[str] | None = None) -> int:
     paths = Paths(Path(args.root) if args.root else Path.cwd())
     src = read_tree(paths.tree(args.source, args.side))
     rng = Random(args.seed)
-    cases = [make_basic(src, rng, args.n_per_kind, args.level)]
-    cases += make_xref_cases(src, rng, args.max_xref, args.level)
+    prefix = f"synth-{args.source}"
+    cases = [make_basic(src, rng, args.n_per_kind, args.level, prefix)]
+    cases += make_xref_cases(src, rng, args.max_xref, args.level, prefix)
     for old, new, gold in cases:
         dp = old.doc_pair
         write_tree(paths.tree(dp, "old"), old)
         write_tree(paths.tree(dp, "new"), new)
         write_jsonl(paths.gold_pairs(dp), gold)
     kinds = Counter(p.evidence.removeprefix("synth:") for p in cases[0][2] if p.evidence)
-    print("synth-basic: " + ", ".join(f"{k}={kinds[k]}" for k in sorted(kinds)) + f" ({len(cases[0][2])} dòng gold)")
+    print(f"{prefix}-basic: " + ", ".join(f"{k}={kinds[k]}" for k in sorted(kinds)) + f" ({len(cases[0][2])} dòng gold)")
     print(f"ca xref: {len(cases) - 1}")
     print("doc_pair đã ghi: " + " ".join(old.doc_pair for old, _, _ in cases))
     return 0

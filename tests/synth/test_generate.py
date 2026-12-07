@@ -164,6 +164,13 @@ def test_make_xref_cases_skips_self_references_and_respects_max():
     assert make_xref_cases(build_tree(text, "s", "old", "s"), Random(0), 5, "dieu") == []
 
 
+def test_prefix_names_the_doc_pairs(rich):
+    assert make_basic(rich, Random(1), 1, "dieu", prefix="synth-rich")[0].doc_pair == "synth-rich-basic"
+    cases = make_xref_cases(rich, Random(2), 1, "dieu", prefix="synth-rich")
+    assert cases[0][0].doc_pair == "synth-rich-xref-0"
+    assert cases[0][2][0].doc_pair == "synth-rich-xref-0"
+
+
 def test_make_xref_cases_max_cases(rich):
     assert len(make_xref_cases(rich, Random(2), 1, "dieu")) == 1
 
@@ -193,8 +200,8 @@ def test_cli_same_seed_gives_identical_files_across_processes(tmp_path, rich):
         }
     assert files["a"] == files["b"]
     names = set(files["a"])
-    assert "gold/synth-basic/pairs.jsonl" in names
-    assert "data/parsed/synth-basic/old.tree.json" in names
-    assert "data/parsed/synth-basic/new.tree.json" in names
-    assert "gold/synth-xref-0/pairs.jsonl" in names
-    assert outs[0] == outs[1] and "synth-xref-0" in outs[0]
+    assert "gold/synth-rich-basic/pairs.jsonl" in names
+    assert "data/parsed/synth-rich-basic/old.tree.json" in names
+    assert "data/parsed/synth-rich-basic/new.tree.json" in names
+    assert "gold/synth-rich-xref-0/pairs.jsonl" in names
+    assert outs[0] == outs[1] and "synth-rich-xref-0" in outs[0]

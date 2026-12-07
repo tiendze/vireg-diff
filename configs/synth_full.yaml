@@ -1,10 +1,11 @@
 # SYNTH_FULL: như full (c2 bằng 7B, verify bằng 14B, bật Verifier và Resolver) trên bộ tổng hợp.
-# Bộ tổng hợp (synthetic): sinh từ p1 bằng phép sửa có kiểm soát, nhãn gold biết trước. Báo cáo riêng, không trộn với p1–p5.
+# Bộ tổng hợp (synthetic): sinh từ p1 và p5 bằng phép sửa có kiểm soát, nhãn gold biết trước. Báo cáo riêng, không trộn với p1–p5.
 # Chỉ chạy sau khi đã khóa prompt C2 (Task 8.2). Cần data/parsed/synth-* sinh bằng:
 #   python -m vireg.synth --source p1 --side old --seed 2026 --n-per-kind 10 --max-xref 15 --level dieu
+#   python -m vireg.synth --source p5 --side old --seed 2026 --n-per-kind 10 --max-xref 15 --level dieu
 # match.level phải bằng mức của gold (dieu), vì eval ghép theo pair_id.
 name: synth_full
-doc_pairs: [synth-basic, synth-xref-0, synth-xref-1, synth-xref-2, synth-xref-3, synth-xref-4, synth-xref-5]
+doc_pairs: [synth-p1-basic, synth-p1-xref-0, synth-p1-xref-1, synth-p1-xref-2, synth-p1-xref-3, synth-p1-xref-4, synth-p1-xref-5, synth-p5-basic, synth-p5-xref-0, synth-p5-xref-1, synth-p5-xref-2, synth-p5-xref-3, synth-p5-xref-4, synth-p5-xref-5, synth-p5-xref-6]
 split: test
 locked: true
 match: {method: a0, level: dieu}
