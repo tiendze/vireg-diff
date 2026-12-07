@@ -14,17 +14,19 @@ cache-only (FR-26, FR-27, FR-28). Không cần GPU và không gọi LLM khi trì
 | `runs/full/<cặp>/verified.jsonl`, `changes.jsonl` | kết quả hiển thị | đã có trong git |
 | `data/parsed/<cặp>/{old,new}.tree.json` | toàn văn và cây điều khoản của hai bản | `data.zip` |
 | `data/raw/<cặp>/` | file gốc (.docx/.pdf) để thử chức năng tải lên | `data.zip` |
-| `runs/full/<cặp>/pairs.jsonl` | bước ghép cặp của chức năng tải lên | `out_full.zip` hoặc `out_full_v2.zip` (cả hai đều có) |
-| `cache/llm/` | cache LLM, để chức năng tải lên chạy lại classify/verify mà không gọi model | `out_full.zip` và `out_full_v2.zip` (mỗi file giữ một phần cache, cần cả hai) |
+| `runs/full/<cặp>/pairs.jsonl` | bước ghép cặp của chức năng tải lên | `out_full.zip` |
+| `cache/llm/` (phần classify, Qwen 7B) | chạy lại bước classify mà không gọi model | `out_full.zip` |
+| `cache/llm/` (phần verify, Qwen 14B) | chạy lại bước verify mà không gọi model | `out_full_14b.zip` |
 
 Các file zip này (kết quả chạy trên Kaggle và dữ liệu đã parse) **không có trong git**; trưởng nhóm chia sẻ chúng
-ngoài git, hãy hỏi trưởng nhóm. `out_full_14b.zip` không có `pairs.jsonl`. Giải nén vào thư mục repo; dùng `-n`
-để không ghi đè file đã có trong git, ví dụ:
+ngoài git, hãy hỏi trưởng nhóm. Cần **cả** `out_full.zip` và `out_full_14b.zip` thì classify/verify với
+`configs/full.yaml` mới trúng cache 100%; không cần `out_full_v2.zip`. Giải nén vào thư mục repo, chỉ lấy các đường dẫn
+cần thiết và dùng `-n` để không ghi đè file đã có trong git:
 
 ```bash
 unzip -n data.zip
 unzip -n out_full.zip 'cache/llm/*' 'runs/full/*/pairs.jsonl'
-unzip -n out_full_v2.zip 'cache/llm/*'
+unzip -n out_full_14b.zip 'cache/llm/*'
 ```
 
 Màn hình chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
