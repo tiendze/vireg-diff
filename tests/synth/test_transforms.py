@@ -128,3 +128,68 @@ def test_change_number_differs_from_every_other_number():
         assert out is not None
         a, b = map(int, re.findall(r"\d+", out))
         assert a != b
+
+
+def test_conditional_and_extra_passive_duoc_are_skipped():
+    for text in [
+        "Nếu được chấp nhận, sinh viên sẽ học tiếp",
+        "Chương trình đào tạo được xây dựng theo đơn vị tín chỉ",
+        "Sinh viên được miễn trừ các học phần",
+        "Sinh viên được miễn học phí",
+    ]:
+        for seed in range(10):
+            assert swap_modal(text, Random(seed)) is None, text
+            assert add_negation(text, Random(seed)) is None, text
+
+
+def test_change_number_skips_cohorts_reference_lists_and_markers():
+    for text in [
+        "học viên từ khoá 72 trở đi",
+        "học viên từ khóa 72 trở đi",
+        "các trường hợp nêu tại khoản 1,2,3, 4 của Điều này",
+        "theo Điều 5, 6 và 7",
+        "theo Điều 5 hoặc 6",
+        "đạt yêu cầu.\n5.2. Ra đề thi",
+        "xem mục 1.2.3",
+        "xem 4.4 bên dưới",
+        "5. Nội dung",
+        "a) nội dung\n2) nội dung khác",
+    ]:
+        for seed in range(10):
+            out = change_number(text, Random(seed))
+            assert out is None, (text, out)
+
+
+def test_change_number_keeps_the_quantity_next_to_a_skipped_list():
+    for seed in range(10):
+        out = change_number("theo khoản 1,2,3, 4, tối thiểu 14 tín chỉ", Random(seed))
+        assert out.startswith("theo khoản 1,2,3, 4, tối thiểu ") and "14" not in out
+
+
+def test_change_number_keeps_ranges_ordered():
+    cases = [
+        ("từ 5 đến 6 năm", r"từ (\d+) đến (\d+) năm"),
+        ("thang điểm 10 (từ 0 đến 10)", r"thang điểm \d+ \(từ (\d+) đến (\d+)\)"),
+        ("có từ 3-7 giảng viên", r"có từ (\d+)-(\d+) giảng viên"),
+        ("từ 2 – 4 tháng", r"từ (\d+) – (\d+) tháng"),
+        ("Từ 3,6 đến 4,0: Xuất sắc", r"Từ (\d+),6 đến (\d+),0: Xuất sắc"),
+        ("Từ 1,0 đến cận 2,0: Yếu", r"Từ (\d+),0 đến cận (\d+),0: Yếu"),
+    ]
+    for text, pattern in cases:
+        edited = 0
+        for seed in range(100):
+            out = change_number(text, Random(seed))
+            if out is None:
+                continue
+            edited += 1
+            groups = [float(g) for g in re.fullmatch(pattern, out).groups()]
+            if len(groups) == 2:
+                assert groups[0] < groups[1], (text, out)
+        assert edited, text
+
+
+def test_change_number_never_leaves_the_range_even_when_that_is_the_only_edit():
+    for seed in range(30):
+        out = change_number("Từ 1,0 đến cận 2,0: Yếu", Random(seed))
+        assert out is None or int(re.search(r"cận (\d+)", out).group(1)) > 1
+        assert change_number("từ 0 đến 1", Random(seed)) != "từ 0 đến 0"

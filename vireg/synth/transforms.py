@@ -1,6 +1,7 @@
 """Controlled text perturbations. Each returns the new text, or None if not applicable."""
 
 import re
+import unicodedata
 from collections.abc import Callable
 from random import Random
 
@@ -11,8 +12,18 @@ from vireg.schemas import Label
 _NUMBER = re.compile(r"(?<![\w/.,])(\d{1,3}(?:\.\d{3})+|\d+)(,\d+)?(%?)(?![\w/])")
 # A number right after one of these words is a reference, date or identifier, not a quantity.
 _REF_WORD = re.compile(
-    r"(?<!\w)(?:điều|khoản|điểm|chương|mục|phụ lục|số|ngày|tháng|năm)\s+$", re.IGNORECASE
+    unicodedata.normalize(
+        "NFC", r"(?<!\w)(?:điều|khoản|điểm|chương|mục|phụ lục|số|ngày|tháng|năm|khóa|khoá)\s+$"
+    ),
+    re.IGNORECASE,
 )
+# What may sit between two numbers of one reference list: "khoản 1, 2 và 3", "Điều 5 đến 7".
+_REF_GAP = re.compile(r"(?:[\s,.\d]|và|hoặc|đến)+", re.IGNORECASE)
+# One end of a range: "từ X đến Y", "X - Y", "X–Y" (X and Y as integer part and optional decimals).
+_NUM = r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?"
+_RANGE_SEP = r"\s*(?:đến(?:\s+cận)?|-|–)\s*"
+_RANGE_AFTER = re.compile(rf"^{_RANGE_SEP}{_NUM}")
+_RANGE_BEFORE = re.compile(rf"(?<![\w.,]){_NUM}%?{_RANGE_SEP}$")
 _NEGATED_BEFORE = re.compile(r"(?<!\w)(?:không|chưa)\s+$", re.IGNORECASE)
 _BEN_BEFORE = re.compile(r"(?<!\w)bên\s+$", re.IGNORECASE)
 _MUST = re.compile(r"(?<!\w)phải(?!\w)", re.IGNORECASE)
@@ -21,11 +32,12 @@ _PERMITTED = re.compile(r"(?<!\w)được(?!\w)", re.IGNORECASE)
 
 # "được" is a permission only when it is not a passive marker or part of another construction.
 _BEFORE_WORDS = ["phải", "đã", "đang", "sẽ", "vừa", "mới", "cần", "nên", "có thể", "không", "chưa",
-                 "cũng", "đều"]
+                 "cũng", "đều", "nếu"]
 _AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa", "hội đồng", "bộ", "cấp"]
 _PASSIVE_VERBS = ["ban hành", "thực hiện", "quy định", "áp dụng", "công nhận", "xác định", "cấp",
                   "tính", "đánh giá", "xếp", "xếp hạng", "ghi", "cung cấp", "tổ chức", "bố trí",
-                  "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp"]
+                  "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp",
+                  "chấp nhận", "xây dựng", "miễn", "miễn trừ"]
 
 
 def _words(words: list[str]) -> str:
@@ -50,25 +62,61 @@ def _match_case(old: str, new: str) -> str:
     return new[0].upper() + new[1:] if old[:1].isupper() else new
 
 
-def _new_value(n: int, percent: bool, avoid: set[int], rng: Random) -> int | None:
+def _new_value(
+    n: int, percent: bool, avoid: set[int], ok: Callable[[int], bool], rng: Random
+) -> int | None:
     step = max(1, 10 ** (len(str(n)) - 2))
     options = [n + k * step for k in (-2, -1, 1, 2)]
-    options = [v for v in options if v >= 0 and v != n and v not in avoid
+    options = [v for v in options if v >= 0 and v != n and v not in avoid and ok(v)
                and not (percent and v > 100)]
     return rng.choice(options) if options else None
+
+
+def _is_marker(text: str, m: re.Match[str]) -> bool:
+    """Section or list marker, not a quantity: "5.2.", "1.2.3", or "2." / "3)" opening a line."""
+    after = text[m.end() :]
+    if re.match(r"\.\d", after):
+        return True
+    at_line_start = m.start() == 0 or text[m.start() - 1] == "\n"
+    return at_line_start and after[:1] in (".", ")")
+
+
+def _range_check(text: str, m: re.Match[str]) -> Callable[[int], bool]:
+    """Keeps "X < Y" when m is one end of a range ("từ X đến Y", "X - Y")."""
+    dec = m.group(2)[1:] if m.group(2) else "0"
+    after = _RANGE_AFTER.match(text[m.end() :])
+    before = _RANGE_BEFORE.search(text[: m.start()])
+
+    def value(integer: int) -> float:
+        return float(f"{integer}.{dec}")
+
+    def full(g: re.Match[str]) -> float:
+        return float(f"{int(g.group(1).replace('.', ''))}.{g.group(2) or '0'}")
+
+    def ok(v: int) -> bool:
+        if after is not None and not value(v) < full(after):
+            return False
+        return before is None or full(before) < value(v)
+
+    return ok
 
 
 def change_number(text: str, rng: Random) -> str | None:
     """Change the integer part of one quantity; keep ",dd" decimals, "%" and dot grouping.
 
-    Numbers in references, dates and codes are skipped. Tokens with a leading zero are skipped.
+    Skipped: numbers in references (and the rest of a reference list), dates, codes, cohorts
+    ("khóa 72"), section markers ("5.2.") and tokens with a leading zero. One end of a range
+    stays below the other end.
     """
     eligible = []
+    prev_end, prev_ref = 0, False
     for m in _NUMBER.finditer(text):
+        is_ref = bool(_REF_WORD.search(text[: m.start()])) or (
+            prev_ref and _REF_GAP.fullmatch(text[prev_end : m.start()]) is not None
+        )
+        prev_end, prev_ref = m.end(), is_ref
         digits = m.group(1).replace(".", "")
-        if len(digits) > 1 and digits.startswith("0"):
-            continue
-        if _REF_WORD.search(text[: m.start()]):
+        if is_ref or _is_marker(text, m) or (len(digits) > 1 and digits.startswith("0")):
             continue
         eligible.append(m)
     if not eligible:
@@ -76,7 +124,8 @@ def change_number(text: str, rng: Random) -> str | None:
     m = rng.choice(eligible)
     # the new value must differ from every other number of the text ("từ 5 đến 6" -> "từ 6 đến 6")
     others = {int(o.group(1).replace(".", "")) for o in _NUMBER.finditer(text) if o is not m}
-    new = _new_value(int(m.group(1).replace(".", "")), bool(m.group(3)), others, rng)
+    new = _new_value(int(m.group(1).replace(".", "")), bool(m.group(3)), others,
+                     _range_check(text, m), rng)
     if new is None:
         return None
     # keep the original grouping style: "1.000.000" -> "1.020.000"
