@@ -32,12 +32,12 @@ _PERMITTED = re.compile(r"(?<!\w)được(?!\w)", re.IGNORECASE)
 
 # "được" is a permission only when it is not a passive marker or part of another construction.
 _BEFORE_WORDS = ["phải", "đã", "đang", "sẽ", "vừa", "mới", "cần", "nên", "có thể", "không", "chưa",
-                 "cũng", "đều", "nếu"]
+                 "cũng", "đều", "nếu", "vẫn"]
 _AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa", "hội đồng", "bộ", "cấp"]
 _PASSIVE_VERBS = ["ban hành", "thực hiện", "quy định", "áp dụng", "công nhận", "xác định", "cấp",
                   "tính", "đánh giá", "xếp", "xếp hạng", "ghi", "cung cấp", "tổ chức", "bố trí",
                   "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp",
-                  "chấp nhận", "xây dựng", "miễn", "miễn trừ"]
+                  "chấp nhận", "xây dựng", "miễn", "miễn trừ", "giữ"]
 
 
 def _words(words: list[str]) -> str:
@@ -67,7 +67,7 @@ def _new_value(
 ) -> int | None:
     step = max(1, 10 ** (len(str(n)) - 2))
     options = [n + k * step for k in (-2, -1, 1, 2)]
-    options = [v for v in options if v >= 0 and v != n and v not in avoid and ok(v)
+    options = [v for v in options if v >= 1 and v != n and v not in avoid and ok(v)
                and not (percent and v > 100)]
     return rng.choice(options) if options else None
 

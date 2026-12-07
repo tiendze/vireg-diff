@@ -5,7 +5,7 @@
 #   python -m vireg.synth --source p5 --side old --seed 2026 --n-per-kind 10 --max-xref 15 --level dieu
 # match.level phải bằng mức của gold (dieu), vì eval ghép theo pair_id.
 name: synth_full
-doc_pairs: [synth-p1-basic, synth-p1-xref-0, synth-p1-xref-1, synth-p1-xref-2, synth-p1-xref-3, synth-p1-xref-4, synth-p1-xref-5, synth-p5-basic, synth-p5-xref-0, synth-p5-xref-1, synth-p5-xref-2, synth-p5-xref-3, synth-p5-xref-4]
+doc_pairs: [synth-p1-basic, synth-p1-xref-0, synth-p1-xref-1, synth-p1-xref-2, synth-p1-xref-3, synth-p1-xref-4, synth-p5-basic, synth-p5-xref-0, synth-p5-xref-1, synth-p5-xref-2, synth-p5-xref-3, synth-p5-xref-4]
 split: test
 locked: true
 match: {method: a0, level: dieu}

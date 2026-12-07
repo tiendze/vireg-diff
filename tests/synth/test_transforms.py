@@ -193,3 +193,22 @@ def test_change_number_never_leaves_the_range_even_when_that_is_the_only_edit():
         out = change_number("Từ 1,0 đến cận 2,0: Yếu", Random(seed))
         assert out is None or int(re.search(r"cận (\d+)", out).group(1)) > 1
         assert change_number("từ 0 đến 1", Random(seed)) != "từ 0 đến 0"
+
+
+def test_change_number_never_produces_zero():
+    for text, pattern in [
+        ("Dưới 1,0: Kém", r"Dưới (\d+),0: Kém"),
+        ("kiểu 2 văn bằng", r"kiểu (\d+) văn bằng"),
+        ("cộng với 1 học kỳ", r"cộng với (\d+) học kỳ"),
+    ]:
+        results = {change_number(text, Random(seed)) for seed in range(200)}
+        assert results - {None}, text
+        for out in results - {None}:
+            assert int(re.fullmatch(pattern, out).group(1)) >= 1, out
+
+
+def test_vẫn_được_giữ_is_not_a_modal_or_a_negation_target():
+    for text in ["Kết quả đăng ký vẫn được giữ nguyên", "Điểm được giữ lại để tính"]:
+        for seed in range(10):
+            assert swap_modal(text, Random(seed)) is None, text
+            assert add_negation(text, Random(seed)) is None, text
