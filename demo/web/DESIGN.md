@@ -46,7 +46,7 @@ Mỗi nhãn có ba màu: nền chip (`-bg`), chữ chip (`-fg`), và màu đậm
 ### Dùng trong component (Task 7.7)
 
 Tailwind v4 chỉ sinh class nào xuất hiện **nguyên văn** trong mã nguồn. Không ghép chuỗi kiểu `bg-label-${x}-bg`.
-Hãy dùng một bảng tra cứu viết sẵn, ví dụ:
+Hãy dùng một bảng tra cứu viết sẵn (đã có: `LABEL_STYLE` trong `src/styles.ts`), ví dụ:
 
 ```ts
 const LABEL_STYLE: Record<Label, { code: string; name: string; chip: string; edge: string }> = {
@@ -66,10 +66,11 @@ Hai cờ này phải nổi hơn chip nhãn, nên dùng nền đặc, chữ trắ
 
 | Cờ | Ký hiệu + chữ | Nền | Chữ | Tương phản | Token |
 |---|---|---|---|---|---|
-| Thay đổi gián tiếp | `↪ Gián tiếp` (kèm `via_refs` ngay sau) | `#1D4ED8` | `#FFFFFF` | 6.7:1 | `indirect` / `on-indirect` |
-| Lỗi schema LLM | `⚠ Lỗi` | `#B91C1C` | `#FFFFFF` | 6.47:1 | `error` / `on-error` |
+| Thay đổi gián tiếp | biểu tượng mũi tên rẽ (SVG) + `Gián tiếp` (kèm `via_refs` ngay sau) | `#1D4ED8` | `#FFFFFF` | 6.7:1 | `indirect` / `on-indirect` |
+| Lỗi schema LLM | biểu tượng tam giác cảnh báo (SVG) + `Lỗi` | `#B91C1C` | `#FFFFFF` | 6.47:1 | `error` / `on-error` |
 
-- Ký hiệu `⚠` phải viết kèm ký tự chọn kiểu văn bản U+FE0E (trong TSX: `'⚠\u{FE0E}'`), nếu không Windows/iOS có thể vẽ thành emoji màu.
+- Biểu tượng là SVG nội tuyến tự vẽ trong `src/components/Badges.tsx` (cỡ 14px, nét 1.75, `stroke="currentColor"`,
+  `aria-hidden="true"`), luôn đứng cạnh chữ. Không dùng ký tự `↪`/`⚠` hay emoji (font mỗi máy vẽ khác nhau), không thêm gói icon.
 - Thẻ thay đổi có `error` dùng thêm nền `error-soft` (`#FEF2F2`) và viền trái `error`, rồi in nguyên văn thông báo lỗi.
   Thay đổi có `labels` rỗng vẫn hiện thẻ, với chữ "Không có nhãn" thay cho chip.
 - Cờ luôn có chữ, không chỉ có biểu tượng hay màu.
@@ -79,7 +80,8 @@ Hai cờ này phải nổi hơn chip nhãn, nên dùng nền đặc, chữ trắ
 - Đoạn được đánh dấu (`marked: true` từ `segments()` trong `src/utils/highlight.ts`) hiển thị bằng `<mark>`:
   nền `mark` `#FEF08A`, gạch chân 2px màu `mark-edge` `#A16207`, chữ giữ màu `foreground` (15.34:1).
   Gạch chân là tín hiệu thứ hai ngoài màu nền.
-- Thay đổi đang được chọn dùng nền `mark-active` `#FDE047` (13.54:1).
+- Thay đổi đang được chọn dùng nền `mark-active` `#FDE047` (13.54:1). Màn hình xem hiện chỉ tô đoạn của thay đổi đang chọn,
+  nên mọi `<mark>` dùng `bg-mark-active`; `mark` để dành nếu sau này tô cả các thay đổi khác.
 - Class gợi ý: `rounded-sm bg-mark text-foreground underline decoration-mark-edge decoration-2 underline-offset-2 [box-decoration-break:clone]`.
   Không thêm padding cho `<mark>` để chữ không bị xô dịch.
 - **Đoạn chồng nhau hoặc kề nhau:** `segments()` đã gộp chúng thành một đoạn liền, nên trên màn hình chỉ thấy **một** khối tô
@@ -108,6 +110,7 @@ Dùng thang mặc định của Tailwind (bội của 4px): `1` = 4px, `2` = 8px
 
 ## Khả năng truy cập
 
-- Vòng focus nhìn thấy được (`focus-visible:ring-2 ring-ring`), không tắt outline.
+- Vòng focus nhìn thấy được, không tắt outline: dùng hằng `FOCUS_RING` trong `src/styles.ts`
+  (`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`).
 - Mọi phần tử bấm được có `cursor-pointer` và chữ hoặc `aria-label`.
 - Hiệu ứng chuyển trạng thái 150–200ms, tắt khi `prefers-reduced-motion`.

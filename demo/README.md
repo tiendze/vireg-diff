@@ -1,0 +1,68 @@
+# Web demo ViReg-Diff
+
+Xem kết quả đã chạy của pipeline: hai bản văn bản đặt song song, danh sách thay đổi kèm nhãn, giải thích và trích dẫn;
+bấm một thay đổi thì cả hai bản tự cuộn tới đoạn tương ứng. Có thể tải lên một cặp văn bản để chạy lại ở chế độ
+cache-only (FR-26, FR-27, FR-28). Không cần GPU và không gọi LLM khi trình bày.
+
+- `demo/api.py`: backend FastAPI (`GET /api/runs`, `GET /api/runs/{config}/{doc_pair}`, `POST /api/analyze`).
+- `demo/web/`: giao diện React + Vite + Tailwind (hệ thống thiết kế trong `demo/web/DESIGN.md`).
+
+## Dữ liệu cần có
+
+| Đường dẫn | Dùng để | Lấy ở đâu |
+|---|---|---|
+| `runs/full/<cặp>/verified.jsonl`, `changes.jsonl` | kết quả hiển thị | đã có trong git |
+| `data/parsed/<cặp>/{old,new}.tree.json` | toàn văn và cây điều khoản của hai bản | **không có trong git**: `data.zip` (kèm `data/raw/` để thử tải lên) |
+| `runs/full/<cặp>/pairs.jsonl` | bước ghép cặp của chức năng tải lên | **không có trong git**: `out_full*.zip` (kết quả chạy trên Kaggle) |
+| `cache/llm/` | cache LLM, để chức năng tải lên chạy lại classify/verify mà không gọi model | **không có trong git**: `out_full*.zip` |
+
+Giải nén các file zip vào thư mục repo.
+
+Màn hình chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
+
+## Cài đặt
+
+```bash
+pip install -e ".[demo]"        # ở thư mục repo: FastAPI, uvicorn, python-multipart
+cd demo/web && npm install      # thư viện giao diện
+```
+
+## Chế độ dev (khi sửa giao diện)
+
+```bash
+# terminal 1, ở thư mục repo
+uvicorn demo.api:create_default_app --factory --reload
+
+# terminal 2
+cd demo/web
+npm run dev
+```
+
+Mở http://localhost:5173. Vite chuyển các yêu cầu `/api` sang backend ở `127.0.0.1:8000`.
+
+## Chế độ trình bày
+
+```bash
+cd demo/web && npm run build    # tạo demo/web/dist
+cd ../..
+uvicorn demo.api:create_default_app --factory
+```
+
+Mở http://127.0.0.1:8000. Backend tự phục vụ `demo/web/dist` khi thư mục này tồn tại, nên chỉ cần một tiến trình.
+
+## Giới hạn của chế độ tải lên (cache-only)
+
+- Chỉ hỗ trợ các cặp **p1–p5** đã chạy trên Kaggle. Backend nhận diện cặp văn bản bằng cách so toàn văn đã chuẩn hóa
+  của file tải lên với `data/parsed/<cặp>/`.
+- Bước ghép cặp **dùng lại** `runs/<config>/<cặp>/pairs.jsonl` đã có (reranker không có cache); classify và verify đọc
+  kết quả LLM từ `cache/llm/` (màn hình hiện số lần trúng cache, ví dụ "trúng cache 120/120").
+- Văn bản lạ, tải hai file đảo bên (bản mới vào ô bản cũ), hoặc thiếu kết quả trong cache: demo báo lỗi rõ ràng
+  (HTTP 422/409/400 kèm thông báo tiếng Việt) và **không gọi LLM**.
+- Định dạng hỗ trợ: `.docx`, `.html`, `.htm`, `.pdf`, `.txt`; mỗi file tối đa 20 MB.
+- Cấu hình dùng cho tải lên là `configs/full.yaml`.
+
+## Xem các cấu hình `synth_*`
+
+Khi đã có kết quả chạy của tập tổng hợp (`runs/synth_*/<cặp>/verified.jsonl` hoặc `changes.jsonl`) cùng cây văn bản
+`data/parsed/<cặp>/`, cấu hình đó tự xuất hiện trong ô "Cấu hình" ở thanh trên; chọn nó rồi chọn cặp văn bản.
+Không cần sửa gì ở demo.
