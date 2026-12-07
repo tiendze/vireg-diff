@@ -80,22 +80,28 @@ describe('filterChanges', () => {
   })
 
   it('keeps the original index of each change', () => {
-    expect(filterChanges(all, new Set(['ADDED']), true)).toEqual([{ change: added, index: 4 }])
+    expect(filterChanges([unchanged, added], new Set(['ADDED']), true)).toEqual([{ change: added, index: 1 }])
   })
 
-  it('filters by primary label only', () => {
-    const kept = filterChanges(all, new Set(['MODIFIED_SCOPE']), false)
-    expect(kept).toEqual([])
+  it('filters by primary label only (error and no-label changes stay)', () => {
+    const kept = filterChanges(all, new Set(['MODIFIED_SCOPE']), false).map((v) => v.index)
+    expect(kept).toEqual([2, 5])
+  })
+
+  it('never filters out a change with an error or with no label', () => {
+    const blankNoError = change([])
+    const kept = filterChanges([...all, blankNoError], new Set(['MODIFIED_OBLIGATION']), true)
+    expect(kept.map((v) => v.change)).toEqual([unchangedError, noLabel, blankNoError])
   })
 
   it('accepts several labels and the no-label bucket', () => {
     const kept = filterChanges(all, new Set(['MODIFIED_NUMBER', NO_LABEL]), true).map((v) => v.index)
-    expect(kept).toEqual([3, 5])
+    expect(kept).toEqual([2, 3, 5])
   })
 
   it('shows every UNCHANGED change when UNCHANGED is picked, even with the toggle on', () => {
     const kept = filterChanges(all, new Set(['UNCHANGED']), true).map((v) => v.index)
-    expect(kept).toEqual([0, 1, 2])
+    expect(kept).toEqual([0, 1, 2, 5])
   })
 })
 

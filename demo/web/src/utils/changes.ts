@@ -29,7 +29,8 @@ export type IndexedChange = { change: ChangeView; index: number }
 /**
  * Changes to list, with their index in the bundle (pair_id is not always unique).
  * An empty selection means every label. hideUnchanged drops the changes hidden by
- * default, unless the user picked UNCHANGED explicitly.
+ * default, unless the user picked UNCHANGED explicitly. A change with an error or with
+ * no label is never filtered out, whatever labels are picked.
  */
 export function filterChanges(
   changes: ChangeView[],
@@ -39,7 +40,8 @@ export function filterChanges(
   const hide = hideUnchanged && !selected.has('UNCHANGED')
   const out: IndexedChange[] = []
   changes.forEach((change, index) => {
-    if (selected.size > 0 && !selected.has(primaryLabel(change))) return
+    const alwaysShown = change.error !== null || primaryLabel(change) === NO_LABEL
+    if (!alwaysShown && selected.size > 0 && !selected.has(primaryLabel(change))) return
     if (hide && isHiddenByDefault(change)) return
     out.push({ change, index })
   })

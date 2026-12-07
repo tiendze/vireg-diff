@@ -47,5 +47,8 @@ describe('component markup (smoke)', () => {
     const html = renderToStaticMarkup(createElement(ChangeList, { changes: [change], selected: null, onSelect: () => {} }))
     expect(html).toContain('Hiển thị 1 / 1 thay đổi')
     expect(html).toContain('d2 → d2')
+    expect(html).toContain('border-l-error')
+    expect(html).toContain('bg-error text-on-error')
+    expect(html).toMatch(/<\/svg>Lỗi<\/span>/)
   })
 })
