@@ -2,6 +2,10 @@ import re
 import shutil
 
 import pytest
+
+pytest.importorskip("fastapi", reason="demo extra not installed")
+pytest.importorskip("multipart", reason="demo extra not installed")
+
 from fastapi.testclient import TestClient
 
 import demo.api
