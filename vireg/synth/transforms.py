@@ -19,15 +19,42 @@ _MUST = re.compile(r"(?<!\w)phải(?!\w)", re.IGNORECASE)
 _MAY = re.compile(r"(?<!\w)được(?!\w)(?!\s+phép(?!\w))", re.IGNORECASE)
 _PERMITTED = re.compile(r"(?<!\w)được(?!\w)", re.IGNORECASE)
 
+# "được" is a permission only when it is not a passive marker or part of another construction.
+_BEFORE_WORDS = ["phải", "đã", "đang", "sẽ", "vừa", "mới", "cần", "nên", "có thể", "không", "chưa",
+                 "cũng", "đều"]
+_AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa", "hội đồng", "bộ", "cấp"]
+_PASSIVE_VERBS = ["ban hành", "thực hiện", "quy định", "áp dụng", "công nhận", "xác định", "cấp",
+                  "tính", "đánh giá", "xếp", "xếp hạng", "ghi", "cung cấp", "tổ chức", "bố trí",
+                  "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp"]
+
+
+def _words(words: list[str]) -> str:
+    return "(?:" + "|".join(sorted(words, key=len, reverse=True)) + ")"
+
+
+_NOT_PERMISSION_BEFORE = re.compile(rf"(?<!\w){_words(_BEFORE_WORDS)}\s+$", re.IGNORECASE)
+# "được" with nothing after it ("tích lũy được,") is a complement meaning "able to", not a modal
+_NOT_PERMISSION_AFTER = re.compile(
+    rf"^(?:\s+{_words(_AGENTS + _PASSIVE_VERBS)}(?!\w)|\s*(?:[,;.:)]|$))", re.IGNORECASE
+)
+
+
+def _is_permission(text: str, m: re.Match[str]) -> bool:
+    return not (
+        _NOT_PERMISSION_BEFORE.search(text[: m.start()])
+        or _NOT_PERMISSION_AFTER.match(text[m.end() :])
+    )
+
 
 def _match_case(old: str, new: str) -> str:
     return new[0].upper() + new[1:] if old[:1].isupper() else new
 
 
-def _new_value(n: int, percent: bool, rng: Random) -> int | None:
+def _new_value(n: int, percent: bool, avoid: set[int], rng: Random) -> int | None:
     step = max(1, 10 ** (len(str(n)) - 2))
     options = [n + k * step for k in (-2, -1, 1, 2)]
-    options = [v for v in options if v >= 0 and v != n and not (percent and v > 100)]
+    options = [v for v in options if v >= 0 and v != n and v not in avoid
+               and not (percent and v > 100)]
     return rng.choice(options) if options else None
 
 
@@ -47,7 +74,9 @@ def change_number(text: str, rng: Random) -> str | None:
     if not eligible:
         return None
     m = rng.choice(eligible)
-    new = _new_value(int(m.group(1).replace(".", "")), bool(m.group(3)), rng)
+    # the new value must differ from every other number of the text ("từ 5 đến 6" -> "từ 6 đến 6")
+    others = {int(o.group(1).replace(".", "")) for o in _NUMBER.finditer(text) if o is not m}
+    new = _new_value(int(m.group(1).replace(".", "")), bool(m.group(3)), others, rng)
     if new is None:
         return None
     # keep the original grouping style: "1.000.000" -> "1.020.000"
@@ -70,7 +99,7 @@ def swap_modal(text: str, rng: Random) -> str | None:
         if not (_NEGATED_BEFORE.search(before) or _BEN_BEFORE.search(before)):
             candidates.append((m, "có thể"))
     for m in _MAY.finditer(text):
-        if not _NEGATED_BEFORE.search(text[: m.start()]):
+        if _is_permission(text, m):
             candidates.append((m, "phải"))
     return _replace_one(text, candidates, rng)
 
@@ -80,7 +109,7 @@ def add_negation(text: str, rng: Random) -> str | None:
     candidates = [
         (m, "không được")
         for m in _PERMITTED.finditer(text)
-        if not _NEGATED_BEFORE.search(text[: m.start()])
+        if _is_permission(text, m)
     ]
     return _replace_one(text, candidates, rng)
 
