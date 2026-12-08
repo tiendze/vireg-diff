@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CHIP, FOCUS_RING, LABEL_STYLE } from '../styles'
 import { LABELS, type ChangeView } from '../types'
 import { NO_LABEL, filterChanges, labelCounts, primaryLabel, shortId, type LabelKey } from '../utils/changes'
@@ -23,6 +23,15 @@ export function ChangeList({ changes, selected, onSelect }: Props) {
   const [hideUnchanged, setHideUnchanged] = useState(true)
   const counts = useMemo(() => labelCounts(changes), [changes])
   const visible = useMemo(() => filterChanges(changes, picked, hideUnchanged), [changes, picked, hideUnchanged])
+  const listRef = useRef<HTMLUListElement>(null)
+  const hidden = selected !== null && !visible.some((v) => v.index === selected)
+
+  // keep the selected row visible inside the list's own scroll container (also after a jump)
+  useEffect(() => {
+    if (selected === null) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    listRef.current?.querySelector(`[data-index="${selected}"]`)?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }, [selected])
 
   function toggle(key: LabelKey) {
     const next = new Set(picked)
@@ -80,17 +89,18 @@ export function ChangeList({ changes, selected, onSelect }: Props) {
         </p>
       </div>
 
+      {hidden && <p className="shrink-0 px-4 pt-2 text-xs text-muted-foreground">Thay đổi đang xem bị ẩn bởi bộ lọc</p>}
       {visible.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">Không có thay đổi nào khớp bộ lọc.</p>
       ) : (
-        <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+        <ul ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
           {visible.map(({ change, index }) => {
             const active = index === selected
             const key = primaryLabel(change)
             const edge = change.error !== null || key === NO_LABEL ? 'border-l-error' : LABEL_STYLE[key].edge
             const bg = active ? 'bg-muted' : change.error !== null ? 'bg-error-soft' : 'bg-card hover:bg-background'
             return (
-              <li key={index}>
+              <li key={index} data-index={index}>
                 <button
                   type="button"
                   aria-pressed={active}

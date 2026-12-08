@@ -35,8 +35,23 @@ describe('describeNote', () => {
     expect(describeNote('resolver: something new')).toEqual({ text: 'Bộ giải tham chiếu: something new', technical: true })
   })
 
+  it('translates unsupported, with or without a suffix', () => {
+    expect(describeNote('unsupported')).toEqual({ text: 'Không còn trích dẫn hợp lệ cho nhãn này', technical: false })
+    expect(describeNote('unsupported: no quote')).toEqual({ text: 'Không còn trích dẫn hợp lệ cho nhãn này: no quote', technical: false })
+  })
+
+  it('translates the resolver via_ref notes', () => {
+    expect(describeNote('resolver: dropped via_ref p1@old/d3/k1')).toEqual({
+      text: 'Bộ giải tham chiếu: bỏ dẫn chiếu không hợp lệ (d3/k1)',
+      technical: true,
+    })
+    expect(describeNote('resolver: no valid via_refs')).toEqual({
+      text: 'Bộ giải tham chiếu: không tìm được dẫn chiếu hợp lệ',
+      technical: true,
+    })
+  })
+
   it('keeps unknown notes as they are', () => {
-    expect(describeNote('unsupported')).toEqual({ text: 'unsupported', technical: false })
     expect(describeNote('relocated citation old:d3: odd')).toEqual({ text: 'relocated citation old:d3: odd', technical: false })
     expect(describeNote('')).toEqual({ text: '', technical: false })
   })

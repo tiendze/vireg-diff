@@ -2,7 +2,7 @@ import { CHIP, FOCUS_RING, LABEL_STYLE } from '../styles'
 import type { Label } from '../types'
 import { shortId } from '../utils/changes'
 
-const FLAG = 'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold'
+const FLAG = 'inline-flex items-center gap-1 rounded px-2 text-xs font-semibold'
 
 function IndirectIcon() {
   return (
@@ -54,18 +54,18 @@ export function IndirectFlag({ viaRefs = [], onClick, ariaLabel }: { viaRefs?: s
         type="button"
         onClick={onClick}
         aria-label={ariaLabel}
-        className={`${FLAG} cursor-pointer bg-indirect text-left text-on-indirect transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none ${FOCUS_RING}`}
+        className={`${FLAG} py-1 cursor-pointer bg-indirect text-left text-on-indirect transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none ${FOCUS_RING}`}
       >
         {body}
       </button>
     )
   }
-  return <span className={`${FLAG} bg-indirect text-on-indirect`}>{body}</span>
+  return <span className={`${FLAG} py-0.5 bg-indirect text-on-indirect`}>{body}</span>
 }
 
 export function ErrorFlag() {
   return (
-    <span className={`${FLAG} bg-error text-on-error`}>
+    <span className={`${FLAG} py-0.5 bg-error text-on-error`}>
       <ErrorIcon />
       Lỗi
     </span>

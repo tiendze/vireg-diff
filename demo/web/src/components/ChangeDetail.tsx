@@ -21,6 +21,7 @@ export function BackButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
+      data-detail-back
       className={`mb-3 inline-flex cursor-pointer items-center gap-1 rounded px-1 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground ${FOCUS_RING}`}
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -93,6 +94,9 @@ export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
   return (
     <section aria-label="Chi tiết thay đổi" className="min-h-0 overflow-y-auto bg-background p-6">
       {onBack && <BackButton onClick={onBack} />}
+      <h2 tabIndex={-1} data-detail-heading className="sr-only outline-none">
+        Chi tiết thay đổi
+      </h2>
       <div className="flex flex-wrap items-center gap-2">
         {change.labels.length === 0 ? (
           <NoLabelChip />
@@ -140,7 +144,7 @@ export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
                         type="button"
                         title={`${shortId(r, true)}: xem điều khoản được dẫn chiếu`}
                         onClick={() => onFollowRef(r)}
-                        className={`inline-flex cursor-pointer items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-xs font-semibold text-foreground transition-colors duration-150 hover:bg-muted motion-reduce:transition-none ${FOCUS_RING}`}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-150 hover:bg-muted motion-reduce:transition-none ${FOCUS_RING}`}
                       >
                         {label(r)}
                         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">

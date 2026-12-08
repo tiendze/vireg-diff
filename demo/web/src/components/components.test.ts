@@ -56,7 +56,7 @@ describe('component markup (smoke)', () => {
     ]
     const html = renderToStaticMarkup(createElement(ChangeDetail, { change: { ...change, verify_notes: notes } }))
     for (const text of ['Đã định vị lại trích dẫn ở bản mới (d3/k1)', 'Đã bỏ trích dẫn ở bản cũ (d4): nằm ngoài cặp điều khoản',
-      'Bộ giải tham chiếu: 2 bước (get_change, finish)', 'Bộ giải tham chiếu: dừng ở bước cuối (buộc kết thúc)', '>unsupported<']) {
+      'Bộ giải tham chiếu: 2 bước (get_change, finish)', 'Bộ giải tham chiếu: dừng ở bước cuối (buộc kết thúc)', 'Không còn trích dẫn hợp lệ cho nhãn này']) {
       expect(html.split(text)).toHaveLength(2)
     }
     expect(html).toMatch(/<details[^>]*><summary[^>]*>Chi tiết kỹ thuật \(2\)<\/summary>/)

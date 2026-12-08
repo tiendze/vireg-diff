@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SIDE_NAME } from '../styles'
 import type { Bundle, Side } from '../types'
 import { nodeTargetSpans, resolveRef, type NodeTarget } from '../utils/refs'
@@ -20,6 +20,8 @@ type View = {
   back: number | null
   /** counts every navigation, so clicking the same change again scrolls the panes back to it */
   clicks: number
+  /** set after a jump or "Quay lại": move keyboard focus into the detail */
+  focusDetail: boolean
 }
 
 export function Viewer({ bundle, bundleKey }: { bundle: Bundle; bundleKey: string }) {
@@ -30,6 +32,14 @@ export function Viewer({ bundle, bundleKey }: { bundle: Bundle; bundleKey: strin
   const change = selected === null ? null : bundle.changes[selected]
   const target = focus?.kind === 'node' ? focus.target : null
   const back = current?.back ?? null
+  const detailRef = useRef<HTMLDivElement>(null)
+
+  // after a jump, focus "Quay lại thay đổi trước" if it is there, else the detail heading; the panes must not scroll
+  useEffect(() => {
+    if (!current?.focusDetail) return
+    const el = detailRef.current?.querySelector<HTMLElement>('[data-detail-back]') ?? detailRef.current?.querySelector<HTMLElement>('[data-detail-heading]')
+    el?.focus({ preventScroll: true })
+  }, [current])
 
   // one array per navigation, so the panes do not rescroll on unrelated renders
   const spans = useMemo(() => {
@@ -38,16 +48,16 @@ export function Viewer({ bundle, bundleKey }: { bundle: Bundle; bundleKey: strin
     return { old: c?.spans.old ?? NO_SPANS, new: c?.spans.new ?? NO_SPANS }
   }, [bundle, focus])
 
-  function go(next: Focus, backTo: number | null) {
-    setView({ key: bundleKey, focus: next, back: backTo, clicks: (view?.clicks ?? 0) + 1 })
+  function go(next: Focus, backTo: number | null, focusDetail = false) {
+    setView({ key: bundleKey, focus: next, back: backTo, clicks: (view?.clicks ?? 0) + 1, focusDetail })
   }
 
   function followRef(id: string) {
     const t = resolveRef(bundle, bundle.changes, id)
-    go(t.kind === 'change' ? { kind: 'change', index: t.index } : { kind: 'node', target: t }, selected ?? back)
+    go(t.kind === 'change' ? { kind: 'change', index: t.index } : { kind: 'node', target: t }, selected ?? back, true)
   }
 
-  const goBack = back === null ? undefined : () => go({ kind: 'change', index: back }, null)
+  const goBack = back === null ? undefined : () => go({ kind: 'change', index: back }, null, true)
 
   function note(side: Side): string | null {
     if (target) {
@@ -70,7 +80,7 @@ export function Viewer({ bundle, bundleKey }: { bundle: Bundle; bundleKey: strin
       )}
       <div className="grid min-h-0 flex-1 grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)]">
         <ChangeList key={bundleKey} changes={bundle.changes} selected={selected} onSelect={(index) => go({ kind: 'change', index }, null)} />
-        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div ref={detailRef} className="grid min-h-0 min-w-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="grid min-h-0 grid-cols-2 divide-x divide-border border-b border-border">
             <DocPane title={SIDE_NAME.old} text={bundle.old.text} spans={spans.old} scrollKey={scrollKey} note={note('old')} />
             <DocPane title={SIDE_NAME.new} text={bundle.new.text} spans={spans.new} scrollKey={scrollKey} note={note('new')} />
@@ -80,7 +90,7 @@ export function Viewer({ bundle, bundleKey }: { bundle: Bundle; bundleKey: strin
               target={target}
               trees={bundle}
               changes={bundle.changes}
-              onSelect={(index) => go({ kind: 'change', index }, back)}
+              onSelect={(index) => go({ kind: 'change', index }, back, true)}
               onBack={goBack}
             />
           ) : (

@@ -25,7 +25,7 @@ export function RefDetail({ target, trees, changes, onSelect, onBack }: Props) {
   return (
     <section aria-label="Điều khoản được dẫn chiếu" className="min-h-0 overflow-y-auto bg-background p-6">
       {onBack && <BackButton onClick={onBack} />}
-      <h2 className="text-base font-semibold [overflow-wrap:anywhere]">Điều khoản được dẫn chiếu: {refLabel(trees, target.id)}</h2>
+      <h2 tabIndex={-1} data-detail-heading className="text-base font-semibold outline-none [overflow-wrap:anywhere]">Điều khoản được dẫn chiếu: {refLabel(trees, target.id)}</h2>
 
       <div className="mt-4 grid gap-x-6 gap-y-4 xl:grid-cols-2">
         <Field title={side ? `Nội dung (${SIDE_NAME[side].toLowerCase()})` : 'Nội dung'}>
