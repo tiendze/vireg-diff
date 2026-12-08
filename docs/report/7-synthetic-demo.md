@@ -20,9 +20,12 @@ Người làm: trưởng nhóm · Branch: `feat/synth-demo` · Cập nhật: 08/
 | | Ẩn các ký hiệu "Lx → NHÃN" do model tự viết trong phần giải thích | `0c862d7` |
 | | Ghi chú verify dễ đọc; bấm `via_refs` để nhảy tới điều khoản được dẫn chiếu | `be9e220`, `ca92f45` |
 | | Tên điều khoản dễ đọc thay cho `d2/k1`; kéo đổi kích thước các khung | `6be629a` |
-| 7.8 | Báo cáo này; kiểm tên file trong cây thư mục của `architecture.md` (mục 8) | commit này |
+| 7.8 | Báo cáo này; kiểm tên file trong cây thư mục của `architecture.md` (mục 8) | `ff3d5b7` |
+| | Tên điều khoản dễ đọc cả trong phần giải thích | `50bcf89` |
+| Review cuối | Số chỉ thời gian là `MODIFIED_DEADLINE` nên `change_number` bỏ qua; thêm chủ thể bị động cho "được"; test gắn nhãn với loại phép; sinh lại gold `synth-*`; API kiểm tên bằng `re.fullmatch` | `564ee36` |
+| | Cập nhật báo cáo này và `demo/README.md` (giải nén `cache/llm` bằng `-o`) | commit này |
 
-Kiểm tra: `python -m pytest -q` → **513 passed**; `npx vitest run` (ở `demo/web`) → **9 file, 102 test passed**; `ruff check .` sạch. Mỗi task qua review spec và chất lượng.
+Kiểm tra: `python -m pytest -q` → **518 passed**; `npx vitest run` (ở `demo/web`) → **9 file, 119 test passed**; `ruff check .` sạch; `npm run build` và `npm run lint` (ở `demo/web`) sạch. Mỗi task qua review spec và chất lượng.
 
 **Chưa chạy synth_b2/synth_full (chờ khóa prompt C2 ở Task 8.2).** Bảng kết quả ở mục 3 vì vậy còn trống. Bước chạy là lệnh nặng, người dùng tự chạy trên Kaggle.
 
@@ -47,11 +50,12 @@ Giá trị mới của `change_number`: bước `10^(số chữ số − 2)` (t�
 - đứng sau từ tham chiếu: Điều, khoản, điểm, Chương, Mục, Phụ lục, số, ngày, tháng, năm, khóa/khoá; và phần còn lại của danh sách tham chiếu ("khoản 1, 2 và 3", "Điều 5 đến 7");
 - dính vào mã văn bản ("08/2012/QH13", kề dấu `/`);
 - là đánh số mục hoặc danh sách: "5.2.", "1.2.3", hoặc "2." / "3)" ở đầu dòng;
-- bắt đầu bằng số 0 ("06").
+- bắt đầu bằng số 0 ("06");
+- đứng ngay trước một đơn vị thời gian: giờ, phút, ngày, tuần, tháng, năm, học kỳ, kỳ, buổi ("2 tuần", "1,5 năm", "1.000 giờ"), kể cả đầu kia của một khoảng ("từ 2 đến 3 năm", "2-3 tuần": bỏ cả hai số). Theo `docs/annotation-guide.md` (mục 4 và 8), con số chỉ thời gian là `MODIFIED_DEADLINE`, không phải `MODIFIED_NUMBER`, mà phép `synth:number` chỉ sinh nhãn `MODIFIED_NUMBER`. Các số này vẫn tính vào tập "số khác trong đoạn" mà giá trị mới phải tránh.
 
 **"được".** Chỉ coi là *quyền* (đủ điều kiện để đổi thành "phải" hoặc "không được") khi:
 - không đứng sau: phải, đã, đang, sẽ, vừa, mới, cần, nên, có thể, không, chưa, cũng, đều, nếu, vẫn;
-- không đứng trước chủ thể bị động (trường, nhà trường, cơ sở, hiệu trưởng, khoa, hội đồng, bộ, cấp);
+- không đứng trước chủ thể bị động (trường, nhà trường, cơ sở, hiệu trưởng, khoa, hội đồng, bộ, cấp, phòng, giảng viên, người, cán bộ; danh sách `_AGENTS`), ví dụ "sau khi được phòng Đào tạo chấp thuận";
 - không đứng trước động từ bị động (ban hành, thực hiện, quy định, áp dụng, công nhận, xác định, xem xét, xây dựng, chấp nhận, miễn trừ, giữ… tổng cộng 27 từ trong `_PASSIVE_VERBS`);
 - không đứng trước dấu câu hoặc cuối đoạn ("tích lũy được,"); riêng `swap_modal` còn bỏ "được phép" (sẽ thành "phải phép").
 
@@ -78,7 +82,7 @@ python -m vireg.synth --source p1 --side old --seed 2026 --n-per-kind 10 --max-x
 python -m vireg.synth --source p5 --side old --seed 2026 --n-per-kind 10 --max-xref 15 --level dieu
 ```
 
-Ghi ra `data/parsed/synth-<nguồn>-*/{old,new}.tree.json` và `gold/synth-<nguồn>-*/pairs.jsonl`. Seed 2026. Đã sinh lại trong thư mục tạm: 12 trên 12 file `pairs.jsonl` trùng từng byte với bản đã commit. Kết quả in ra: `synth-p1-basic: modal=10, negation=1, number=10 (30 dòng gold)`, `synth-p5-basic: modal=10, number=10 (23 dòng gold)`, và 5 ca xref cho mỗi nguồn (`--max-xref 15` chỉ là trần; số ca bị giới hạn bởi Khoản được dẫn chiếu và có số hợp lệ).
+Ghi ra `data/parsed/synth-<nguồn>-*/{old,new}.tree.json` và `gold/synth-<nguồn>-*/pairs.jsonl`. Seed 2026. Đã sinh lại hai lần trong thư mục tạm (`PYTHONHASHSEED` khác nhau): cả 12 file `pairs.jsonl` và 24 file `*.tree.json` trùng từng byte với bản trong repo. Kết quả in ra: `synth-p1-basic: modal=10, negation=1, number=10 (30 dòng gold)`, `synth-p5-basic: modal=10, number=10 (23 dòng gold)`, và 5 ca xref cho mỗi nguồn (`--max-xref 15` chỉ là trần; số ca bị giới hạn bởi Khoản được dẫn chiếu và có số hợp lệ).
 
 ### 2.6. Số ca theo cặp văn bản
 
@@ -95,7 +99,7 @@ Ghi ra `data/parsed/synth-<nguồn>-*/{old,new}.tree.json` và `gold/synth-<ngu�
 | `synth-p1-xref-1` … `-4` | 30 mỗi cặp | 1 mỗi cặp | 1 mỗi cặp |
 | `synth-p5-xref-0` … `-4` | 23 mỗi cặp | 1 mỗi cặp | 1 mỗi cặp |
 
-Tổng 318 dòng = 51 dòng sửa (`MODIFIED_NUMBER` 30 + `MODIFIED_OBLIGATION` 21; trong đó 41 dòng ở hai cặp basic) + 267 dòng `UNCHANGED`. Có **11 dòng gold `indirect=true`** (6 ở p1, 5 ở p5). Tức recall indirect ở tập này tính trên 11 dòng, nhiều hơn hẳn dev p1–p5 (1 dòng).
+Tổng 318 dòng = 51 dòng sửa (`MODIFIED_NUMBER` 30 + `MODIFIED_OBLIGATION` 21; trong đó 41 dòng ở hai cặp basic) + 267 dòng `UNCHANGED`. Có **11 dòng gold `indirect=true`** (6 ở p1, 5 ở p5). Tức recall indirect ở tập này tính trên 11 dòng, nhiều hơn hẳn dev p1–p5 (1 dòng). Sau review cuối (`564ee36`) các con số trên không đổi: số phép sửa mỗi loại vẫn như cũ vì bộ sinh lấy đủ tối đa 10 Khoản cho mỗi loại, nhưng vị trí các phép sửa trong `synth-p5-basic` dịch chuyển (cả `modal` lẫn `number`). Chỉ `gold/synth-p5-basic` đổi (8 Điều đổi nhãn, xem mục 2.8) và bên mới của `synth-p1-xref-0` (sửa số khác trong cùng Khoản `d2/k4`).
 
 ### 2.7. Cấu hình và dữ liệu
 
@@ -107,13 +111,18 @@ Tổng 318 dòng = 51 dòng sửa (`MODIFIED_NUMBER` 30 + `MODIFIED_OBLIGATION` 
 
 Review Task 7.2 phát hiện nhãn gold sai: 5 trên 10 ca "modal" đầu tiên là "được" bị động (ví dụ "đã được đánh giá"), đổi thành "phải" thì không còn là đổi nghĩa vụ. Sau đó có **3 vòng sửa** (`b984bca`, `ad3b815`, `f79ff22`) siết dần điều kiện ở mục 2.2, sau khi người thực hiện lập danh sách kiểm từng phép sửa của p1 và p5 (41 dòng MODIFIED được duyệt ở vòng re-review). Vòng 3 dừng ở đây: phần nhiễu còn lại được chấp nhận và ghi lại, không chạy thêm heuristic.
 
-Nhiễu còn lại (đã kiểm lại trên gold hiện tại):
-- `synth-p5-basic d7/k3`: "sau khi được phòng Đào tạo chấp thuận" → "sau khi phải phòng Đào tạo chấp thuận": "được" bị động nên **nhãn `MODIFIED_OBLIGATION` sai**.
-- Dải điểm vượt thang: `synth-p5-xref-3 d10/k3` ("từ 8,5 đến 10,0" → "đến 11,0"), `synth-p5-basic d11/k4` ("đến cận 3,6" → "đến cận 5,6"). Nhãn `MODIFIED_NUMBER` đúng nhưng nội dung vô lý.
-- "kiểu N văn bằng" là tên loại hình, không phải ngưỡng (`synth-p1-basic d2/k2`, `synth-p1-xref-3`).
-- `synth-p1-basic d11/k1`: "tối đa được rút bớt" → "tối đa phải rút bớt", mơ hồ.
+**Review cuối** (`564ee36`) sửa hai điểm rồi sinh lại gold:
+- Con số chỉ thời gian là `MODIFIED_DEADLINE` theo `docs/annotation-guide.md`, nên gold cũ có 4 dòng `MODIFIED_NUMBER` sai nhãn: `synth-p1-xref-0 d2/k4` ("khoá đại học 5 năm" → "7 năm"), `synth-p5-basic d4/k1` ("đến 20 giờ" → "22 giờ"), `d6/k2` ("tối thiểu 30 tuần" → "29 tuần"), `d17/k4` ("trước kỳ học mới 2 tuần" → "1 tuần"). `change_number` nay bỏ qua các số này (mục 2.2).
+- "được" trước phòng, giảng viên, người, cán bộ là bị động: dòng `synth-p5-basic d7/k3` ("sau khi được phòng Đào tạo chấp thuận" → "sau khi phải phòng…") không còn.
 
-**Khuyến nghị:** trước khi báo số cuối cùng, một người kiểm tay 41 dòng MODIFIED của hai cặp basic (và 10 dòng T của xref), đánh dấu dòng sai rồi loại hoặc sửa nhãn. Chỉ có 51 dòng sửa, nên mỗi dòng sai chiếm khoảng 2% của các dòng sửa.
+Sau khi sinh lại, đã đối chiếu cả 51 dòng MODIFIED với `data/parsed/synth-*/{old,new}.tree.json` (đoạn trước → sau). Không dòng nào sửa số đứng trước đơn vị thời gian, kể cả đầu kia của khoảng. Nhiễu còn lại:
+- **Sai nhãn:** `synth-p5-basic d11/k5`: "số tín chỉ tích lũy được từ đầu khóa học" → "tích lũy phải từ đầu khóa học". "được" là bổ ngữ ("tích lũy được"), không phải quyền, nên **nhãn `MODIFIED_OBLIGATION` sai**. Chưa sửa: theo quyết định ở review cuối, không thêm heuristic nữa.
+- **Mơ hồ (nghĩa vụ):** `synth-p1-basic d11/k1` ("tối đa được rút bớt" → "tối đa phải rút bớt"); `synth-p1-basic d24/k3` ("ngành đào tạo đòi hỏi phải dành nhiều thời gian" → "đòi hỏi có thể dành": "đòi hỏi phải" là "cần", không phải nghĩa vụ của một chủ thể); `synth-p1-basic d6/k1` ("để sinh viên có điều kiện được học lại" → "có điều kiện phải học lại").
+- **Nhãn `MODIFIED_NUMBER` đúng nhưng nội dung vô lý:** `synth-p5-xref-3 d10/k3` ("từ 8,5 đến 10,0" → "đến 11,0", vượt thang 10); `synth-p1-basic d22/k1` ("thang điểm 10 (từ 0 đến 10)" → "(từ 2 đến 10)"); `synth-p1-xref-4 d16/k1` ("dưới 1,60 đối với sinh viên năm thứ ba" → "dưới 3,60", phá thứ tự tăng dần của các ngưỡng). Dòng `synth-p5-basic d11/k4` ("đến cận 3,6" → "đến cận 5,6") đã không còn.
+- `synth-p1-basic d10/k2`: "Có 3 hình thức đăng ký" → "Có 1 hình thức" (số khác) trong khi danh sách bên dưới vẫn liệt kê 3 hình thức.
+- "kiểu N văn bằng" là tên loại hình, không phải ngưỡng (`synth-p1-basic d2/k2`, `synth-p1-xref-3 d2/k2`).
+
+**Khuyến nghị:** trước khi báo số cuối cùng, một người kiểm tay 41 dòng MODIFIED của hai cặp basic (và 10 dòng T của xref), đánh dấu dòng sai (ít nhất `synth-p5-basic d11/k5`) rồi loại hoặc sửa nhãn. Chỉ có 51 dòng sửa, nên mỗi dòng sai chiếm khoảng 2% của các dòng sửa.
 
 ## 3. Kết quả trên tập nhiễu
 
@@ -164,7 +173,7 @@ runs/<cfg>/<dp>/verified.jsonl ────────────────�
 | Endpoint | Thành công | Lỗi |
 |---|---|---|
 | `GET /api/runs` | danh sách cấu hình và cặp có đủ kết quả và hai cây | |
-| `GET /api/runs/{config}/{doc_pair}` | bundle | 400 tên không khớp `^[A-Za-z0-9_-]+$`; 404 thiếu file chạy hoặc cây |
+| `GET /api/runs/{config}/{doc_pair}` | bundle | 400 tên không khớp toàn bộ `[A-Za-z0-9_-]+` (`re.fullmatch`, nên tên có `\n` ở cuối cũng bị từ chối trước khi đọc file); 404 thiếu file chạy hoặc cây |
 | `POST /api/analyze` (field `old`, `new`) | bundle `source=upload` + `steps` | 422 văn bản lạ hoặc đảo bên; 409 thiếu khóa trong cache, hoặc máy demo thiếu `pairs.jsonl`; 400 sai đuôi file, thiếu field, quá 20 MB, lỗi parse, file không hợp lệ |
 
 - **Frontend `demo/web`** (Vite + React + Tailwind v4): `App.tsx` chọn chế độ theo `?runs` (`utils/mode.ts`): `UploadFirstApp` (mặc định) hoặc `RunBrowserApp`. Thành phần: `Viewer` (hai `DocPane` trên, `ChangeDetail` dưới, `ChangeList` bên trái), `RefDetail`, `Splitter`, `UploadPanel`, `Badges`. Logic thuần ở `src/utils` (`highlight`, `changes`, `explanation`, `notes`, `refs`, `layout`, `errors`, `mode`) đều có test.
@@ -222,14 +231,16 @@ uvicorn demo.api:create_default_app --factory                # mở http://127.0
 | phần verify (Qwen 14B) của `cache/llm/` | `out_full_14b.zip` |
 | `runs/full/<cặp>/{verified,changes}.jsonl` | đã có trong git |
 
-Cần **cả** `out_full.zip` và `out_full_14b.zip` thì `configs/full.yaml` trúng cache 100%; `out_full_v2.zip` không cần. Đã kiểm bằng đếm khóa cache: `full` cần 276 khóa = 219 (classify, `out_full.zip`) + 57 (verify, `out_full_14b.zip`). Giải nén bằng `unzip -n` để không ghi đè file đã có trong git (lệnh đầy đủ ở `demo/README.md`).
+Cần **cả** `out_full.zip` và `out_full_14b.zip` thì `configs/full.yaml` trúng cache 100%; `out_full_v2.zip` không cần. Đã kiểm bằng đếm khóa cache: `full` cần 276 khóa = 219 (classify, `out_full.zip`) + 57 (verify, `out_full_14b.zip`).
+
+**`cache/llm/` phải giải nén bằng `unzip -o` (ghi đè)** từ `out_full.zip` và `out_full_14b.zip`; `data.zip` và `runs/full/*/pairs.jsonl` vẫn dùng `-n` để không ghi đè file trong git (lệnh đầy đủ ở `demo/README.md`). Lý do, phát hiện ở review cuối: `cache/llm/` trên máy đã có sẵn các mục cũ **cùng khóa** (từ các lần giải nén zip khác), nên `-n` giữ lại bản cũ. Hậu quả là tải lên p4/p5 lỗi 409, còn p1–p3 cho kết quả khác `?runs`. Từ một lần giải nén sạch chỉ hai zip này, cả 5 cặp tái tạo đúng `verified.jsonl` (139/139, 95/95, 161/161, 115/115, 108/108 thay đổi). Phép đếm khóa ở trên chỉ chứng minh **có mặt** của khóa, không chứng minh **nội dung** đúng. Hai zip không có file nào trùng tên trong `cache/llm/` (293 và 57 file), nên thứ tự giải nén giữa chúng không quan trọng. `cache/llm/` không nằm trong git nên ghi đè là an toàn; nên sao lưu trước.
 
 ### 4.4. Kết quả chạy thử
 
 - Tải lên p1 thật: classify trúng cache **28/28**, verify **1/1**, ra **139 thay đổi**, mất **0,4 s**; `git status` của `runs/`, `data/`, `cache/` không đổi sau khi chạy.
 - Nhận diện cặp: file gốc của cả p1–p5 (cả `.docx` và `.pdf`) đều khớp đúng cặp (`normalize_text(extract_text(raw))` bằng `tree.text` ở cả hai bên).
 - Lúc kiểm ở Task 7.5, `/api/runs` liệt kê 9 cấu hình × 5 cặp; `/api/runs/full/p1` → `verified`, 139 thay đổi; `/api/runs/full/zz` → 404 với thông báo tiếng Việt.
-- Giao diện: 102 test vitest pass. Việc kiểm bằng mắt trên trình duyệt (cuộn đồng bộ, kéo khung) do người trình bày làm; các test render chỉ là markup tĩnh.
+- Giao diện: 119 test vitest pass. Việc kiểm bằng mắt trên trình duyệt (cuộn đồng bộ, kéo khung) do người trình bày làm; các test render chỉ là markup tĩnh.
 
 ## 5. Giới hạn của chế độ cache-only (bắt buộc ghi rõ)
 
@@ -275,7 +286,7 @@ Kiểm tra `architecture.md`: cây thư mục (mục "Cấu trúc thư mục") �
 2. **Kiểm tay 41 dòng MODIFIED** của hai cặp basic (mục 2.8) trước khi báo số cuối cùng.
 3. Sửa lỗi lặp của Qwen 7B và prompt (mục 6) khi làm Phase 8.
 4. Góp ý nhỏ còn để lại từ các vòng review (trong `.superpowers/sdd/phase-7-synthetic-demo/progress.md`, không nằm trong git), tóm tắt:
-   - Tập tổng hợp: test chấp nhận `NUMBER|OBLIGATION` cho mọi dòng sửa (chưa gắn với loại phép); `doc_pairs` trong config gắn với seed 2026 (chạy lại với seed khác sẽ để lại thư mục cũ); chỉ có 1 ca negation ở p1 và 0 ở p5.
+   - Tập tổng hợp: `doc_pairs` trong config gắn với seed 2026 (chạy lại với seed khác sẽ để lại thư mục cũ); chỉ có 1 ca negation ở p1 và 0 ở p5.
    - API: file JSONL hỏng trong `runs/` trả 500; thông báo 409 lấy đường dẫn bằng cách tách chuỗi sau dấu ": " cuối; phần ghép cặp dùng lại `pairs.jsonl` nên luôn cần `out_full.zip`.
    - Giao diện: font tải từ Google Fonts khi chạy (offline rơi về font hệ thống); `?runs=0` vẫn vào chế độ `runs`; mỗi lần kéo khung đều render lại và ghi `localStorage`; chưa có test jsdom cho luồng sau khi tải lên; phím modifier (Alt+Left) bị chặn ở thanh chia; Resolver "dropped via_ref" / "no valid via_refs" vẫn hiện ở chi tiết kỹ thuật (không xuất hiện trong `runs/full`).
    - Offset trích dẫn là code point (Python) còn JS dùng UTF-16; harmless với tiếng Việt thuộc BMP.

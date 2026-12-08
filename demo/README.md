@@ -25,13 +25,17 @@ thêm `?runs` vào địa chỉ, ví dụ http://127.0.0.1:8000/?runs (khi dev: 
 Các file zip này (kết quả chạy trên Kaggle và dữ liệu đã parse) **không có trong git**; trưởng nhóm chia sẻ chúng
 ngoài git, hãy hỏi trưởng nhóm. Cần **cả** `out_full.zip` và `out_full_14b.zip` thì classify/verify với
 `configs/full.yaml` mới trúng cache 100%; không cần `out_full_v2.zip`. Giải nén vào thư mục repo, chỉ lấy các đường dẫn
-cần thiết và dùng `-n` để không ghi đè file đã có trong git:
+cần thiết. Dùng `-n` cho `data.zip` và `runs/full/*/pairs.jsonl` để không ghi đè file đã có trong git. `cache/llm/`
+không nằm trong git nên giải nén bằng `-o` (ghi đè), để mọi bản cũ cùng tên trong cache được thay bằng bản của lượt chạy `full`:
 
 ```bash
 unzip -n data.zip
-unzip -n out_full.zip 'cache/llm/*' 'runs/full/*/pairs.jsonl'
-unzip -n out_full_14b.zip 'cache/llm/*'
+unzip -n out_full.zip 'runs/full/*/pairs.jsonl'
+unzip -o out_full.zip 'cache/llm/*'
+unzip -o out_full_14b.zip 'cache/llm/*'
 ```
+
+**Lưu ý:** sao lưu `cache/llm/` trước khi giải nén. Nếu tải lên trả lỗi 409 hoặc kết quả khác với `?runs`, giải nén lại `cache/llm/` bằng `-o` như trên.
 
 Chế độ `?runs` chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
 
