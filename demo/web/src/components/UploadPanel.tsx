@@ -94,9 +94,6 @@ export function UploadPanel({ onResult, onCancel }: Props) {
         <h2 id="upload-title" className="text-lg font-semibold">
           Tải lên hai phiên bản văn bản
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Chạy ở chế độ cache-only: chỉ hỗ trợ các cặp p1–p5 đã chạy trên Kaggle.
-        </p>
         <p className="mt-1 text-sm text-muted-foreground">Định dạng: .docx, .html, .htm, .pdf, .txt.</p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">

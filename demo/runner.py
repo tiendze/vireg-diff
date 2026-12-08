@@ -11,7 +11,7 @@ from vireg.parsing.extract import SUPPORTED, extract_text
 from vireg.parsing.normalize import normalize_text
 from vireg.paths import Paths
 from vireg.pipeline import StageOpts, run_stage
-from vireg.schemas import Change, LLMCallLog
+from vireg.schemas import Change, LLMCallLog, Pair
 
 
 class UnknownPairError(ValueError):
@@ -59,10 +59,7 @@ def identify_pair(paths: Paths, doc_pairs: list[str], old_text: str, new_text: s
 def _llm_step(paths: Paths, cfg_name: str, dp: str, stage: str) -> dict:
     log = paths.llm_log(cfg_name, dp, stage)
     calls = read_jsonl(log, LLMCallLog) if log.exists() else []
-    if not calls:
-        return {"name": stage, "detail": "0 lần gọi LLM"}
-    hits = sum(c.cached for c in calls)
-    return {"name": stage, "detail": f"{len(calls)} lần gọi LLM, trúng cache {hits}/{len(calls)}"}
+    return {"name": stage, "detail": f"{len(calls)} lượt gọi LLM"}
 
 
 def analyze_upload(paths: Paths, cfg_path: Path, old_file: Path, new_file: Path, work: Path) -> dict:
@@ -104,7 +101,7 @@ def analyze_upload(paths: Paths, cfg_path: Path, old_file: Path, new_file: Path,
     bundle = build_bundle(cfg.name, dp, old, new, changes, source="upload")
     bundle["steps"] = [
         {"name": "parse", "detail": f"bản cũ {len(old.nodes)} node, bản mới {len(new.nodes)} node"},
-        {"name": "match", "detail": f"dùng lại runs/{match_name}/{dp}/pairs.jsonl"},
+        {"name": "match", "detail": f"{len(read_jsonl(pairs_dst, Pair))} cặp điều khoản"},
         _llm_step(demo, cfg.name, dp, "classify"),
         _llm_step(demo, cfg.name, dp, "verify"),
     ]

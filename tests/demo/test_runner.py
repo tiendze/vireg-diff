@@ -2,12 +2,12 @@ import pytest
 
 from demo.runner import DemoPaths, UnknownPairError, _llm_step, analyze_upload, identify_pair
 from tests.helpers import FIX
-from vireg.io import read_tree, write_jsonl
+from vireg.io import read_jsonl, read_tree, write_jsonl
 from vireg.llm.client import CacheMissError
 from vireg.parsing.extract import extract_text
 from vireg.parsing.normalize import normalize_text
 from vireg.paths import Paths
-from vireg.schemas import LLMCallLog
+from vireg.schemas import LLMCallLog, Pair
 
 
 @pytest.fixture
@@ -38,9 +38,9 @@ def test_demopaths_redirects_only_upload_pair(tmp_path):
     assert demo.gold_pairs("toy") == real.gold_pairs("toy")
 
 
-def test_llm_step_counts_calls_and_cache_hits(tmp_path):
+def test_llm_step_counts_calls(tmp_path):
     demo = DemoPaths(root=tmp_path / "repo", work=tmp_path / "work", dp="toy")
-    assert _llm_step(demo, "t", "toy", "classify") == {"name": "classify", "detail": "0 lần gọi LLM"}
+    assert _llm_step(demo, "t", "toy", "classify") == {"name": "classify", "detail": "0 lượt gọi LLM"}
     row = {
         "cache_key": "k", "backend": "vllm", "model": "m", "model_version": "v",
         "prompt_tokens": 1, "completion_tokens": 1, "latency_ms": 1,
@@ -49,7 +49,7 @@ def test_llm_step_counts_calls_and_cache_hits(tmp_path):
         demo.llm_log("t", "toy", "verify"),
         [LLMCallLog(**row, cached=True), LLMCallLog(**row, cached=True), LLMCallLog(**row, cached=False)],
     )
-    assert _llm_step(demo, "t", "toy", "verify")["detail"] == "3 lần gọi LLM, trúng cache 2/3"
+    assert _llm_step(demo, "t", "toy", "verify")["detail"] == "3 lượt gọi LLM"
 
 
 def test_identify_pair_known_and_swapped(repo):
@@ -69,8 +69,8 @@ def test_analyze_upload_runs_in_work_dir(repo, cfg_path, work):
     assert len(bundle["changes"]) > 0
     assert [s["name"] for s in bundle["steps"]] == ["parse", "match", "classify", "verify"]
     details = {s["name"]: s["detail"] for s in bundle["steps"]}
-    assert details["match"] == "dùng lại runs/t/toy/pairs.jsonl"
-    assert details["classify"] == "0 lần gọi LLM"
+    assert details["match"] == f"{len(read_jsonl(FIX / 'pairs_a0.jsonl', Pair))} cặp điều khoản"
+    assert details["classify"] == "0 lượt gọi LLM"
     assert (work / "data" / "raw" / "toy" / "old.txt").exists()
     assert (work / "runs" / "t" / "toy" / "verified.jsonl").exists()
     assert not repo.changes("t", "toy").exists()
