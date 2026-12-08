@@ -40,7 +40,7 @@ flowchart LR
     ME[("metrics.json")]
 
     G[("gold/<br/>nhãn người gán")]
-    D["Demo Streamlit"]
+    D["Demo web<br/>React + FastAPI"]
 
     IN --> P --> T --> M --> PR --> C --> CH --> V --> VE --> E --> ME
     T --> V
@@ -48,6 +48,7 @@ flowchart LR
     G --> E
     T --> D
     VE --> D
+    D -. "tải lên: chạy lại ① ③ ④<br/>cache-only, dùng lại pairs.jsonl" .-> P
 
     classDef stage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef file fill:#f3f4f6,stroke:#6b7280,color:#111827
@@ -85,7 +86,7 @@ flowchart LR
         direction TB
         mParse["parsing/"]
         mSynth["synth/<br/>tập nhiễu"]
-        mDemo["demo/<br/>Streamlit"]
+        mDemo["demo/<br/>React + FastAPI"]
     end
 
     subgraph GC["TV-Ghép cặp"]
@@ -109,6 +110,7 @@ flowchart LR
     mLLM --> mAgent
     mSynth --> mEval
     mParse --> mDemo
+    mLLM -. "cache-only" .-> mDemo
     S -.-> mParse & mMatch & mCls & mAgent & mEval
 
     classDef shared fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
@@ -125,14 +127,14 @@ flowchart LR
 vireg/
   schemas.py        ← cả nhóm, chốt ngày 1
   parsing/          ← TV-Dữ liệu
-  synth/            ← TV-Dữ liệu (tuần 3)
+  synth/            ← TV-Dữ liệu (tuần 3): transforms.py, generate.py, __main__.py
   matching/         ← TV-Ghép cặp
   llm/              ← TV-Phân loại
   classify/         ← TV-Phân loại
   agent/            ← Trưởng nhóm
   eval/             ← Trưởng nhóm
   cli.py            ← python -m vireg run --config configs/full.yaml --stage classify
-demo/               ← TV-Dữ liệu
+demo/               ← TV-Dữ liệu (api.py, runner.py, bundle.py, web/ React + Vite; web/src: components/, utils/, api.ts)
 configs/            ← b0, b1, b2, full, a0..a4, c0..c2 (.yaml)
 data/raw/  data/parsed/
 gold/               ← nhãn gold + nhãn riêng từng người gán
@@ -246,12 +248,12 @@ classDiagram
 | File | Ghi bởi | Đọc bởi | Kiểu bản ghi |
 |---|---|---|---|
 | `data/parsed/<doc_pair>/{old,new}.tree.json` | parse | match, classify, verify, B1, demo | `Node` |
-| `runs/<config>/<doc_pair>/pairs.jsonl` | match | classify, evaluate | `Pair` |
+| `runs/<config>/<doc_pair>/pairs.jsonl` | match | classify, evaluate, demo (bản tải lên dùng lại) | `Pair` |
 | `gold/<doc_pair>/pairs.jsonl` | người gán | classify (oracle), evaluate | `GoldPair` |
-| `runs/<config>/<doc_pair>/changes.jsonl` | classify, B1 | verify, evaluate | `Change` |
+| `runs/<config>/<doc_pair>/changes.jsonl` | classify, B1 | verify, evaluate, demo (khi không có verified) | `Change` |
 | `runs/<config>/<doc_pair>/verified.jsonl` | verify | evaluate, demo | `Change` |
 | `runs/<config>/metrics.json` | evaluate | báo cáo | bảng chỉ số |
-| `cache/` | lớp LLM | lớp LLM | phản hồi + `LLMCallLog` |
+| `cache/` | lớp LLM | lớp LLM (kể cả khi demo chạy cache-only) | phản hồi + `LLMCallLog` |
 
 ---
 

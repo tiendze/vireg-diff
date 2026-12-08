@@ -67,7 +67,7 @@ Tài liệu đề tài không đặt ngưỡng số cho từng chỉ số. Đồ
 - Phân loại, giải thích, trích dẫn; phát hiện thay đổi gián tiếp.
 - 3 cặp văn bản chắc chắn làm, thêm cặp 4–5 nếu đạt điều kiện.
 - Tập nhiễu tổng hợp bản nhẹ, gồm cả ca tham chiếu chéo.
-- Demo Streamlit.
+- Demo web (React + Vite, backend FastAPI).
 
 ### Ngoài phạm vi
 - PDF scan cần OCR.
@@ -162,6 +162,7 @@ Mỗi yêu cầu có người phụ trách và tiêu chí chấp nhận. "Bạn"
 |---|---|---|
 | FR-26 | Giao diện so sánh | Hiển thị hai bản song song, danh sách thay đổi kèm nhãn, giải thích và trích dẫn; bấm vào một thay đổi thì thấy đoạn tương ứng ở cả hai bản |
 | FR-27 | Chạy trên dữ liệu có sẵn | Demo đọc output đã chạy và cache, không cần GPU khi trình bày |
+| FR-28 | Tải lên cặp văn bản | Người xem chọn file bản cũ và bản mới; app chạy parse → classify → verify ở chế độ cache-only. Chỉ hỗ trợ các cặp p1–p5 đã chạy; văn bản lạ hoặc đảo bên thì báo lỗi rõ ràng, không gọi LLM. Bước ghép cặp dùng lại `pairs.jsonl` đã có (reranker không có cache) |
 
 ## 8. Chỉ số đánh giá
 

@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Design tokens: see DESIGN.md. Light theme only. */
+@theme static {
+  --font-sans: "Be Vietnam Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  /* surfaces and text */
+  --color-background: #F8FAFC;
+  --color-foreground: #1E293B;
+  --color-card: #FFFFFF;
+  --color-muted: #EAEFF3;
+  --color-muted-foreground: #475569;
+  --color-border: #E2E8F0;
+  --color-primary: #475569;
+  --color-on-primary: #FFFFFF;
+  --color-ring: #475569;
+
+  /* the 10 labels: chip background, chip text, solid edge/stripe */
+  --color-label-added-bg: #DCFCE7;
+  --color-label-added-fg: #14532D;
+  --color-label-added-edge: #16A34A;
+  --color-label-deleted-bg: #FEE2E2;
+  --color-label-deleted-fg: #7F1D1D;
+  --color-label-deleted-edge: #DC2626;
+  --color-label-moved-bg: #EDE9FE;
+  --color-label-moved-fg: #4C1D95;
+  --color-label-moved-edge: #7C3AED;
+  --color-label-reworded-bg: #E0F2FE;
+  --color-label-reworded-fg: #0C4A6E;
+  --color-label-reworded-edge: #0284C7;
+  --color-label-number-bg: #FEF3C7;
+  --color-label-number-fg: #78350F;
+  --color-label-number-edge: #D97706;
+  --color-label-condition-bg: #FFEDD5;
+  --color-label-condition-fg: #7C2D12;
+  --color-label-condition-edge: #EA580C;
+  --color-label-scope-bg: #CCFBF1;
+  --color-label-scope-fg: #134E4A;
+  --color-label-scope-edge: #0D9488;
+  --color-label-obligation-bg: #FCE7F3;
+  --color-label-obligation-fg: #831843;
+  --color-label-obligation-edge: #DB2777;
+  --color-label-deadline-bg: #E0E7FF;
+  --color-label-deadline-fg: #312E81;
+  --color-label-deadline-edge: #4F46E5;
+  --color-label-unchanged-bg: #F1F5F9;
+  --color-label-unchanged-fg: #334155;
+  --color-label-unchanged-edge: #64748B;
+
+  /* flags */
+  --color-indirect: #1D4ED8;
+  --color-on-indirect: #FFFFFF;
+  --color-error: #B91C1C;
+  --color-on-error: #FFFFFF;
+  --color-error-soft: #FEF2F2;
+
+  /* highlighted spans in the document text */
+  --color-mark: #FEF08A;
+  --color-mark-edge: #A16207;
+  --color-mark-active: #FDE047;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+}
