@@ -127,14 +127,14 @@ flowchart LR
 vireg/
   schemas.py        ← cả nhóm, chốt ngày 1
   parsing/          ← TV-Dữ liệu
-  synth/            ← TV-Dữ liệu (tuần 3)
+  synth/            ← TV-Dữ liệu (tuần 3): transforms.py, generate.py, __main__.py
   matching/         ← TV-Ghép cặp
   llm/              ← TV-Phân loại
   classify/         ← TV-Phân loại
   agent/            ← Trưởng nhóm
   eval/             ← Trưởng nhóm
   cli.py            ← python -m vireg run --config configs/full.yaml --stage classify
-demo/               ← TV-Dữ liệu (api.py, runner.py, bundle.py, web/ React + Vite)
+demo/               ← TV-Dữ liệu (api.py, runner.py, bundle.py, web/ React + Vite; web/src: components/, utils/, api.ts)
 configs/            ← b0, b1, b2, full, a0..a4, c0..c2 (.yaml)
 data/raw/  data/parsed/
 gold/               ← nhãn gold + nhãn riêng từng người gán
