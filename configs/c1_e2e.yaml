@@ -1,4 +1,5 @@
 # c1 end-to-end: đọc pairs.jsonl của config ghép tốt nhất (a4, Phase 3) qua match_from.
+# Model: 14B trên 2×T4 (Phase 8, 08/12: đổi từ 7B của cổng D2).
 name: c1_e2e
 doc_pairs: [p1, p2, p3, p4, p5]
 match: {method: none, level: khoan}
@@ -6,7 +7,7 @@ classify: {method: c1, match_from: a4}
 verify: {}
 llm:
   backend: vllm
-  model: Qwen/Qwen2.5-7B-Instruct-AWQ
-  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  model: Qwen/Qwen2.5-14B-Instruct-AWQ
+  model_version: 539535859b135b0244c91f3e59816150c8056698
   max_tokens: 1024
-  extra: {quantization: awq, dtype: half, max_model_len: 8192}
+  extra: {quantization: awq, dtype: half, max_model_len: 8192, tensor_parallel_size: 2}
