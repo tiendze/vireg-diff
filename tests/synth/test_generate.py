@@ -31,6 +31,11 @@ RICH_LINES = [
     "Sinh viên có thể nộp đơn.",
 ]
 RICH = "\n".join(RICH_LINES)
+KIND_LABEL = {
+    "synth:number": Label.MODIFIED_NUMBER,
+    "synth:modal": Label.MODIFIED_OBLIGATION,
+    "synth:negation": Label.MODIFIED_OBLIGATION,
+}
 
 
 @pytest.fixture
@@ -97,11 +102,11 @@ def test_make_basic_gold_is_one_row_per_unit_with_true_labels(rich, level):
         assert p.pair_id == f"{node.id}|{new_node.id}"
         assert len(p.labels) == 1
         if p.labels == [Label.UNCHANGED]:
-            assert new_node.text == node.text and not p.indirect
+            assert new_node.text == node.text and not p.indirect and p.evidence == ""
         else:
             changed += 1
             assert new_node.text != node.text
-            assert p.labels[0] in (Label.MODIFIED_NUMBER, Label.MODIFIED_OBLIGATION)
+            assert p.labels == [KIND_LABEL[p.evidence]], (p.evidence, p.labels)
     assert changed >= 3
 
 

@@ -68,6 +68,16 @@ def test_run_bundle_bad_name_is_400_when_it_reaches_the_route(client):
     assert "không hợp lệ" in r.json()["detail"]
 
 
+@pytest.mark.parametrize("url", ["/api/runs/t/toy%0A", "/api/runs/t%0A/toy"])
+def test_run_bundle_trailing_newline_is_rejected_without_reading_files(client, repo, monkeypatch, url):
+    _put_changes(repo)
+    calls = []
+    monkeypatch.setattr(demo.api, "load_bundle", lambda *args: calls.append(args))
+    r = client.get(url)
+    assert r.status_code in (400, 404)
+    assert calls == []
+
+
 def test_analyze_ok(client, repo):
     r = _upload(client)
     assert r.status_code == 200

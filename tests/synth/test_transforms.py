@@ -124,7 +124,7 @@ def test_permission_duoc_still_works_next_to_passive_ones():
 
 def test_change_number_differs_from_every_other_number():
     for seed in range(100):
-        out = change_number("từ 5 đến 6 năm", Random(seed))
+        out = change_number("từ 5 đến 6 tín chỉ", Random(seed))
         assert out is not None
         a, b = map(int, re.findall(r"\d+", out))
         assert a != b
@@ -168,10 +168,10 @@ def test_change_number_keeps_the_quantity_next_to_a_skipped_list():
 
 def test_change_number_keeps_ranges_ordered():
     cases = [
-        ("từ 5 đến 6 năm", r"từ (\d+) đến (\d+) năm"),
+        ("từ 5 đến 6 tín chỉ", r"từ (\d+) đến (\d+) tín chỉ"),
         ("thang điểm 10 (từ 0 đến 10)", r"thang điểm \d+ \(từ (\d+) đến (\d+)\)"),
         ("có từ 3-7 giảng viên", r"có từ (\d+)-(\d+) giảng viên"),
-        ("từ 2 – 4 tháng", r"từ (\d+) – (\d+) tháng"),
+        ("từ 2 – 4 học phần", r"từ (\d+) – (\d+) học phần"),
         ("Từ 3,6 đến 4,0: Xuất sắc", r"Từ (\d+),6 đến (\d+),0: Xuất sắc"),
         ("Từ 1,0 đến cận 2,0: Yếu", r"Từ (\d+),0 đến cận (\d+),0: Yếu"),
     ]
@@ -199,7 +199,7 @@ def test_change_number_never_produces_zero():
     for text, pattern in [
         ("Dưới 1,0: Kém", r"Dưới (\d+),0: Kém"),
         ("kiểu 2 văn bằng", r"kiểu (\d+) văn bằng"),
-        ("cộng với 1 học kỳ", r"cộng với (\d+) học kỳ"),
+        ("cộng với 1 học phần", r"cộng với (\d+) học phần"),
     ]:
         results = {change_number(text, Random(seed)) for seed in range(200)}
         assert results - {None}, text
@@ -209,6 +209,36 @@ def test_change_number_never_produces_zero():
 
 def test_vẫn_được_giữ_is_not_a_modal_or_a_negation_target():
     for text in ["Kết quả đăng ký vẫn được giữ nguyên", "Điểm được giữ lại để tính"]:
+        for seed in range(10):
+            assert swap_modal(text, Random(seed)) is None, text
+            assert add_negation(text, Random(seed)) is None, text
+
+def test_change_number_skips_time_quantities():
+    # a number of time units is a deadline (MODIFIED_DEADLINE), not MODIFIED_NUMBER
+    for text in [
+        "2 tuần", "trong 4 năm", "20 giờ", "30 tuần", "5 ngày làm việc", "45 phút", "3 tháng",
+        "2 học kỳ chính", "1 kỳ", "15 buổi", "1,5 năm", "1.000 giờ", "Trong 2 Tuần",
+        "từ 2 đến 3 năm", "2-3 tuần", "từ 2 – 4 tháng", "từ 1,5 đến 2,5 năm",
+    ]:
+        for seed in range(10):
+            assert change_number(text, Random(seed)) is None, text
+
+
+def test_change_number_edits_only_the_quantity_next_to_a_time_span():
+    for seed in range(30):
+        out = change_number("tối thiểu 14 tín chỉ trong 2 năm", Random(seed))
+        assert out is not None
+        m = re.fullmatch(r"tối thiểu (\d+) tín chỉ trong 2 năm", out)
+        assert m and m.group(1) != "14", out
+
+
+def test_passive_duoc_before_an_agent_is_not_a_modal_or_a_negation_target():
+    for text in [
+        "sau khi được phòng Đào tạo chấp thuận",
+        "đề tài được giảng viên hướng dẫn đồng ý",
+        "hồ sơ được người có thẩm quyền ký",
+        "danh sách được cán bộ quản lý kiểm tra",
+    ]:
         for seed in range(10):
             assert swap_modal(text, Random(seed)) is None, text
             assert add_negation(text, Random(seed)) is None, text

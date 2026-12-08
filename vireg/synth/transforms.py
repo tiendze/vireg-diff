@@ -24,6 +24,12 @@ _NUM = r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?"
 _RANGE_SEP = r"\s*(?:đến(?:\s+cận)?|-|–)\s*"
 _RANGE_AFTER = re.compile(rf"^{_RANGE_SEP}{_NUM}")
 _RANGE_BEFORE = re.compile(rf"(?<![\w.,]){_NUM}%?{_RANGE_SEP}$")
+# A number directly followed by one of these units is a time quantity: MODIFIED_DEADLINE, not NUMBER
+# (docs/annotation-guide.md).
+_TIME_UNIT_AFTER = re.compile(
+    unicodedata.normalize("NFC", r"^\s*(?:học kỳ|giờ|phút|ngày|tuần|tháng|năm|kỳ|buổi)(?!\w)"),
+    re.IGNORECASE,
+)
 _NEGATED_BEFORE = re.compile(r"(?<!\w)(?:không|chưa)\s+$", re.IGNORECASE)
 _BEN_BEFORE = re.compile(r"(?<!\w)bên\s+$", re.IGNORECASE)
 _MUST = re.compile(r"(?<!\w)phải(?!\w)", re.IGNORECASE)
@@ -33,7 +39,8 @@ _PERMITTED = re.compile(r"(?<!\w)được(?!\w)", re.IGNORECASE)
 # "được" is a permission only when it is not a passive marker or part of another construction.
 _BEFORE_WORDS = ["phải", "đã", "đang", "sẽ", "vừa", "mới", "cần", "nên", "có thể", "không", "chưa",
                  "cũng", "đều", "nếu", "vẫn"]
-_AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa", "hội đồng", "bộ", "cấp"]
+_AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa", "hội đồng", "bộ", "cấp", "phòng",
+           "giảng viên", "người", "cán bộ"]
 _PASSIVE_VERBS = ["ban hành", "thực hiện", "quy định", "áp dụng", "công nhận", "xác định", "cấp",
                   "tính", "đánh giá", "xếp", "xếp hạng", "ghi", "cung cấp", "tổ chức", "bố trí",
                   "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp",
@@ -81,6 +88,15 @@ def _is_marker(text: str, m: re.Match[str]) -> bool:
     return at_line_start and after[:1] in (".", ")")
 
 
+def _is_time(text: str, m: re.Match[str]) -> bool:
+    """A time quantity: "2 tuần", "1,5 năm", or the first end of a range in time ("từ 2 đến 3 năm")."""
+    after = text[m.end() :]
+    if _TIME_UNIT_AFTER.match(after):
+        return True
+    other_end = _RANGE_AFTER.match(after)
+    return other_end is not None and _TIME_UNIT_AFTER.match(after[other_end.end() :]) is not None
+
+
 def _range_check(text: str, m: re.Match[str]) -> Callable[[int], bool]:
     """Keeps "X < Y" when m is one end of a range ("từ X đến Y", "X - Y")."""
     dec = m.group(2)[1:] if m.group(2) else "0"
@@ -105,7 +121,8 @@ def change_number(text: str, rng: Random) -> str | None:
     """Change the integer part of one quantity; keep ",dd" decimals, "%" and dot grouping.
 
     Skipped: numbers in references (and the rest of a reference list), dates, codes, cohorts
-    ("khóa 72"), section markers ("5.2.") and tokens with a leading zero. One end of a range
+    ("khóa 72"), section markers ("5.2."), tokens with a leading zero and time quantities
+    ("2 tuần", "từ 2 đến 3 năm": deadlines under the annotation guide). One end of a range
     stays below the other end.
     """
     eligible = []
@@ -116,7 +133,8 @@ def change_number(text: str, rng: Random) -> str | None:
         )
         prev_end, prev_ref = m.end(), is_ref
         digits = m.group(1).replace(".", "")
-        if is_ref or _is_marker(text, m) or (len(digits) > 1 and digits.startswith("0")):
+        if (is_ref or _is_marker(text, m) or (len(digits) > 1 and digits.startswith("0"))
+                or _is_time(text, m)):
             continue
         eligible.append(m)
     if not eligible:

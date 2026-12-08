@@ -17,7 +17,7 @@ from vireg.paths import Paths
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 _CHUNK = 1024 * 1024
-_NAME = re.compile(r"^[A-Za-z0-9_-]+$")
+_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def _save_upload(upload: UploadFile | None, label: str, dest_stem: Path) -> Path:
@@ -58,7 +58,7 @@ def create_app(paths: Paths, cfg_path: Path, dist: Path | None = None) -> FastAP
 
     @app.get("/api/runs/{config}/{doc_pair}")
     def run_bundle(config: str, doc_pair: str) -> dict:
-        if not (_NAME.match(config) and _NAME.match(doc_pair)):
+        if not (_NAME.fullmatch(config) and _NAME.fullmatch(doc_pair)):
             raise HTTPException(400, "Tên cấu hình hoặc cặp văn bản không hợp lệ.")
         try:
             return load_bundle(paths, config, doc_pair)
