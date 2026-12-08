@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CHIP, FOCUS_RING, LABEL_STYLE } from '../styles'
 import { LABELS, type ChangeView } from '../types'
 import { NO_LABEL, filterChanges, labelCounts, primaryLabel, shortId, type LabelKey } from '../utils/changes'
+import { cleanExplanation } from '../utils/explanation'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 
 const ORDER: LabelKey[] = [...LABELS, NO_LABEL]
@@ -109,7 +110,7 @@ export function ChangeList({ changes, selected, onSelect }: Props) {
                     {ids(change.old_ids)} → {ids(change.new_ids)}
                   </span>
                   {change.explanation && (
-                    <span className="mt-1 line-clamp-2 block text-sm">{change.explanation}</span>
+                    <span className="mt-1 line-clamp-2 block text-sm">{cleanExplanation(change.explanation)}</span>
                   )}
                 </button>
               </li>

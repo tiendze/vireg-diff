@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { SIDE_NAME } from '../styles'
 import type { ChangeView } from '../types'
 import { shortId } from '../utils/changes'
+import { cleanExplanation } from '../utils/explanation'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 
 function Field({ title, children }: { title: string; children: ReactNode }) {
@@ -49,7 +50,7 @@ export function ChangeDetail({ change }: { change: ChangeView | null }) {
       <div className="mt-4 grid gap-x-6 gap-y-4 xl:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <Field title="Giải thích">
-            {change.explanation ? <p className="leading-relaxed">{change.explanation}</p> : <p className="text-muted-foreground">(không có)</p>}
+            {change.explanation ? <p className="leading-relaxed">{cleanExplanation(change.explanation)}</p> : <p className="text-muted-foreground">(không có)</p>}
           </Field>
           <Field title="Điều khoản">
             <p className="font-mono text-xs">
