@@ -36,7 +36,7 @@ export function StepList({ steps }: { steps: Step[] }) {
   )
 }
 
-function FilePicker({ id, label, onChange }: { id: string; label: string; onChange: (f: File | null) => void }) {
+function FilePicker({ id, label, autoFocus, onChange }: { id: string; label: string; autoFocus?: boolean; onChange: (f: File | null) => void }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-sm font-semibold">
@@ -45,6 +45,7 @@ function FilePicker({ id, label, onChange }: { id: string; label: string; onChan
       <input
         id={id}
         type="file"
+        autoFocus={autoFocus}
         accept={ACCEPT}
         onChange={(e) => onChange(e.target.files?.[0] ?? null)}
         className={`mt-1 block w-full cursor-pointer rounded border border-border bg-card text-sm file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-border file:bg-muted file:px-3 file:py-2 file:font-medium ${FOCUS_RING}`}
@@ -55,11 +56,14 @@ function FilePicker({ id, label, onChange }: { id: string; label: string; onChan
 
 type Props = {
   onResult: (bundle: Bundle) => void
-  onCancel: () => void
+  /** Omitted on the landing screen, where there is nothing to go back to. */
+  onCancel?: () => void
+  /** First screen of the app: centered, with an introductory heading. */
+  landing?: boolean
 }
 
 /** Upload an old and a new version and analyze them from the LLM cache. */
-export function UploadPanel({ onResult, onCancel }: Props) {
+export function UploadPanel({ onResult, onCancel, landing = false }: Props) {
   const [oldFile, setOldFile] = useState<File | null>(null)
   const [newFile, setNewFile] = useState<File | null>(null)
   const [running, setRunning] = useState(false)
@@ -89,15 +93,23 @@ export function UploadPanel({ onResult, onCancel }: Props) {
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-6">
-      <section aria-labelledby="upload-title" className="mx-auto max-w-2xl rounded-lg border border-border bg-card p-6 shadow-sm">
-        <h2 id="upload-title" className="text-lg font-semibold">
-          Tải lên hai phiên bản văn bản
+    <div className={`flex min-h-0 flex-1 overflow-y-auto p-6 ${landing ? '' : 'items-start'}`}>
+      <section
+        aria-labelledby="upload-title"
+        className={`w-full max-w-2xl rounded-lg border border-border bg-card shadow-sm ${landing ? 'm-auto p-8' : 'mx-auto p-6'}`}
+      >
+        <h2 id="upload-title" className={`font-semibold ${landing ? 'text-xl' : 'text-lg'}`}>
+          {landing ? 'So sánh hai phiên bản văn bản quy định' : 'Tải lên hai phiên bản văn bản'}
         </h2>
+        {landing && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Chọn bản cũ và bản mới của cùng một văn bản, rồi bấm Phân tích.
+          </p>
+        )}
         <p className="mt-1 text-sm text-muted-foreground">Định dạng: .docx, .html, .htm, .pdf, .txt.</p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <FilePicker id="upload-old" label="Bản cũ" onChange={(f) => { setOldFile(f); setError(null) }} />
+          <FilePicker id="upload-old" label="Bản cũ" autoFocus onChange={(f) => { setOldFile(f); setError(null) }} />
           <FilePicker id="upload-new" label="Bản mới" onChange={(f) => { setNewFile(f); setError(null) }} />
         </div>
 
@@ -112,14 +124,16 @@ export function UploadPanel({ onResult, onCancel }: Props) {
             {running && <Spinner />}
             {running ? 'Đang chạy…' : 'Phân tích'}
           </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={running}
-            className={`h-10 cursor-pointer rounded border border-border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
-          >
-            Quay lại
-          </button>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={running}
+              className={`h-10 cursor-pointer rounded border border-border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+            >
+              Quay lại
+            </button>
+          )}
           {!running && (!oldFile || !newFile) && (
             <p className="text-sm text-muted-foreground">Chọn đủ bản cũ và bản mới để chạy.</p>
           )}

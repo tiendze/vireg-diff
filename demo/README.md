@@ -4,6 +4,10 @@ Xem kết quả đã chạy của pipeline: hai bản văn bản đặt song son
 bấm một thay đổi thì cả hai bản tự cuộn tới đoạn tương ứng. Có thể tải lên một cặp văn bản để chạy lại ở chế độ
 cache-only (FR-26, FR-27, FR-28). Không cần GPU và không gọi LLM khi trình bày.
 
+Ứng dụng mở ở **màn hình tải lên**: chọn bản cũ và bản mới rồi bấm "Phân tích"; kết quả hiện ra kèm các bước pipeline.
+Không có danh sách cặp hay cấu hình nào hiện sẵn. Để xem các kết quả đã lưu trong `runs/` (kể cả cấu hình `synth_*`),
+thêm `?runs` vào địa chỉ, ví dụ http://127.0.0.1:8000/?runs (khi dev: http://localhost:5173/?runs).
+
 - `demo/api.py`: backend FastAPI (`GET /api/runs`, `GET /api/runs/{config}/{doc_pair}`, `POST /api/analyze`).
 - `demo/web/`: giao diện React + Vite + Tailwind (hệ thống thiết kế trong `demo/web/DESIGN.md`).
 
@@ -29,7 +33,7 @@ unzip -n out_full.zip 'cache/llm/*' 'runs/full/*/pairs.jsonl'
 unzip -n out_full_14b.zip 'cache/llm/*'
 ```
 
-Màn hình chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
+Chế độ `?runs` chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
 
 ## Cài đặt
 
@@ -59,7 +63,7 @@ cd ../..
 uvicorn demo.api:create_default_app --factory
 ```
 
-Mở http://127.0.0.1:8000. Backend tự phục vụ `demo/web/dist` khi thư mục này tồn tại, nên chỉ cần một tiến trình.
+Mở http://127.0.0.1:8000 (màn hình tải lên; http://127.0.0.1:8000/?runs để duyệt kết quả đã lưu). Backend tự phục vụ `demo/web/dist` khi thư mục này tồn tại, nên chỉ cần một tiến trình.
 
 ## Giới hạn của chế độ tải lên (cache-only)
 
@@ -74,6 +78,6 @@ Mở http://127.0.0.1:8000. Backend tự phục vụ `demo/web/dist` khi thư m�
 
 ## Xem các cấu hình `synth_*`
 
-Khi đã có kết quả chạy của tập tổng hợp (`runs/synth_*/<cặp>/verified.jsonl` hoặc `changes.jsonl`) cùng cây văn bản
+Mở ứng dụng ở chế độ duyệt kết quả (`?runs`). Khi đã có kết quả chạy của tập tổng hợp (`runs/synth_*/<cặp>/verified.jsonl` hoặc `changes.jsonl`) cùng cây văn bản
 `data/parsed/<cặp>/`, cấu hình đó tự xuất hiện trong ô "Cấu hình" ở thanh trên; chọn nó rồi chọn cặp văn bản.
 Không cần sửa gì ở demo.

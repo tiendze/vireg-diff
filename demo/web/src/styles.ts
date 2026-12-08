@@ -4,6 +4,9 @@ import type { Label } from './types'
 
 export const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
+/** The primary button in the header bar. */
+export const HEADER_BUTTON = `h-9 cursor-pointer rounded bg-primary px-4 text-sm font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${FOCUS_RING}`
+
 export const CHIP = 'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold'
 
 export const LABEL_STYLE: Record<Label, { code: string; name: string; chip: string; edge: string }> = {

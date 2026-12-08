@@ -5,6 +5,8 @@ import type { ChangeView } from '../types'
 import { ChangeDetail } from './ChangeDetail'
 import { ChangeList } from './ChangeList'
 import { DocPane } from './DocPane'
+import { UploadPanel } from './UploadPanel'
+import { UploadFirstApp } from '../UploadFirstApp'
 
 const change: ChangeView = {
   pair_id: 'p1@old/d2|p1@new/d2',
@@ -50,5 +52,30 @@ describe('component markup (smoke)', () => {
     expect(html).toContain('border-l-error')
     expect(html).toContain('bg-error text-on-error')
     expect(html).toMatch(/<\/svg>Lỗi<\/span>/)
+  })
+
+  it('UploadPanel on the landing screen has a heading, two labelled inputs and no cancel button', () => {
+    const html = renderToStaticMarkup(createElement(UploadPanel, { landing: true, onResult: () => {} }))
+    expect(html).toContain('So sánh hai phiên bản văn bản quy định')
+    expect(html.match(/type="file"/g)).toHaveLength(2)
+    expect(html).toContain('>Bản cũ</label>')
+    expect(html).toContain('>Bản mới</label>')
+    expect(html).toContain('>Phân tích</button>')
+    expect(html).not.toContain('Quay lại')
+  })
+
+  it('UploadPanel keeps the cancel button when there is something to go back to', () => {
+    const html = renderToStaticMarkup(createElement(UploadPanel, { onResult: () => {}, onCancel: () => {} }))
+    expect(html).toContain('Quay lại')
+    expect(html).not.toContain('So sánh hai phiên bản')
+  })
+
+  it('the app opens on the upload panel, with no run picker or saved pairs', () => {
+    const html = renderToStaticMarkup(createElement(UploadFirstApp))
+    expect(html).toContain('So sánh hai phiên bản văn bản quy định')
+    expect(html).not.toContain('Cấu hình')
+    expect(html).not.toContain('Cặp văn bản')
+    expect(html).not.toContain('Tải lên 2 văn bản')
+    expect(html).not.toContain('Quay lại')
   })
 })
