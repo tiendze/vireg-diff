@@ -1,10 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { ChangeView } from '../types'
+import type { ChangeView, TreeView } from '../types'
 import { ChangeDetail } from './ChangeDetail'
 import { ChangeList } from './ChangeList'
 import { DocPane } from './DocPane'
+import { RefDetail } from './RefDetail'
 import { UploadPanel } from './UploadPanel'
 import { UploadFirstApp } from '../UploadFirstApp'
 
@@ -39,10 +40,73 @@ describe('component markup (smoke)', () => {
   it('ChangeDetail shows flags, error, refs, citations and notes', () => {
     const html = renderToStaticMarkup(createElement(ChangeDetail, { change }))
     for (const text of ['UNC', 'Không đổi', 'Gián tiếp', 'old:d16', 'Lỗi', 'LLM output failed the schema',
-      'theo Điều 16', 'không định vị được', 'relocated citation old:d2', 'c2+rule']) {
+      'theo Điều 16', 'không định vị được', 'Đã định vị lại trích dẫn ở bản cũ (d2)', 'c2+rule']) {
       expect(html).toContain(text)
     }
     expect(html.match(/không định vị được/g)).toHaveLength(1)
+  })
+
+  it('ChangeDetail splits verify notes into a list and a closed technical details block, dropping none', () => {
+    const notes = [
+      'relocated citation new:d3/k1',
+      'dropped citation old:d4: outside pair',
+      'resolver: steps=2, actions=get_change,finish',
+      'resolver: forced finish',
+      'unsupported',
+    ]
+    const html = renderToStaticMarkup(createElement(ChangeDetail, { change: { ...change, verify_notes: notes } }))
+    for (const text of ['Đã định vị lại trích dẫn ở bản mới (d3/k1)', 'Đã bỏ trích dẫn ở bản cũ (d4): nằm ngoài cặp điều khoản',
+      'Bộ giải tham chiếu: 2 bước (get_change, finish)', 'Bộ giải tham chiếu: dừng ở bước cuối (buộc kết thúc)', '>unsupported<']) {
+      expect(html.split(text)).toHaveLength(2)
+    }
+    expect(html).toMatch(/<details[^>]*><summary[^>]*>Chi tiết kỹ thuật \(2\)<\/summary>/)
+    expect(html).not.toMatch(/<details[^>]*open/)
+    expect(html.indexOf('Đã bỏ trích dẫn')).toBeLessThan(html.indexOf('<details'))
+  })
+
+  it('ChangeDetail shows only the details block when every note is technical', () => {
+    const html = renderToStaticMarkup(
+      createElement(ChangeDetail, { change: { ...change, verify_notes: ['resolver: forced finish'] } }),
+    )
+    expect(html).not.toContain('Ghi chú kiểm chứng')
+    expect(html).toContain('<details class="text-sm"><summary')
+    expect(html).toContain('Bộ giải tham chiếu: dừng ở bước cuối (buộc kết thúc)')
+    expect(html).not.toContain('list-disc space-y-1 pl-5">')
+  })
+
+  it('ChangeDetail turns via_refs and the indirect flag into labelled buttons when it can follow them', () => {
+    const tree = (side: 'old' | 'new'): TreeView => ({
+      text: '',
+      nodes: [{ id: `p1@${side}/d16`, level: 'dieu', number: '16', title: '', span: [0, 0] }],
+    })
+    const html = renderToStaticMarkup(
+      createElement(ChangeDetail, { change, trees: { old: tree('old'), new: tree('new') }, onFollowRef: () => {}, onBack: () => {} }),
+    )
+    expect(html).toContain('Điều 16 · bản cũ')
+    expect(html).toContain('aria-label="Gián tiếp qua old:d16, đi tới Điều 16 · bản cũ"')
+    expect(html).toContain('Quay lại thay đổi trước')
+    expect(html.match(/<button/g)).toHaveLength(3)
+  })
+
+  it('RefDetail shows the referenced clause, its text and the related changes', () => {
+    const trees = {
+      old: { text: 'Điều 6. Abc\n1. Khoản một.', nodes: [{ id: 'p1@old/d6', level: 'dieu', number: '6', title: 'Abc', span: [0, 25] }] },
+      new: { text: '', nodes: [] },
+    } as { old: TreeView; new: TreeView }
+    const related: ChangeView = { ...change, old_ids: ['p1@old/d6/k1'], new_ids: ['p1@new/d6/k1'], labels: ['REWORDED'] }
+    const html = renderToStaticMarkup(
+      createElement(RefDetail, {
+        target: { kind: 'node', id: 'p1@old/d6', side: 'old', node: trees.old.nodes[0], related: [0] },
+        trees,
+        changes: [related],
+        onSelect: () => {},
+      }),
+    )
+    expect(html).toContain('Điều khoản được dẫn chiếu: Điều 6 · bản cũ')
+    expect(html).toContain('1. Khoản một.')
+    expect(html).toContain('RWD')
+    expect(html).toContain('d6/k1 → d6/k1')
+    expect(html).not.toContain('Quay lại')
   })
 
   it('ChangeList shows an UNCHANGED change that has an error', () => {

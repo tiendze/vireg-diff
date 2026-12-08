@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
-import { SIDE_NAME } from '../styles'
+import { FOCUS_RING, SIDE_NAME } from '../styles'
 import type { ChangeView } from '../types'
 import { shortId } from '../utils/changes'
 import { cleanExplanation } from '../utils/explanation'
+import { describeNote } from '../utils/notes'
+import { refLabel, type Trees } from '../utils/refs'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 
-function Field({ title, children }: { title: string; children: ReactNode }) {
+export function Field({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
@@ -14,12 +16,68 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`mb-3 inline-flex cursor-pointer items-center gap-1 rounded px-1 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground ${FOCUS_RING}`}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M13 8H3" />
+        <path d="m7 4-4 4 4 4" />
+      </svg>
+      Quay lại thay đổi trước
+    </button>
+  )
+}
+
 function ids(list: string[]): string {
   return list.length > 0 ? list.map((id) => shortId(id)).join(', ') : '—'
 }
 
+function Notes({ notes }: { notes: string[] }) {
+  const views = notes.map(describeNote)
+  const plain = views.filter((n) => !n.technical)
+  const technical = views.filter((n) => n.technical)
+  const details = technical.length > 0 && (
+    <details className={plain.length > 0 ? 'mt-2' : 'text-sm'}>
+      <summary className={`cursor-pointer rounded text-xs text-muted-foreground hover:text-foreground ${FOCUS_RING}`}>
+        Chi tiết kỹ thuật ({technical.length})
+      </summary>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+        {technical.map((n, i) => (
+          <li key={i}>{n.text}</li>
+        ))}
+      </ul>
+    </details>
+  )
+  // only technical notes: just the closed details, no heading
+  if (plain.length === 0) return details
+  return (
+    <Field title="Ghi chú kiểm chứng">
+      <ul className="list-disc space-y-1 pl-5">
+        {plain.map((n, i) => (
+          <li key={i}>{n.text}</li>
+        ))}
+      </ul>
+      {details}
+    </Field>
+  )
+}
+
+type Props = {
+  change: ChangeView | null
+  /** the bundle's trees, for naming referenced clauses; short ids without them */
+  trees?: Trees
+  /** makes the via_refs (and the "Gián tiếp" flag) buttons that jump to the referenced clause */
+  onFollowRef?: (id: string) => void
+  /** set when there is a change to go back to */
+  onBack?: () => void
+}
+
 /** Everything known about the selected change. */
-export function ChangeDetail({ change }: { change: ChangeView | null }) {
+export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
   if (change === null) {
     return (
       <section aria-label="Chi tiết thay đổi" className="flex min-h-0 items-center justify-center bg-background p-6">
@@ -28,15 +86,30 @@ export function ChangeDetail({ change }: { change: ChangeView | null }) {
     )
   }
 
+  const label = (id: string) => (trees ? refLabel(trees, id) : shortId(id, true))
+  const firstRef = change.via_refs[0]
+  const flagTarget = onFollowRef && firstRef !== undefined ? firstRef : null
+
   return (
     <section aria-label="Chi tiết thay đổi" className="min-h-0 overflow-y-auto bg-background p-6">
+      {onBack && <BackButton onClick={onBack} />}
       <div className="flex flex-wrap items-center gap-2">
         {change.labels.length === 0 ? (
           <NoLabelChip />
         ) : (
           change.labels.map((l) => <LabelChip key={l} label={l} />)
         )}
-        {change.indirect && <IndirectFlag viaRefs={change.via_refs} />}
+        {change.indirect && (
+          <IndirectFlag
+            viaRefs={change.via_refs}
+            onClick={flagTarget === null ? undefined : () => onFollowRef?.(flagTarget)}
+            ariaLabel={
+              flagTarget === null
+                ? undefined
+                : `Gián tiếp qua ${change.via_refs.map((r) => shortId(r, true)).join(', ')}, đi tới ${label(flagTarget)}`
+            }
+          />
+        )}
         {change.error !== null && <ErrorFlag />}
       </div>
 
@@ -59,7 +132,28 @@ export function ChangeDetail({ change }: { change: ChangeView | null }) {
           </Field>
           {change.via_refs.length > 0 && (
             <Field title="Tham chiếu (via_refs)">
-              <p className="font-mono text-xs">{change.via_refs.map((r) => shortId(r, true)).join(', ')}</p>
+              <ul className="flex flex-wrap gap-2">
+                {change.via_refs.map((r) => (
+                  <li key={r}>
+                    {onFollowRef ? (
+                      <button
+                        type="button"
+                        title={`${shortId(r, true)}: xem điều khoản được dẫn chiếu`}
+                        onClick={() => onFollowRef(r)}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-xs font-semibold text-foreground transition-colors duration-150 hover:bg-muted motion-reduce:transition-none ${FOCUS_RING}`}
+                      >
+                        {label(r)}
+                        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 8h10" />
+                          <path d="m9 4 4 4-4 4" />
+                        </svg>
+                      </button>
+                    ) : (
+                      <span className="text-xs">{label(r)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </Field>
           )}
           <Field title="Phương pháp">
@@ -86,15 +180,7 @@ export function ChangeDetail({ change }: { change: ChangeView | null }) {
               </ul>
             )}
           </Field>
-          {change.verify_notes.length > 0 && (
-            <Field title="Ghi chú kiểm chứng">
-              <ul className="list-disc space-y-1 pl-5">
-                {change.verify_notes.map((n, i) => (
-                  <li key={i}>{n}</li>
-                ))}
-              </ul>
-            </Field>
-          )}
+          {change.verify_notes.length > 0 && <Notes notes={change.verify_notes} />}
         </div>
       </div>
     </section>

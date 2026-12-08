@@ -1,4 +1,4 @@
-import { CHIP, LABEL_STYLE } from '../styles'
+import { CHIP, FOCUS_RING, LABEL_STYLE } from '../styles'
 import type { Label } from '../types'
 import { shortId } from '../utils/changes'
 
@@ -38,18 +38,29 @@ export function NoLabelChip() {
   return <span className={`${CHIP} border-error bg-error-soft text-error`}>Không có nhãn</span>
 }
 
-export function IndirectFlag({ viaRefs = [] }: { viaRefs?: string[] }) {
-  return (
-    <span className={`${FLAG} bg-indirect text-on-indirect`}>
+/** A button when onClick is given (never inside another button, e.g. a ChangeList row). */
+export function IndirectFlag({ viaRefs = [], onClick, ariaLabel }: { viaRefs?: string[]; onClick?: () => void; ariaLabel?: string }) {
+  const via = viaRefs.map((r) => shortId(r, true)).join(', ')
+  const body = (
+    <>
       <IndirectIcon />
       Gián tiếp
-      {viaRefs.length > 0 && (
-        <span className="font-mono font-normal [overflow-wrap:anywhere]">
-          qua {viaRefs.map((r) => shortId(r, true)).join(', ')}
-        </span>
-      )}
-    </span>
+      {viaRefs.length > 0 && <span className="font-mono font-normal [overflow-wrap:anywhere]">qua {via}</span>}
+    </>
   )
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={ariaLabel}
+        className={`${FLAG} cursor-pointer bg-indirect text-left text-on-indirect transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none ${FOCUS_RING}`}
+      >
+        {body}
+      </button>
+    )
+  }
+  return <span className={`${FLAG} bg-indirect text-on-indirect`}>{body}</span>
 }
 
 export function ErrorFlag() {
