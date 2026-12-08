@@ -16,9 +16,6 @@ export function UploadFirstApp() {
       header={
         result && !replacing ? (
           <>
-            <p className="rounded border border-border bg-muted px-3 py-1 text-sm font-semibold">
-              Kết quả · {result.bundle.doc_pair}
-            </p>
             <button type="button" onClick={() => setReplacing(true)} className={`${HEADER_BUTTON} ml-auto`}>
               Tải lên văn bản khác
             </button>
