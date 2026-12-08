@@ -242,3 +242,10 @@ def test_passive_duoc_before_an_agent_is_not_a_modal_or_a_negation_target():
         for seed in range(10):
             assert swap_modal(text, Random(seed)) is None, text
             assert add_negation(text, Random(seed)) is None, text
+
+
+def test_duoc_before_tu_is_a_complement_not_a_permission():
+    text = "số tín chỉ tích lũy được từ đầu khóa học"
+    for seed in range(10):
+        assert swap_modal(text, Random(seed)) is None, text
+        assert add_negation(text, Random(seed)) is None, text
