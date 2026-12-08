@@ -1,0 +1,51 @@
+﻿doc_pair,node,label,edit,ok (Đ/S),ghi_chu
+synth-p1-basic,d2,MODIFIED_NUMBER,"... ngành, kiểu ngành chính - ngành phụ, kiểu [2 → 3] văn bằng) và được cấu trúc từ các ...",Đ,"Đổi số lượng văn bằng từ 2 thành 3, phù hợp nhãn MODIFIED_NUMBER; câu vẫn có nghĩa, chưa thấy mâu thuẫn trong đoạn trích."
+synth-p1-basic,d3,MODIFIED_NUMBER,"... học phần có khối lượng từ 2 đến [4 → 6] tín chỉ, nội dung được bố trí giảng ...",Đ,
+synth-p1-basic,d6,MODIFIED_OBLIGATION,... học phụ để sinh viên có điều kiện [được → phải] học lại; học bù hoặc học vượt. Mỗi ...,S,Cụm “có điều kiện phải học lại” gượng và xung đột giữa tạo điều kiện và bắt buộc; nên sửa ở mệnh đề quy định trực tiếp.
+synth-p1-basic,d7,MODIFIED_OBLIGATION,... quy hiện hành. 4. Sinh viên nhập học [phải → có thể] được trường cung cấp đầy đủ các thông ...,Đ,
+synth-p1-basic,d8,MODIFIED_OBLIGATION,... trình (hoặc ngành đào tạo). Mỗi sinh viên [được → phải] đăng ký một số nguyện vọng chọn chương ...,Đ,
+synth-p1-basic,d10,MODIFIED_NUMBER,... đó với phòng đào tạo của trường. Có [3 → 1] hình thức đăng ký các học phần sẽ ...,S,"Đổi số hình thức từ 3 thành 1 nhưng theo thông tin người dùng, danh sách bên dưới vẫn có 3 hình thức."
+synth-p1-basic,d11,MODIFIED_OBLIGATION,... Hiệu trưởng quy định thời hạn tối đa [được → phải] rút bớt học phần trong khối lượng học ...,S,"“Thời hạn tối đa phải rút bớt” đổi quyền rút học phần thành nghĩa vụ, không làm rõ điều kiện phát sinh nghĩa vụ; ca thay từ máy móc, nên loại hoặc viết lại."
+synth-p1-basic,d12,MODIFIED_OBLIGATION,... có học phần bắt buộc bị điểm F [phải → có thể] đăng ký học lại học phần đó ở ...,Đ,
+synth-p1-basic,d14,MODIFIED_NUMBER,"... điểm trung bình chung tích lũy đạt dưới [2,00, → 3,00,] nhưng chưa rơi vào trường hợp bị buộc ...",Đ,
+synth-p1-basic,d15,MODIFIED_NUMBER,"... điểm trung bình chung tích lũy không dưới [2,00. → 4,00.] Thời gian nghỉ học tạm thời vì nhu ...",Đ,
+synth-p1-basic,d16,MODIFIED_OBLIGATION,"... viên có quyết định buộc thôi học, trường [phải → có thể] thông báo trả về địa phương nơi sinh ...",Đ,
+synth-p1-basic,d17,MODIFIED_NUMBER,"... điểm trung bình chung học kỳ đạt dưới [2,00 → 3,00] thì phải dừng học thêm chương trình thứ ...",Đ,
+synth-p1-basic,d18,MODIFIED_OBLIGATION,... chuyển trường: a) Sinh viên xin chuyển trường [phải → có thể] làm hồ sơ xin chuyển trường theo quy ...,Đ,
+synth-p1-basic,d19,MODIFIED_NUMBER,... trường hợp và có trọng số không dưới [50%. → 52%.] Việc lựa chọn các hình thức đánh giá ...,Đ,
+synth-p1-basic,d21,MODIFIED_OBLIGATION,... kỳ thi phụ những sinh viên này sẽ [phải → có thể] dự thi tại các kỳ thi kết thúc ...,Đ,
+synth-p1-basic,d22,MODIFIED_NUMBER,"... phần được chấm theo thang điểm 10 (từ [0 → 2] đến 10), làm tròn đến một chữ số ...",S,"Đổi cận dưới của thang điểm 10 từ 0 thành 2, không còn thang 0–10 thông thường; cần sửa đồng bộ các quy định điểm nếu muốn giữ."
+synth-p1-basic,d23,MODIFIED_NUMBER,... công thức sau và được làm tròn đến [2 → 3] chữ số thập phân: Trong đó: A là ...,Đ,
+synth-p1-basic,d24,MODIFIED_OBLIGATION,... với một số ngành đào tạo đòi hỏi [phải → có thể] dành nhiều thời gian cho thí nghiệm hoặc ...,S,"“Đòi hỏi có thể dành nhiều thời gian” làm câu gượng, không còn diễn đạt rõ yêu cầu hay quyền lựa chọn."
+synth-p1-basic,d25,MODIFIED_OBLIGATION,"... giá mỗi đồ án, khóa luận tốt nghiệp [phải → có thể] do ít nhất 2 giảng viên đảm nhiệm. ...",Đ,
+synth-p1-basic,d28,MODIFIED_NUMBER,... các học phần phải thi lại vượt quá [5% → 4%] so với tổng số tín chỉ quy định ...,Đ,
+synth-p1-basic,d29a,MODIFIED_OBLIGATION,... thống tín chỉ của trường. 4. Các trường [ → không] được phép đánh giá và công nhận lẫn ...,Đ,
+synth-p1-xref-0,d2,MODIFIED_NUMBER,... chỉ đối với khoá đại học 6 năm; [150 → 130] tín chỉ đối với khoá đại học 5 ...,Đ,Đổi đúng số tín chỉ; nên kiểm tra tính nhất quán với các mức của khóa học khác.
+synth-p1-xref-1,d27,MODIFIED_NUMBER,"... tích lũy của toàn khóa học đạt từ [2,00 → 4,00] trở lên; d) Thỏa mãn một số yêu ...",Đ,
+synth-p1-xref-2,d10,MODIFIED_NUMBER,"... được xếp hạng học lực bình thường; b) [10 → 12] tín chỉ cho mỗi học kỳ, trừ học ...",Đ,
+synth-p1-xref-3,d2,MODIFIED_NUMBER,"... ngành, kiểu ngành chính - ngành phụ, kiểu [2 → 3] văn bằng) và được cấu trúc từ các ...",Đ,"Đổi số lượng văn bằng từ 2 thành 3, phù hợp nhãn MODIFIED_NUMBER; câu vẫn có nghĩa, chưa thấy mâu thuẫn trong đoạn trích."
+synth-p1-xref-4,d16,MODIFIED_NUMBER,"... đối với sinh viên năm thứ hai, dưới [1,60 → 3,60] đối với sinh viên năm thứ ba hoặc ...",Đ,"Đổi đúng ngưỡng số; 3,60 khá cao, nên kiểm tra tương quan với ngưỡng của các năm học khác."
+synth-p5-basic,d1,MODIFIED_OBLIGATION,... và các đối tượng khác có liên quan [phải → có thể] tuân thủ các quy định tại Quy chế ...,Đ,
+synth-p5-basic,d2,MODIFIED_NUMBER,"... Chương trình đào tạo cấp bằng cử nhân [(125 → (105] ÷ 145 tín chỉ): từ 3,5 năm đến ...",Đ,
+synth-p5-basic,d3,MODIFIED_OBLIGATION,... không đạt một học phần tự chọn sẽ [phải → có thể] học lại học phần đó hoặc có thể ...,Đ,
+synth-p5-basic,d5,MODIFIED_NUMBER,"... giảng viên cơ hữu giảng dạy tối thiểu [70% → 69%] nội dung, khối lượng chương trình đào tạo; ...",Đ,
+synth-p5-basic,d6,MODIFIED_OBLIGATION,... hình thức đào tạo. Kế hoạch học kỳ [phải → có thể] được xây dựng và công bố kịp thời ...,Đ,
+synth-p5-basic,d7,MODIFIED_NUMBER,... kỳ học cuối khoá) và không vượt quá [30 → 32] tín chỉ. 3. Rút bớt học phần đã ...,Đ,
+synth-p5-basic,d8,MODIFIED_NUMBER,... viên phải tham gia học tập tối thiểu [80% → 82%] số tiết của các học phần cả lý ...,Đ,
+synth-p5-basic,d9,MODIFIED_OBLIGATION,... với mục tiêu đào tạo của ngành học. [Được → Phải] đóng góp ý kiến về các nội dung: ...,Đ,
+synth-p5-basic,d10,MODIFIED_NUMBER,... một hội đồng chuyên môn gồm ít nhất [3 → 5] thành viên; b) Hình thức bảo vệ và ...,Đ,
+synth-p5-basic,d12,MODIFIED_NUMBER,... nợ đọng từ đầu khóa học vượt quá [24. → 26.] b) Số lần cảnh báo kết quả học ...,Đ,
+synth-p5-basic,d13,MODIFIED_NUMBER,"... được công nhận, chuyển đổi không vượt quá [50% → 51%] khối lượng học tập tối thiểu của chương ...",Đ,
+synth-p5-basic,d14,MODIFIED_NUMBER,"... đăng ký, sinh viên còn nợ tối đa [10% → 12%] tổng số tín chỉ quy định cho toàn ...",Đ,
+synth-p5-basic,d15,MODIFIED_NUMBER,... mỗi đồ án hoặc khóa luận có từ [3-7 → 1-7] giảng viên; 2. Điểm của đồ án tốt ...,Đ,Đổi đúng khoảng số lượng; cần kiểm tra ngữ cảnh đầy đủ xem nhóm 1 giảng viên có được phép hay mâu thuẫn với quy định về hội đồng.
+synth-p5-basic,d16,MODIFIED_NUMBER,"... sẽ tổ chức xét tốt nghiệp tối thiểu [4 → 6] đợt cho sinh viên, học viên các hệ ...",Đ,
+synth-p5-basic,d17,MODIFIED_OBLIGATION,"... nguyện vọng nghỉ học tạm thời, thôi học [phải → có thể] làm đơn gửi Hiệu trưởng (thông qua phòng ...",Đ,
+synth-p5-basic,d20,MODIFIED_OBLIGATION,... ở chương trình thứ nhất; b) Sinh viên [được → phải] đăng ký học chương trình thứ hai sớm ...,Đ,
+synth-p5-basic,d21,MODIFIED_OBLIGATION,... động hợp pháp ở Việt Nam thì bằng [phải → có thể] được công nhận theo quy định cả Bộ ...,Đ,
+synth-p5-basic,d22,MODIFIED_OBLIGATION,... được xem là tự ý bỏ học và [phải → có thể] chịu xử lý bằng một trong các hình ...,Đ,
+synth-p5-basic,d23,MODIFIED_OBLIGATION,"... chung của Bộ Giáo dục và Đào tạo [phải → có thể] làm hồ sơ xin miễn, giảm nộp cho ...",Đ,
+synth-p5-xref-0,d2,MODIFIED_NUMBER,"... Chương trình đào tạo cấp bằng kỹ sư [(151÷170 → (161÷170] tín chỉ): từ 4,5 năm đến 05 năm. ...",Đ,
+synth-p5-xref-1,d5,MODIFIED_NUMBER,"... giảng viên cơ hữu giảng dạy tối thiểu [70% → 68%] nội dung, khối lượng chương trình đào tạo; ...",Đ,
+synth-p5-xref-2,d13,MODIFIED_NUMBER,"... được công nhận, chuyển đổi không vượt quá [50% → 51%] khối lượng học tập tối thiểu của chương ...",Đ,
+synth-p5-xref-3,d10,MODIFIED_NUMBER,"... tập, bao gồm: A : từ 8,5 đến [10,0; → 11,0;] B+: từ 8,0 đến 8,4 B : từ ...",S,"Điểm A có cận trên 11,0, vượt thang điểm 10 thông thường; cần đối chiếu thang điểm đầy đủ, nên loại nếu dùng thang 10."
+synth-p5-xref-4,d10,MODIFIED_NUMBER,... một hội đồng chuyên môn gồm ít nhất [3 → 4] thành viên; b) Hình thức bảo vệ và ...,Đ,
