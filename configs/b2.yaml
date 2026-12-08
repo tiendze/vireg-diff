@@ -1,7 +1,8 @@
-# B2: ghép a4 + phân loại c2, không verify (verifier và resolver tắt). Giữ split: dev tới bước khóa ở Phase 8.
+# B2: ghép a4 + phân loại c2, không verify (verifier và resolver tắt). Đã khóa split: test ở Phase 8, Task 8.2.
 name: b2
 doc_pairs: [p1, p2, p3, p4, p5]
-split: dev
+split: test
+locked: true
 match: {method: a4, level: khoan, threshold: 0.96}
 classify: {method: c2, fewshot: configs/fewshot/c2.yaml}
 verify: {verifier: false, resolver: false}

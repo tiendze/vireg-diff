@@ -1,6 +1,8 @@
 # c0 end-to-end: đọc pairs.jsonl của config ghép tốt nhất (a4, Phase 3) qua match_from.
 name: c0_e2e
 doc_pairs: [p1, p2, p3, p4, p5]
+split: test
+locked: true
 match: {method: none, level: khoan}
 classify: {method: c0, match_from: a4}
 verify: {}

@@ -6,6 +6,8 @@
 # 49.152 token cần khoảng 9 GiB, chia cho 2 GPU.
 name: b1
 doc_pairs: [p1, p2, p3, p4, p5]
+split: test
+locked: true
 match: {method: none, level: khoan}
 classify: {method: b1}
 verify: {}

@@ -1,6 +1,8 @@
 # C2: few-shot (chỉ lấy từ dev, configs/fewshot/c2.yaml) + CoT, trên cặp gold (oracle).
 name: c2
 doc_pairs: [p1, p2, p3, p4, p5]
+split: test
+locked: true
 match: {method: none, level: khoan}
 classify: {method: c2, oracle: true, fewshot: configs/fewshot/c2.yaml}
 verify: {}
