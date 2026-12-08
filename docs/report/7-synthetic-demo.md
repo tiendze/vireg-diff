@@ -276,10 +276,9 @@ Kiểm tra `architecture.md`: cây thư mục (mục "Cấu trúc thư mục") �
 2. **Người trình bày chụp 3 ảnh** ở mục 7 vào `docs/report/img/`.
 3. **Kiểm tay 41 dòng MODIFIED** của hai cặp basic (mục 2.8) trước khi báo số cuối cùng.
 4. Sửa lỗi lặp của Qwen 7B và prompt (mục 6) khi làm Phase 8.
-5. `demo/README.md` còn một câu cũ: màn hình hiện số lần trúng cache ("trúng cache 120/120"), trái với quyết định 08/12; sửa khi rà lại README.
-6. Góp ý nhỏ còn để lại từ các vòng review (trong `.superpowers/sdd/phase-7-synthetic-demo/progress.md`, không nằm trong git), tóm tắt:
+5. Góp ý nhỏ còn để lại từ các vòng review (trong `.superpowers/sdd/phase-7-synthetic-demo/progress.md`, không nằm trong git), tóm tắt:
    - Tập tổng hợp: test chấp nhận `NUMBER|OBLIGATION` cho mọi dòng sửa (chưa gắn với loại phép); `doc_pairs` trong config gắn với seed 2026 (chạy lại với seed khác sẽ để lại thư mục cũ); chỉ có 1 ca negation ở p1 và 0 ở p5.
    - API: file JSONL hỏng trong `runs/` trả 500; thông báo 409 lấy đường dẫn bằng cách tách chuỗi sau dấu ": " cuối; phần ghép cặp dùng lại `pairs.jsonl` nên luôn cần `out_full.zip`.
    - Giao diện: font tải từ Google Fonts khi chạy (offline rơi về font hệ thống); `?runs=0` vẫn vào chế độ `runs`; mỗi lần kéo khung đều render lại và ghi `localStorage`; chưa có test jsdom cho luồng sau khi tải lên; phím modifier (Alt+Left) bị chặn ở thanh chia; Resolver "dropped via_ref" / "no valid via_refs" vẫn hiện ở chi tiết kỹ thuật (không xuất hiện trong `runs/full`).
    - Offset trích dẫn là code point (Python) còn JS dùng UTF-16; harmless với tiếng Việt thuộc BMP.
-7. Quyết định cuối: kết quả trên tập nhiễu là bản "synthetic", báo cáo riêng, không thay cho số liệu trên gold thật p1–p5.
+6. Quyết định cuối: kết quả trên tập nhiễu là bản "synthetic", báo cáo riêng, không thay cho số liệu trên gold thật p1–p5.

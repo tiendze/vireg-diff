@@ -70,7 +70,7 @@ Mở http://127.0.0.1:8000 (màn hình tải lên; http://127.0.0.1:8000/?runs �
 - Chỉ hỗ trợ các cặp **p1–p5** đã chạy trên Kaggle. Backend nhận diện cặp văn bản bằng cách so toàn văn đã chuẩn hóa
   của file tải lên với `data/parsed/<cặp>/`.
 - Bước ghép cặp **dùng lại** `runs/<config>/<cặp>/pairs.jsonl` đã có (reranker không có cache); classify và verify đọc
-  kết quả LLM từ `cache/llm/` (màn hình hiện số lần trúng cache, ví dụ "trúng cache 120/120").
+  kết quả LLM từ `cache/llm/` (màn hình chỉ hiện số lượt gọi LLM, không hiện số lần trúng cache; người trình bày nói rõ kết quả LLM lấy từ lần chạy trên Kaggle).
 - Văn bản lạ, tải hai file đảo bên (bản mới vào ô bản cũ), hoặc thiếu kết quả trong cache: demo báo lỗi rõ ràng
   (HTTP 422/409/400 kèm thông báo tiếng Việt) và **không gọi LLM**.
 - Định dạng hỗ trợ: `.docx`, `.html`, `.htm`, `.pdf`, `.txt`; mỗi file tối đa 20 MB.
