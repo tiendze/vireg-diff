@@ -35,6 +35,28 @@ unzip -o out_full.zip 'cache/llm/*'
 unzip -o out_full_14b.zip 'cache/llm/*'
 ```
 
+Trên Windows (PowerShell không có `unzip`), chạy đoạn Python tương đương ở thư mục repo. Nó giữ nguyên quy tắc trên:
+không ghi đè `data/` và `pairs.jsonl` đã có, ghi đè `cache/llm/`:
+
+```powershell
+@'
+import os, zipfile
+def extract(zip_path, want, overwrite):
+    with zipfile.ZipFile(zip_path) as z:
+        for name in z.namelist():
+            if name.endswith("/") or not want(name):
+                continue
+            if overwrite or not os.path.exists(name):
+                z.extract(name, ".")
+extract("data.zip", lambda n: True, overwrite=False)
+extract("out_full.zip", lambda n: n.startswith("runs/full/") and n.endswith("/pairs.jsonl"), overwrite=False)
+extract("out_full.zip", lambda n: n.startswith("cache/llm/"), overwrite=True)
+extract("out_full_14b.zip", lambda n: n.startswith("cache/llm/"), overwrite=True)
+'@ | python -
+```
+
+Sao lưu trên Windows: `Copy-Item -Recurse cache\llm cache\llm.bak`.
+
 **Lưu ý:** sao lưu `cache/llm/` trước khi giải nén. Nếu tải lên trả lỗi 409 hoặc kết quả khác với `?runs`, giải nén lại `cache/llm/` bằng `-o` như trên.
 
 Chế độ `?runs` chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
