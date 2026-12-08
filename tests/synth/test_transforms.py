@@ -249,3 +249,10 @@ def test_duoc_before_tu_is_a_complement_not_a_permission():
     for seed in range(10):
         assert swap_modal(text, Random(seed)) is None, text
         assert add_negation(text, Random(seed)) is None, text
+
+
+def test_passive_duoc_quy_doi_is_not_a_modal_or_a_negation_target():
+    text = "điểm chữ của học phần được quy đổi về điểm số"
+    for seed in range(10):
+        assert swap_modal(text, Random(seed)) is None, text
+        assert add_negation(text, Random(seed)) is None, text

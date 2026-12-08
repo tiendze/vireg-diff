@@ -44,7 +44,7 @@ _AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa"
 _PASSIVE_VERBS = ["ban hành", "thực hiện", "quy định", "áp dụng", "công nhận", "xác định", "cấp",
                   "tính", "đánh giá", "xếp", "xếp hạng", "ghi", "cung cấp", "tổ chức", "bố trí",
                   "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp",
-                  "chấp nhận", "xây dựng", "miễn", "miễn trừ", "giữ"]
+                  "chấp nhận", "xây dựng", "miễn", "miễn trừ", "giữ", "quy đổi"]
 
 
 def _words(words: list[str]) -> str:
