@@ -1,27 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CHIP, FOCUS_RING, LABEL_STYLE } from '../styles'
 import { LABELS, type ChangeView } from '../types'
-import { NO_LABEL, filterChanges, labelCounts, primaryLabel, shortId, type LabelKey } from '../utils/changes'
+import { NO_LABEL, filterChanges, labelCounts, primaryLabel, type LabelKey } from '../utils/changes'
 import { cleanExplanation } from '../utils/explanation'
+import { rowLabel, type Trees } from '../utils/refs'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 
 const ORDER: LabelKey[] = [...LABELS, NO_LABEL]
 
 type Props = {
   changes: ChangeView[]
+  /** the bundle's trees, for clause names; short ids without them */
+  trees?: Trees
   selected: number | null
   onSelect: (index: number) => void
 }
 
-function ids(list: string[]): string {
-  return list.length > 0 ? list.map((id) => shortId(id)).join(', ') : '—'
-}
-
 /** Filterable list of changes. Filters reset when the parent remounts it for another bundle. */
-export function ChangeList({ changes, selected, onSelect }: Props) {
+export function ChangeList({ changes, trees, selected, onSelect }: Props) {
   const [picked, setPicked] = useState<ReadonlySet<LabelKey>>(new Set())
   const [hideUnchanged, setHideUnchanged] = useState(true)
   const counts = useMemo(() => labelCounts(changes), [changes])
+  const clauses = useMemo(() => changes.map((c) => rowLabel(trees, c)), [changes, trees])
   const visible = useMemo(() => filterChanges(changes, picked, hideUnchanged), [changes, picked, hideUnchanged])
   const listRef = useRef<HTMLUListElement>(null)
   const hidden = selected !== null && !visible.some((v) => v.index === selected)
@@ -41,7 +41,7 @@ export function ChangeList({ changes, selected, onSelect }: Props) {
   }
 
   return (
-    <aside aria-label="Danh sách thay đổi" className="flex min-h-0 min-w-0 flex-col border-r border-border bg-card">
+    <aside aria-label="Danh sách thay đổi" className="flex min-h-0 min-w-0 flex-col bg-card">
       <div className="shrink-0 space-y-3 border-b border-border p-4">
         <h2 className="text-sm font-semibold">Lọc theo nhãn chính</h2>
         <div className="flex flex-wrap gap-1">
@@ -116,8 +116,8 @@ export function ChangeList({ changes, selected, onSelect }: Props) {
                     {change.indirect && <IndirectFlag />}
                     {change.error !== null && <ErrorFlag />}
                   </span>
-                  <span className="mt-1.5 block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {ids(change.old_ids)} → {ids(change.new_ids)}
+                  <span title={clauses[index].title} className="mt-1.5 block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    {clauses[index].text}
                   </span>
                   {change.explanation && (
                     <span className="mt-1 line-clamp-2 block text-sm">{cleanExplanation(change.explanation)}</span>

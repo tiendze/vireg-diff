@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangeView, NodeView } from '../types'
-import { findNode, nodeLabel, nodeTargetSpans, refLabel, refSide, resolveRef, type Trees } from './refs'
+import { clauseLabel, findNode, nodeLabel, nodeTargetSpans, refLabel, refSide, resolveRef, rowLabel, type Trees } from './refs'
 
 function node(id: string, level: NodeView['level'], number: string, span: [number, number]): NodeView {
   return { id, level, number, title: '', span }
@@ -67,6 +67,35 @@ describe('labels', () => {
     expect(nodeLabel(trees, 'p1@old/d99/k1')).toBeNull()
     expect(refLabel(trees, 'p1@old/d99/k1')).toBe('d99/k1 · bản cũ')
     expect(refLabel(trees, 'weird')).toBe('weird')
+  })
+})
+
+describe('rowLabel', () => {
+  const ids = (old_ids: string[], new_ids: string[], labels: ChangeView['labels'] = ['REWORDED']) => ({ old_ids, new_ids, labels })
+
+  it('names both sides, with the short ids as the title', () => {
+    expect(rowLabel(trees, ids(['p1@old/d6/k3'], ['p1@new/d6']))).toEqual({ text: 'Khoản 3 Điều 6 → Điều 6', title: 'd6/k3 → d6' })
+  })
+
+  it('shows a label once when both sides read the same', () => {
+    expect(rowLabel(trees, ids(['p1@old/d6'], ['p1@new/d6'])).text).toBe('Điều 6')
+  })
+
+  it('keeps both sides for MOVED, even when they read the same', () => {
+    expect(rowLabel(trees, ids(['p1@old/d6'], ['p1@new/d6'], ['MOVED'])).text).toBe('Điều 6 → Điều 6')
+    expect(rowLabel(trees, ids(['p1@old/d6'], ['p1@new/d6'], ['REWORDED', 'MOVED'])).text).toBe('Điều 6 → Điều 6')
+  })
+
+  it('marks an empty side', () => {
+    expect(rowLabel(trees, ids([], ['p1@new/d6']))).toEqual({ text: '— (không có ở bản cũ) → Điều 6', title: '— → d6' })
+    expect(rowLabel(trees, ids(['p1@old/d16'], [])).text).toBe('Điều 16 → — (không có ở bản mới)')
+  })
+
+  it('joins several ids and falls back to the short id for a missing node', () => {
+    expect(rowLabel(trees, ids(['p1@old/d6/k3', 'p1@old/d99'], ['p1@new/d7'])).text).toBe('Khoản 3 Điều 6, d99 → d7')
+    expect(clauseLabel(trees, 'p1@old/d99/k1')).toBe('d99/k1')
+    expect(clauseLabel(undefined, 'p1@old/d6')).toBe('d6')
+    expect(rowLabel(undefined, ids(['p1@old/d6'], ['p1@new/d6'])).text).toBe('d6')
   })
 })
 

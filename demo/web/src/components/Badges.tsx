@@ -1,6 +1,7 @@
 import { CHIP, FOCUS_RING, LABEL_STYLE } from '../styles'
 import type { Label } from '../types'
 import { shortId } from '../utils/changes'
+import { sidedLabel, type Trees } from '../utils/refs'
 
 const FLAG = 'inline-flex items-center gap-1 rounded px-2 text-xs font-semibold'
 
@@ -38,14 +39,26 @@ export function NoLabelChip() {
   return <span className={`${CHIP} border-error bg-error-soft text-error`}>Không có nhãn</span>
 }
 
-/** A button when onClick is given (never inside another button, e.g. a ChangeList row). */
-export function IndirectFlag({ viaRefs = [], onClick, ariaLabel }: { viaRefs?: string[]; onClick?: () => void; ariaLabel?: string }) {
-  const via = viaRefs.map((r) => shortId(r, true)).join(', ')
+type IndirectProps = {
+  viaRefs?: string[]
+  /** the bundle's trees, to name the via_refs ("Điều 16 · bản cũ"); short ids without them */
+  trees?: Trees
+  onClick?: () => void
+  ariaLabel?: string
+}
+
+/** A button when onClick is given (never inside another button, e.g. a ChangeList row). The short ids are the tooltip. */
+export function IndirectFlag({ viaRefs = [], trees, onClick, ariaLabel }: IndirectProps) {
+  const via = viaRefs.map((r) => sidedLabel(trees, r)).join(', ')
   const body = (
     <>
       <IndirectIcon />
       Gián tiếp
-      {viaRefs.length > 0 && <span className="font-mono font-normal [overflow-wrap:anywhere]">qua {via}</span>}
+      {viaRefs.length > 0 && (
+        <span title={viaRefs.map((r) => shortId(r, true)).join(', ')} className="font-normal [overflow-wrap:anywhere]">
+          qua {via}
+        </span>
+      )}
     </>
   )
   if (onClick) {

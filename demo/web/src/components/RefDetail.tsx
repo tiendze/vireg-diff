@@ -1,13 +1,8 @@
 import { FOCUS_RING, SIDE_NAME } from '../styles'
 import type { ChangeView } from '../types'
-import { shortId } from '../utils/changes'
-import { refLabel, type NodeTarget, type Trees } from '../utils/refs'
+import { refLabel, rowLabel, type NodeTarget, type Trees } from '../utils/refs'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 import { BackButton, Field } from './ChangeDetail'
-
-function ids(list: string[]): string {
-  return list.length > 0 ? list.map((id) => shortId(id)).join(', ') : '—'
-}
 
 type Props = {
   target: NodeTarget
@@ -43,6 +38,7 @@ export function RefDetail({ target, trees, changes, onSelect, onBack }: Props) {
             <ul className="space-y-2">
               {target.related.map((index) => {
                 const c = changes[index]
+                const clauses = rowLabel(trees, c)
                 return (
                   <li key={index}>
                     <button
@@ -55,8 +51,8 @@ export function RefDetail({ target, trees, changes, onSelect, onBack }: Props) {
                         {c.indirect && <IndirectFlag />}
                         {c.error !== null && <ErrorFlag />}
                       </span>
-                      <span className="mt-1.5 block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                        {ids(c.old_ids)} → {ids(c.new_ids)}
+                      <span title={clauses.title} className="mt-1.5 block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                        {clauses.text}
                       </span>
                     </button>
                   </li>

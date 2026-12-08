@@ -6,6 +6,7 @@ import { ChangeDetail } from './ChangeDetail'
 import { ChangeList } from './ChangeList'
 import { DocPane } from './DocPane'
 import { RefDetail } from './RefDetail'
+import { Splitter } from './Splitter'
 import { UploadPanel } from './UploadPanel'
 import { UploadFirstApp } from '../UploadFirstApp'
 
@@ -83,7 +84,10 @@ describe('component markup (smoke)', () => {
       createElement(ChangeDetail, { change, trees: { old: tree('old'), new: tree('new') }, onFollowRef: () => {}, onBack: () => {} }),
     )
     expect(html).toContain('Điều 16 · bản cũ')
-    expect(html).toContain('aria-label="Gián tiếp qua old:d16, đi tới Điều 16 · bản cũ"')
+    expect(html).toContain('aria-label="Gián tiếp qua Điều 16 · bản cũ; đi tới điều khoản được dẫn chiếu"')
+    expect(html).toContain('title="old:d16"')
+    // d2 is not in these trees: the short id stands in
+    expect(html).toContain('Bản cũ: <span title="d2">d2</span>')
     expect(html).toContain('Quay lại thay đổi trước')
     expect(html.match(/<button/g)).toHaveLength(3)
   })
@@ -105,17 +109,56 @@ describe('component markup (smoke)', () => {
     expect(html).toContain('Điều khoản được dẫn chiếu: Điều 6 · bản cũ')
     expect(html).toContain('1. Khoản một.')
     expect(html).toContain('RWD')
-    expect(html).toContain('d6/k1 → d6/k1')
+    // d6/k1 is not in the trees: the short id, once, since both sides read the same
+    expect(html).toContain('title="d6/k1 → d6/k1"')
+    expect(html).toContain('>d6/k1</span>')
     expect(html).not.toContain('Quay lại')
   })
 
   it('ChangeList shows an UNCHANGED change that has an error', () => {
     const html = renderToStaticMarkup(createElement(ChangeList, { changes: [change], selected: null, onSelect: () => {} }))
     expect(html).toContain('Hiển thị 1 / 1 thay đổi')
-    expect(html).toContain('d2 → d2')
+    expect(html).toMatch(/title="d2 → d2"[^>]*>d2<\/span>/)
     expect(html).toContain('border-l-error')
     expect(html).toContain('bg-error text-on-error')
     expect(html).toMatch(/<\/svg>Lỗi<\/span>/)
+  })
+
+  it('ChangeList and ChangeDetail name the clauses from the trees, keeping the short ids as tooltips', () => {
+    const tree = (side: 'old' | 'new'): TreeView => ({
+      text: '',
+      nodes: [
+        { id: `p1@${side}/d2`, level: 'dieu', number: '2', title: '', span: [0, 0] },
+        { id: `p1@${side}/d2/k1`, level: 'khoan', number: '1', title: '', span: [0, 0] },
+      ],
+    })
+    const trees = { old: tree('old'), new: tree('new') }
+    const moved: ChangeView = { ...change, old_ids: ['p1@old/d2/k1'], new_ids: ['p1@new/d2/k1'], labels: ['MOVED'], error: null }
+    const list = renderToStaticMarkup(createElement(ChangeList, { changes: [change, moved], trees, selected: null, onSelect: () => {} }))
+    expect(list).toMatch(/title="d2 → d2"[^>]*>Điều 2<\/span>/)
+    expect(list).toMatch(/title="d2\/k1 → d2\/k1"[^>]*>Khoản 1 Điều 2 → Khoản 1 Điều 2<\/span>/)
+    const detail = renderToStaticMarkup(createElement(ChangeDetail, { change: moved, trees }))
+    expect(detail).toContain('Bản cũ: <span title="d2/k1">Khoản 1 Điều 2</span> · Bản mới:')
+    expect(detail).toContain('<span title="d2">Điều 2</span>')
+  })
+
+  it('Splitter is a focusable separator with its value and limits', () => {
+    const html = renderToStaticMarkup(
+      createElement(Splitter, {
+        orientation: 'vertical',
+        label: 'Độ rộng',
+        value: 50.4,
+        min: 25,
+        max: 75,
+        onChange: () => {},
+        onReset: () => {},
+        container: { current: null },
+      }),
+    )
+    for (const text of ['role="separator"', 'aria-orientation="vertical"', 'aria-valuenow="50"', 'aria-valuemin="25"',
+      'aria-valuemax="75"', 'tabindex="0"', 'cursor-col-resize', 'w-2']) {
+      expect(html).toContain(text)
+    }
   })
 
   it('UploadPanel on the landing screen has a heading, two labelled inputs and no cancel button', () => {

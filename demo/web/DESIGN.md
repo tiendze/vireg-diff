@@ -66,7 +66,7 @@ Hai cờ này phải nổi hơn chip nhãn, nên dùng nền đặc, chữ trắ
 
 | Cờ | Ký hiệu + chữ | Nền | Chữ | Tương phản | Token |
 |---|---|---|---|---|---|
-| Thay đổi gián tiếp | biểu tượng mũi tên rẽ (SVG) + `Gián tiếp` (kèm `via_refs` ngay sau) | `#1D4ED8` | `#FFFFFF` | 6.7:1 | `indirect` / `on-indirect` |
+| Thay đổi gián tiếp | biểu tượng mũi tên rẽ (SVG) + `Gián tiếp` (kèm tên điều khoản trong `via_refs` ngay sau) | `#1D4ED8` | `#FFFFFF` | 6.7:1 | `indirect` / `on-indirect` |
 | Lỗi schema LLM | biểu tượng tam giác cảnh báo (SVG) + `Lỗi` | `#B91C1C` | `#FFFFFF` | 6.47:1 | `error` / `on-error` |
 
 - Biểu tượng là SVG nội tuyến tự vẽ trong `src/components/Badges.tsx` (cỡ 14px, nét 1.75, `stroke="currentColor"`,
@@ -87,6 +87,28 @@ Hai cờ này phải nổi hơn chip nhãn, nên dùng nền đặc, chữ trắ
 - **Đoạn chồng nhau hoặc kề nhau:** `segments()` đã gộp chúng thành một đoạn liền, nên trên màn hình chỉ thấy **một** khối tô
   liên tục, không có chỗ đậm hơn ở phần chồng và không có khe giữa hai đoạn kề. Câu trích dẫn có `char_start = char_end = -1`
   (không định vị được) bị bỏ khi tô, nhưng vẫn in nguyên văn trong danh sách trích dẫn của thẻ.
+
+## Tên điều khoản
+
+- Hiển thị tên đọc được ("Khoản 1 Điều 2") thay cho id ngắn ("d2/k1"). Tên lấy từ cây văn bản trong bundle, qua các hàm
+  trong `src/utils/refs.ts`: `clauseLabel` (một id), `rowLabel` (dòng trong danh sách), `sidedLabel` (kèm "· bản cũ" khi
+  chỗ đó chưa có tên bản). Không tìm thấy node thì dùng id ngắn.
+- Dòng thay đổi: "Khoản 1 Điều 2 → Khoản 1 Điều 3". Hai bên đọc giống nhau thì in một lần, trừ `MOVED` (vẫn in cả hai).
+  Bên rỗng in "— (không có ở bản cũ)" hoặc "— (không có ở bản mới)". Nhiều id nối bằng ", ".
+- Id ngắn luôn còn trong `title` (tooltip) cho người xem kỹ thuật. Ghi chú kiểm chứng vẫn dùng id ngắn.
+- Tên điều khoản dùng font thường; `font-mono` chỉ dành cho mã nhãn, id và tên phương pháp.
+
+## Thanh chia (Splitter)
+
+- Ba ranh giới kéo được bằng chuột (`src/components/Splitter.tsx`): danh sách | vùng phải (tối thiểu 14rem, tối đa 40% bề rộng),
+  bản cũ | bản mới (mỗi bên ít nhất 25%), hàng văn bản | chi tiết (mỗi phần ít nhất 20% chiều cao).
+- Mỗi thanh là một track lưới 1px màu `border` (thay cho viền cũ), khi hover, kéo hoặc focus đổi sang `primary`.
+  Vùng bấm rộng 8px, nằm trên vạch và lấn sang phải (hoặc xuống dưới) để không che thanh cuộn của khung bên trái.
+  Con trỏ `col-resize` / `row-resize`; trong lúc kéo `body` bị tắt chọn chữ.
+- Bàn phím: `role="separator"` có `aria-valuenow/min/max` (tính theo %), mũi tên trái/phải hoặc lên/xuống dời 2%
+  (Shift: 10%), Home/End về giới hạn, nhấp đúp về mặc định. Vòng focus dùng `FOCUS_RING`.
+- Mặc định bằng bố cục cũ (danh sách 18rem, 21rem từ `xl`; hai cột 1:1; hàng 3:2). Kích thước lưu trong `localStorage`
+  khóa `vireg-demo-layout`; khi đọc lại, giá trị sai bị bỏ qua, giá trị ngoài giới hạn bị kẹp lại (`src/utils/layout.ts`).
 
 ## Font
 

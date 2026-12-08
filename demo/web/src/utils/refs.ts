@@ -51,6 +51,40 @@ export function refLabel(trees: Trees, id: string): string {
   return side === null ? name : `${name} · ${SIDE_NAME[side].toLowerCase()}`
 }
 
+/** "Khoản 1 Điều 2", or the short id when the node is missing (or there are no trees). */
+export function clauseLabel(trees: Trees | undefined, id: string): string {
+  return (trees && nodeLabel(trees, id)) || shortId(id)
+}
+
+/** clauseLabel with the side: refLabel, or "old:d2/k1" without trees. For places that do not show the side otherwise. */
+export function sidedLabel(trees: Trees | undefined, id: string): string {
+  return trees ? refLabel(trees, id) : shortId(id, true)
+}
+
+/** Clause names joined with ", "; null for none. */
+export function clauseList(trees: Trees | undefined, ids: string[]): string | null {
+  return ids.length > 0 ? ids.map((id) => clauseLabel(trees, id)).join(', ') : null
+}
+
+/** Short ids joined with ", ", "—" for none: the technical tooltip. */
+export function shortIds(ids: string[]): string {
+  return ids.length > 0 ? ids.map((id) => shortId(id)).join(', ') : '—'
+}
+
+/**
+ * A change's clauses for a list row: "Khoản 1 Điều 2 → Khoản 1 Điều 3", once when both sides read the same
+ * (except MOVED, where the move is the point), "— (không có ở bản cũ)" for an empty side.
+ * title holds the short ids.
+ */
+export function rowLabel(trees: Trees | undefined, change: Pick<ChangeView, 'old_ids' | 'new_ids' | 'labels'>): { text: string; title: string } {
+  const old = clauseList(trees, change.old_ids)
+  const now = clauseList(trees, change.new_ids)
+  const title = `${shortIds(change.old_ids)} → ${shortIds(change.new_ids)}`
+  if (old !== null && old === now && !change.labels.includes('MOVED')) return { text: old, title }
+  const side = (s: string | null, name: string) => s ?? `— (không có ở ${name.toLowerCase()})`
+  return { text: `${side(old, SIDE_NAME.old)} → ${side(now, SIDE_NAME.new)}`, title }
+}
+
 function touches(change: ChangeView, id: string): boolean {
   return [...change.old_ids, ...change.new_ids].some((x) => x === id || x.startsWith(`${id}/`))
 }

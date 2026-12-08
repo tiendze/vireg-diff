@@ -4,7 +4,7 @@ import type { ChangeView } from '../types'
 import { shortId } from '../utils/changes'
 import { cleanExplanation } from '../utils/explanation'
 import { describeNote } from '../utils/notes'
-import { refLabel, type Trees } from '../utils/refs'
+import { clauseLabel, clauseList, shortIds, sidedLabel, type Trees } from '../utils/refs'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 
 export function Field({ title, children }: { title: string; children: ReactNode }) {
@@ -31,10 +31,6 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       Quay lại thay đổi trước
     </button>
   )
-}
-
-function ids(list: string[]): string {
-  return list.length > 0 ? list.map((id) => shortId(id)).join(', ') : '—'
 }
 
 function Notes({ notes }: { notes: string[] }) {
@@ -87,9 +83,10 @@ export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
     )
   }
 
-  const label = (id: string) => (trees ? refLabel(trees, id) : shortId(id, true))
+  const label = (id: string) => sidedLabel(trees, id)
   const firstRef = change.via_refs[0]
   const flagTarget = onFollowRef && firstRef !== undefined ? firstRef : null
+  const via = change.via_refs.map(label).join(', ')
 
   return (
     <section aria-label="Chi tiết thay đổi" className="min-h-0 overflow-y-auto bg-background p-6">
@@ -106,11 +103,14 @@ export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
         {change.indirect && (
           <IndirectFlag
             viaRefs={change.via_refs}
+            trees={trees}
             onClick={flagTarget === null ? undefined : () => onFollowRef?.(flagTarget)}
             ariaLabel={
               flagTarget === null
                 ? undefined
-                : `Gián tiếp qua ${change.via_refs.map((r) => shortId(r, true)).join(', ')}, đi tới ${label(flagTarget)}`
+                : change.via_refs.length === 1
+                  ? `Gián tiếp qua ${via}; đi tới điều khoản được dẫn chiếu`
+                  : `Gián tiếp qua ${via}; đi tới ${label(flagTarget)}`
             }
           />
         )}
@@ -130,8 +130,9 @@ export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
             {change.explanation ? <p className="leading-relaxed">{cleanExplanation(change.explanation)}</p> : <p className="text-muted-foreground">(không có)</p>}
           </Field>
           <Field title="Điều khoản">
-            <p className="font-mono text-xs">
-              {SIDE_NAME.old}: {ids(change.old_ids)} · {SIDE_NAME.new}: {ids(change.new_ids)}
+            <p>
+              {SIDE_NAME.old}: <span title={shortIds(change.old_ids)}>{clauseList(trees, change.old_ids) ?? '—'}</span> · {SIDE_NAME.new}:{' '}
+              <span title={shortIds(change.new_ids)}>{clauseList(trees, change.new_ids) ?? '—'}</span>
             </p>
           </Field>
           {change.via_refs.length > 0 && (
@@ -175,7 +176,7 @@ export function ChangeDetail({ change, trees, onFollowRef, onBack }: Props) {
                   <li key={i} className="rounded border border-border bg-card p-3">
                     <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                       <span className="font-semibold text-foreground">{SIDE_NAME[c.side]}</span>
-                      <span className="font-mono">{shortId(c.node_id)}</span>
+                      <span title={shortId(c.node_id)}>{clauseLabel(trees, c.node_id)}</span>
                       {c.char_start < 0 && <span className="italic">không định vị được</span>}
                     </p>
                     <blockquote className="mt-1 border-l-2 border-border pl-3 leading-relaxed">“{c.quote}”</blockquote>
