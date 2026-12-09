@@ -21,7 +21,7 @@ Trên toàn bộ test: F1_REWORDED B0 0.067, Full 0.233 (`tables.md › Phân lo
 
 **Điểm bất lợi, phải nói rõ.**
 - Trên tập dễ (số hiệu giữ nguyên), diff ghép hoàn hảo: B0 easy F1 ghép 1.000, Full easy 0.886 (`tables.md › Ghép cặp › b0/easy/F1`, `full/easy/F1`).
-- Nếu cho sẵn cặp gold (oracle), luật C0 nhận REWORDED **tốt hơn** LLM C2: hard F1_REWORDED c0 0.462, c2 0.350; all c0 0.354, c2 0.340 (`tables.md › Phân loại › c0/hard`, `c2/hard`, `c0/all`, `c2/all`). Với cặp của A4 cũng vậy: c0_e2e hard 0.429, c2_e2e hard 0.222.
+- Nếu cho sẵn cặp gold (oracle), trên tập khó luật C0 nhận REWORDED **tốt hơn** LLM C2: hard F1_REWORDED c0 0.462, c2 0.350; all c0 0.354, c2 0.340 (`tables.md › Phân loại › c0/hard`, `c2/hard`, `c0/all`, `c2/all`). Với cặp của A4 cũng vậy: c0_e2e hard 0.429, c2_e2e hard 0.222. Trên toàn bộ test chênh lệch không đáng kể (0.354 so với 0.340). Trên tập dễ thì ngược lại, LLM tốt hơn: c0 easy 0.129, c2 easy 0.286; c0_e2e easy 0.148, c2_e2e easy 0.286 (`tables.md › Phân loại › c0/easy`, `c2/easy`, `c0_e2e/easy`, `c2_e2e/easy`/F1_REWORDED).
 - Tách theo từng bước (`tables.md › Phân loại › */all/macro-F1`): b0 0.258 → c0_e2e 0.429 (chỉ thay ghép A0 bằng A4, vẫn dùng luật) → c2_e2e 0.521 (thay luật bằng LLM). Phần lớn mức tăng đến từ ghép cặp.
 - Vậy điểm yếu của diff nằm ở bước **ghép cặp**, không phải ở việc nhận ra câu viết lại. Lợi thế của LLM là ở các nhãn ngữ nghĩa khác: macro-F1 oracle c0 0.451, c1 0.546, c2 0.602 (`tables.md › Phân loại › c0/all`, `c1/all`, `c2/all`/macro-F1).
 - Lớp REWORDED vẫn yếu ở mọi config (Full 0.233). Đây là lớp khó nhất của hệ thống.
@@ -41,7 +41,7 @@ Trên toàn bộ test: F1_REWORDED B0 0.067, Full 0.233 (`tables.md › Phân lo
 | latency_ms | 6686734 (≈ 111 phút) | 764366 (≈ 12.7 phút) | cùng mục |
 
 - So sánh công bằng hơn về trích dẫn (cả hai không có Verifier): B1 0.292, B2 0.925 (`tables.md › Phát hiện, trích dẫn, chi phí › b2/all/cit_valid`).
-- **Token: B1 rẻ hơn.** Tổng token B1 khoảng 180k, Full khoảng 720k (gấp khoảng 4 lần). Lý do: Full gửi từng cặp riêng kèm few-shot và CoT.
+- **Token: B1 rẻ hơn.** Tổng token B1 khoảng 180k, Full khoảng 720k (gấp khoảng 4 lần). Lý do: Full gửi từng cặp riêng kèm few-shot và CoT. Gần như toàn bộ token của Full nằm ở bước classify: B2 (classify, không verify) 602831 + 80401 = 683232 token, phần verify chỉ thêm 32272 + 4802 = 37074 (khoảng 5%; `tables.md › Phát hiện, trích dẫn, chi phí › b2/all`, `full/all`). Riêng few-shot + CoT làm prompt tăng hơn gấp đôi: c1 (zero-shot) 327288 so với c2 (few-shot + CoT) 737243 prompt_tok trên cùng cặp oracle (`tables.md › Phát hiện, trích dẫn, chi phí › c1/all`, `c2/all`/prompt_tok).
 - **Thời gian: B1 chậm hơn khoảng 9 lần**, dù chạy trên 2×T4 (Full chạy 1×T4). Phần cứng không như nhau nên so sánh này chỉ mang tính tham khảo; Nguyên nhân có thể là output dài (`max_tokens` 16384) trên ngữ cảnh rất dài; nhóm chưa đo tách riêng.
 - B1 có 1 thay đổi trùng (`n_duplicate_changes` = 1, `runs/b1/metrics.json`).
 - B1 dùng 14B, còn bước classify của Full dùng 7B (verify dùng 14B). So sánh không cùng model, và lệch về phía có lợi cho B1, nhưng B1 vẫn thua.
@@ -80,6 +80,7 @@ Con trỏ: `tables.md › Ghép cặp › a0..a4/hard/R@1` và `/F1`.
 | Gián tiếp R / P (synth, all, n=141) | 0.000 / 0.000 | 0.273 / 0.750 | `tables.md › Gián tiếp › synth_b2/all`, `synth_full/all` |
 | cit_valid (synth, all) | 0.973 (cit_n 632) | 1.000 (cit_n 626) | `tables.md › Phát hiện, trích dẫn, chi phí › synth_b2/all`, `synth_full/all` |
 
+- Gián tiếp 0.000 của B2 (và synth_b2) cũng là **hệ quả của thiết kế**: B2 không có Resolver nên không bao giờ gán `indirect = true`. Bằng chứng là R/P của Full tự nó (thấp ở tập khó), không phải khoảng cách so với B2.
 - cit_valid 1.000 của Full là **hệ quả của thiết kế**: Verifier chỉ giữ trích dẫn qua `citation_ok`, cùng định nghĩa với metric (`docs/report/6-agent.md` mục 2.1). Bằng chứng thật là Verifier **sửa** được trích dẫn thay vì bỏ: thật 61 tìm lại + 13 sửa bằng LLM, chỉ 1 bị loại (cit_n 864 → 863); synth 6 + 9, 6 bị loại (mục 4.2).
 - Cột `n` của mục Gián tiếp là số dòng gold có `has_crossref`, không phải số ca dương. Số ca gold dương (`indirect = true`) đếm từ gold: thật 13/111, synth 11/141 (script ở mục 4.3). Vậy thật: R 0.385 = 5/13, P 0.714 = 5/7; synth: R 0.273 = 3/11, P 0.750 = 3/4. **Cỡ mẫu rất nhỏ**, chênh một ca là đổi nhiều điểm.
 - Trên tập khó thật, Resolver gần như không bắt được: R 0.111 (1/9), P 0.333.
@@ -126,7 +127,7 @@ Trên synth, cả 11 ca dương đều là ứng viên; agent chỉ kết luận
 
 Kết luận: trên dữ liệu thật, recall bị chặn chủ yếu bởi các bước trước (ghép, phân loại); trên synth, bởi quyết định của agent.
 
-Script (chỉ đọc file; lưu ngoài repo, chép nội dung các khối dưới đây ra file rồi chạy ở gốc repo):
+Dữ liệu đầu vào đều có trong repo: `runs/b2/`, `runs/full/` (commit `ae103fe`, "exp: b2 and full run artifacts behind the test numbers"), `runs/synth_b2/`, `runs/synth_full/`, `gold/`. Script (chỉ đọc file; chép nội dung các khối dưới đây ra file rồi chạy ở gốc repo):
 
 ```
 python agent_stats.py runs/full runs/b2
