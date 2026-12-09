@@ -15,11 +15,11 @@ Số test lấy từ `docs/report/tables.md` (chấm một lần sau tag `config
 | Dựng cặp từ ứng viên, nối A0–A4 vào CLI | `36f9429` | imneit06 |
 | Chỉnh ngưỡng A4 (`vireg/matching/tune.py`), sửa quyền ghi cache trên Windows | `f0d5721` | imneit06 |
 | Kết quả A0–A4 trên dev (p1–p3) | `b273e7c` | imneit06 |
-| Reranker dùng chữ của Khoản không kèm tiêu đề Điều; ngưỡng 0,95 | `deaf255` | tiendze |
-| Mở rộng A0–A4 sang p1–p5, chỉnh lại ngưỡng A4 = 0,96 trên dev 50 dòng | `0354a6f` | tiendze |
+| Reranker dùng chữ của Khoản không kèm tiêu đề Điều; ngưỡng 0.95 | `deaf255` | tiendze |
+| Mở rộng A0–A4 sang p1–p5, chỉnh lại ngưỡng A4 = 0.96 trên dev 50 dòng | `0354a6f` | tiendze |
 | Kết quả A0–A4 trên test | `adb5ab8` (có `Co-authored-by: imneit06`) | tiendze |
 
-Ghi chú: `5-evaluation.md` mục 5.2 ghi việc mở rộng sang p1–p5 và chỉnh ngưỡng 0,96 là của TV-Ghép cặp; commit `0354a6f` do tiendze tạo. Lượt chấm test do trưởng nhóm chạy: chỉ chạy `evaluate` trên `pairs.jsonl` đã commit, vì code ghép không đổi từ lúc đó (thông điệp commit `adb5ab8`).
+Ghi chú: `5-evaluation.md` mục 5.2 ghi việc mở rộng sang p1–p5 và chỉnh ngưỡng 0.96 là của TV-Ghép cặp; commit `0354a6f` do tiendze tạo. Lượt chấm test do trưởng nhóm chạy: chỉ chạy `evaluate` trên `pairs.jsonl` đã commit, vì code ghép không đổi từ lúc đó (thông điệp commit `adb5ab8`).
 
 ## 2. Phương pháp
 
@@ -31,15 +31,15 @@ Ghi chú: `5-evaluation.md` mục 5.2 ghi việc mở rộng sang p1–p5 và ch
 | A1 | BM25 trên văn bản đã tách từ bằng pyvi | `bm25.py`, `tokenize.py` |
 | A2 | Cosine của embedding `BAAI/bge-m3` (có cache embedding trên đĩa) | `dense.py` |
 | A3 | Reciprocal Rank Fusion của A1 và A2, `rrf_k` = 60 | `fusion.py` |
-| A4 | Chấm lại `top_k` = 5 ứng viên của A3 bằng `BAAI/bge-reranker-v2-m3`, bỏ cặp hạng 1 có điểm dưới ngưỡng 0,96 | `rerank.py` |
+| A4 | Chấm lại `top_k` = 5 ứng viên của A3 bằng `BAAI/bge-reranker-v2-m3`, bỏ cặp hạng 1 có điểm dưới ngưỡng 0.96 | `rerank.py` |
 
 **Dựng cặp** (`vireg/matching/assemble.py`): mỗi node cũ nhận ứng viên hạng 1 (A4: chỉ khi điểm ≥ ngưỡng); nhiều node cũ cùng chọn một node mới thì thành một cặp gộp; node cũ chọn một mình thì được thêm tối đa một ứng viên hạng 2 để biểu diễn ca tách (khi ứng viên đó chưa ai nhận và node này có điểm cao nhất với nó). Node cũ không có cặp thành `DELETED`, node mới không ai nhận thành `ADDED`.
 
 **Chỉnh ngưỡng A4** (`python -m vireg.matching.tune --config configs/a4.yaml --grid 0.05:0.99:0.01`, chỉ đọc dòng dev, `5-evaluation.md` mục 5.2):
 
-| Ngưỡng | 0,05–0,47 | 0,75–0,85 | 0,93 | 0,94 | 0,95 | **0,96** | 0,97 | 0,98 | 0,99 |
+| Ngưỡng | 0.05–0.47 | 0.75–0.85 | 0.93 | 0.94 | 0.95 | **0.96** | 0.97 | 0.98 | 0.99 |
 |---|---|---|---|---|---|---|---|---|---|
-| F1 mức cặp (dev 50) | 0,540 | 0,594 | 0,629 | 0,654 | 0,648 | **0,697** | 0,685 | 0,649 | 0,559 |
+| F1 mức cặp (dev 50) | 0.540 | 0.594 | 0.629 | 0.654 | 0.648 | **0.697** | 0.685 | 0.649 | 0.559 |
 
 ## 3. Bảng số liệu (test, 510 dòng gold)
 
@@ -85,7 +85,7 @@ Nguồn: `tables.md › Ghép cặp › a0..a4/{all,easy,hard}`.
 
 - **Retrieval giải quyết bài toán đổi số hiệu.** Trên tập khó, A0 có R@1 0.020 và F1 0.240; mọi phương án A1–A4 có R@1 từ 0.782 đến 0.883 và F1 từ 0.629 đến 0.702. Trên tập dễ (số hiệu giữ nguyên) A0 vẫn tốt nhất (F1 1.000).
 - **Sinh ứng viên không phải nút thắt.** R@5 của A1–A4 từ 0.974 đến 0.986. Khoảng cách từ R@5 xuống F1 (khoảng 0.68–0.75) nằm ở bước dựng cặp: tách/gộp chỉ đúng khi trùng hoàn toàn gold, và quyết định "không có cặp".
-- **A4 không giữ được vị trí tốt nhất trên test (kết quả âm).** A4 tốt nhất trên dev (0.697) nên được chọn cho B2/Full. Trên test A4 thấp nhất trong A1–A4 (0.678, so với A1 0.742, A2 0.751, A3 0.749). Ngưỡng 0,96 được chỉnh trên 50 dòng dev, đỉnh F1 rất nhọn (0,95 → 0,648; 0,96 → 0,697; 0,97 → 0,685), và `5-evaluation.md` đã cảnh báo đỉnh này có thể không giữ được. Kết quả test phù hợp với khả năng ngưỡng quá khớp dev, nhưng nhóm chưa tách riêng nguyên nhân. Cấu hình đã khóa nên không chỉnh lại trên test.
+- **A4 không giữ được vị trí tốt nhất trên test (kết quả âm).** A4 tốt nhất trên dev (0.697) nên được chọn cho B2/Full. Trên test A4 thấp nhất trong A1–A4 (0.678, so với A1 0.742, A2 0.751, A3 0.749). Ngưỡng 0.96 được chỉnh trên 50 dòng dev, đỉnh F1 rất nhọn (0.95 → 0.648; 0.96 → 0.697; 0.97 → 0.685), và `5-evaluation.md` đã cảnh báo đỉnh này có thể không giữ được. Kết quả test phù hợp với khả năng ngưỡng quá khớp dev, nhưng nhóm chưa tách riêng nguyên nhân. Cấu hình đã khóa nên không chỉnh lại trên test.
 - **A1, A2, A3 chênh nhau dưới 0.01 F1 trên test.** Với độ tin cậy của gold (mục 5), không nên coi khác biệt này là có ý nghĩa.
 - **Dev 50 dòng đánh giá sai thứ tự.** Trên dev A1 (0.529) và A3 (0.540) thua A2 (0.620) khá xa; trên test ba phương án gần như bằng nhau. Dev quá nhỏ để xếp hạng các phương án gần nhau.
 - **Lỗi ghép là nguồn lỗi lớn nhất của Full.** Ghép bằng A4 thay cặp gold làm macro-F1 của C2 giảm từ 0.602 xuống 0.521 (mục 3.2). Trong ma trận nhầm lẫn của Full trên test, 145 trong 218 dòng sai nhãn là `NO_MATCH` (`runs/full/metrics.json`, `classification.all.confusion`). Mẫu 30 ca sai (`docs/report/error-sample.csv`) cho tỷ lệ tương tự: 20/30 ca có nguyên nhân tự động là "ghép".

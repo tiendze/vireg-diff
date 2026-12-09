@@ -30,7 +30,7 @@ Các bước nối nhau qua file JSONL theo schema chung (`vireg/schemas.py`). G
 |---|---|---|---|---|
 | B0 | A0 (số hiệu) | C0 (luật) | tắt | không |
 | B1 | không | cả văn bản trong một prompt | tắt | 14B, 2×T4 |
-| B2 | A4 (RRF + reranker, ngưỡng 0,96) | C2 (few-shot + CoT) | tắt | 7B |
+| B2 | A4 (RRF + reranker, ngưỡng 0.96) | C2 (few-shot + CoT) | tắt | 7B |
 | Full | A4 | C2 | Verifier + Resolver | classify 7B, verify 14B |
 
 Model: Qwen2.5-7B/14B-Instruct-AWQ, vLLM 0.34.0, Kaggle T4. Chi tiết: `docs/report/config-freeze.md`.
@@ -93,7 +93,7 @@ Chi tiết và con trỏ từng số: `docs/report/rebuttal.md`.
 | 2 | Sao không đưa hết cho LLM? | B1 (14B) có det_R 0.009, cit_valid 0.292, macro-F1 0.071; Full 0.674, 1.000, 0.521. B1 tốn ít token hơn (khoảng 180k so với 720k) nhưng chậm hơn khoảng 9 lần. | Có về chất lượng, ngược lại về token (mục 2) |
 | 3 | Sao cần retrieval? | A0 hard F1 0.240; A1–A4 từ 0.629 đến 0.702. Nhưng A4 (đã chọn) không phải tốt nhất trên test. | Có, trừ phần reranker + ngưỡng (mục 3) |
 | 4 | Agent tự quyết định gì? | Không đổi nhãn. Sửa trích dẫn (61 tìm lại, 13 sửa bằng LLM, 1 loại) và quyết định gián tiếp (R 0.385, P 0.714 trên 13 ca dương thật; synth R 0.273). | Yếu: có tác dụng, mẫu nhỏ, recall thấp (mục 4) |
-| 5 | Nhãn có đáng tin? | Kappa gộp ghép 0,441, nhãn 0,395, chỉ trên 30 hàng thử (dev, hướng dẫn v1). Gold chủ yếu do Claude gán trước, người duyệt. | Yếu, là hạn chế (mục 5; mục 7 bên dưới) |
+| 5 | Nhãn có đáng tin? | Kappa gộp ghép 0.441, nhãn 0.395, chỉ trên 30 hàng thử (dev, hướng dẫn v1). Gold chủ yếu do Claude gán trước, người duyệt. | Yếu, là hạn chế (mục 5; mục 7 bên dưới) |
 | 6 | Chạy thật tốn bao nhiêu? | 0 đồng. Full: 276 lời gọi, 635103 + 85203 token, khoảng 12.7 phút sinh trên 1×T4; B1: 5 lời gọi, khoảng 111 phút trên 2×T4. | Trả lời bằng số (mục 6) |
 | 7 | Khác gì RegTrack, LegDiff? | Văn bản tiếng Việt, 10 nhãn có thay đổi gián tiếp do agent quyết, trích dẫn có vị trí ký tự được kiểm, model mở 0 đồng. Không so trên cùng dữ liệu. | Chỉ định tính (mục 7) |
 
@@ -108,11 +108,11 @@ Chi tiết và con trỏ từng số: `docs/report/rebuttal.md`.
 
 - **Độ tin cậy của gold test chưa được đo.**
   - Kappa chỉ có trên 30 hàng gán thử, đều thuộc dev, theo hướng dẫn v1 (trước luật L1–L8). Không phải khoảng 100 cặp gán kép như PRD S2.
-  - 402 hàng còn lại do Claude gán trước, người duyệt. Bằng chứng duy nhất về chất lượng phần này là tỷ lệ sửa 22/343 (6,4%) khi rà nhãn của Claude (`1-data.md` mục 5.3). 343 hàng đó phần lớn thuộc test. Người rà đã thấy nhãn của Claude (không gán mù), nên tỷ lệ này có thể thấp hơn tỷ lệ bất đồng thật.
+  - 402 hàng còn lại do Claude gán trước, người duyệt. Bằng chứng duy nhất về chất lượng phần này là tỷ lệ sửa 22/343 (6.4%) khi rà nhãn của Claude (`1-data.md` mục 5.3). 343 hàng đó phần lớn thuộc test. Người rà đã thấy nhãn của Claude (không gán mù), nên tỷ lệ này có thể thấp hơn tỷ lệ bất đồng thật.
   - Điều này trái với quy tắc "nhãn gold do người gán" của dự án; nhóm quyết định vì thời gian và đã ghi lại. Gán mù lại khoảng 50 dòng test để đo lại là việc còn treo, chưa làm.
   - Hệ quả: các khác biệt nhỏ (ví dụ A1/A2/A3 chênh dưới 0.01 F1) không nên coi là có ý nghĩa.
 - **Mẫu gián tiếp nhỏ:** 13 ca dương trên test thật, 11 trên synth.
-- **Dev nhỏ (50 dòng)** nên chọn sai cấu hình ghép (A4) và đánh giá lạc quan prompt (C2: 0.849 trên 24 dòng dev đã dùng để chỉnh, 0.615 trên 50 dòng dev, 0.602 trên test; `4-classification.md` mục 4.2, `5-evaluation.md` mục 5.1).
+- **Dev nhỏ (50 dòng).** A4 được chọn vì tốt nhất trên dev (0.697) nhưng thấp nhất trong A1–A4 trên test (0.678). Kết quả này phù hợp với khả năng ngưỡng 0.96 quá khớp dev, nhưng nhóm chưa tách riêng nguyên nhân (`final/tv-ghep-cap.md` mục 4, `rebuttal.md` mục 3). Với C2, điểm trên 24 dòng dev đã dùng để chỉnh prompt là 0.849 (lạc quan); trên 50 dòng dev là 0.580 (0.615 trước khi dựng lại cache, xem ý dưới); trên test 0.602 (`4-classification.md` mục 4.2, `tables-dev.md`, `tables.md`).
 - **Phân bố lệch:** không có cặp thật nào nhãn đầu OBLIGATION, rất ít NUMBER.
 - **Model không đồng nhất giữa các vai trò:** B1 và verify dùng 14B, classify dùng 7B.
 - **vLLM không tất định giữa các phiên GPU**, kể cả với temperature 0. Bản chuẩn là file đã commit và cache đã lưu; cache giữ một câu trả lời cho mỗi prompt (C2 dev 0.615 → 0.580 sau khi dựng lại cache).
@@ -122,7 +122,7 @@ Chi tiết và con trỏ từng số: `docs/report/rebuttal.md`.
 
 - Chia pipeline thành các bước có file trung gian theo schema chung giúp chấm từng bước riêng (oracle so với e2e) và tìm ra nút thắt (ghép cặp).
 - Cache theo khóa của prompt cho phép chạy lại không cần GPU và đảm bảo chi phí 0 đồng, nhưng phải quản lý cẩn thận: đổi khóa (`177f274`) cần script chuyển; nhiều config chung một prompt thì chỉ giữ một câu trả lời.
-- Dev quá nhỏ làm chọn sai cấu hình. Đỉnh F1 nhọn khi chỉnh ngưỡng là dấu hiệu quá khớp.
+- Dev 50 dòng không đủ để xếp hạng các phương án gần nhau: A4 tốt nhất trên dev nhưng thấp nhất trong A1–A4 trên test. Đỉnh F1 nhọn khi chỉnh ngưỡng là dấu hiệu nên nghi quá khớp (chưa tách riêng nguyên nhân).
 - Đo cho thấy ghép cặp, không phải LLM, quyết định phần lớn chất lượng cuối.
 - Gold do LLM gán trước rồi người duyệt nhanh hơn, nhưng làm mất khả năng đo độ tin cậy.
 

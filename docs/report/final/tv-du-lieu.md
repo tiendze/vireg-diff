@@ -19,7 +19,7 @@ Theo phân công, TV-Dữ liệu phụ trách parse, gán nhãn (gold) và tập
 | Gold p1–p5 và nhãn gán thử từng người | `91ea27a`, `b8ed730` | Phan Thuan |
 | Báo cáo Phase 1 (`docs/report/1-data.md`) | `b8ed730`, `f1ae1e9`, `ae0925c` | Phan Thuan |
 | Chia dev/test | `d3192d3` | tiendze |
-| Bộ sinh tập nhiễu `vireg/synth` và các lần sửa | `b2bf867` … `c0c7191` (10 commit) | tiendze |
+| Bộ sinh tập nhiễu `vireg/synth` và các lần sửa | `b2bf867` … `c0c7191` (9 commit, đếm bằng `git log --format=%h -- vireg/synth`) | tiendze |
 | Bỏ 6 dòng gold synth bị loại khi kiểm tay | `69066d7` | tiendze |
 | Kết quả `synth_b2`, `synth_full` trên test | `5756e81` (có `Co-authored-by: Phan Thuan`) | tiendze |
 
@@ -41,7 +41,7 @@ Cảnh báo parse còn lại (`1-data.md` mục 3) phần lớn là lỗi đánh
 
 - Mức ghép: Khoản (quyết định D1; 432 đơn vị cũ). Nhiều nhãn trên một cặp, nhãn đầu là thay đổi quan trọng nhất (D5).
 - **Gán thử 30 hàng** (p1–p3): hai người (thuan, xtien) gán độc lập theo hướng dẫn v1. Sau buổi họp, nhóm chốt luật L1–L8 (hướng dẫn v2). 7 hàng hai người giống nhau giữ nguyên; 23 hàng còn lại do Claude chốt theo L1–L8 dựa trên evidence của hai người, TV-Dữ liệu duyệt (`1-data.md` mục 5.2).
-- **Gán đầy đủ 402 hàng còn lại:** Claude gán trước theo hướng dẫn v1 và L1–L8, nhóm rà hai vòng, nhóm trưởng chốt (`1-data.md` mục 5.3). Trong 343 hàng Claude tự quyết (không tính 59 hàng công cụ điền sẵn vì chữ giống hệt), **22 hàng (6,4%)** bị đổi sau rà soát.
+- **Gán đầy đủ 402 hàng còn lại:** Claude gán trước theo hướng dẫn v1 và L1–L8, nhóm rà hai vòng, nhóm trưởng chốt (`1-data.md` mục 5.3). Trong 343 hàng Claude tự quyết (không tính 59 hàng công cụ điền sẵn vì chữ giống hệt), **22 hàng (6.4%)** bị đổi sau rà soát.
 - Chia dev/test một lần ngày 05/12: dev 50, test 510, seed 2026, 58 node đã dùng để chỉnh hệ thống bị ép vào dev (`docs/report/5-evaluation.md` mục 4).
 
 ### 2.3. Tập nhiễu tổng hợp
@@ -71,12 +71,12 @@ Chia split (`5-evaluation.md` mục 4.2): dev 50 (easy 13, hard 37), test 510 (e
 
 | Phạm vi | Kappa ghép cặp (số node) | Kappa nhãn (số cặp chung) |
 |---|---|---|
-| p1 | −0,024 (16) | không tính được (0 cặp chung) |
-| p2 | 1,000 (18) | 0,591 (9) |
-| p3 | 0,314 (23) | 0,000 (4) |
-| **Gộp p1–p3** | **0,441 (57)** | **0,395 (13)** |
+| p1 | −0.024 (16) | không tính được (0 cặp chung) |
+| p2 | 1.000 (18) | 0.591 (9) |
+| p3 | 0.314 (23) | 0.000 (4) |
+| **Gộp p1–p3** | **0.441 (57)** | **0.395 (13)** |
 
-Báo cáo Phase 1 tính theo hàng: ghép giống nhau 16/30, kappa nhãn đầu 0,20; trên 16 hàng ghép giống nhau 0,37 (`1-data.md` mục 5.2). Ba cách tính khác đơn vị, không so trực tiếp.
+Báo cáo Phase 1 tính theo hàng: ghép giống nhau 16/30, kappa nhãn đầu 0.20; trên 16 hàng ghép giống nhau 0.37 (`1-data.md` mục 5.2). Ba cách tính khác đơn vị, không so trực tiếp.
 
 ### 3.3. Tập nhiễu: thành phần và kiểm tay
 
@@ -125,7 +125,7 @@ F1 từng lớp và ma trận nhầm lẫn (`runs/synth_full/metrics.json`, `cla
 ## 5. Hạn chế
 
 - **Gold không do hai người gán độc lập.** 402 hàng do Claude gán trước rồi người duyệt; 23/30 hàng thử do Claude chốt. Điều này trái với quy tắc "nhãn gold do người gán" của dự án. Nhóm quyết định vì thời gian và đã ghi ở báo cáo Phase 1.
-- **Độ tin cậy của gold test chưa được đo.** Kappa chỉ có trên 30 hàng thử (đều thuộc dev), dưới hướng dẫn v1, không phải khoảng 100 cặp gán kép như PRD S2. Bằng chứng duy nhất cho phần còn lại là tỷ lệ sửa 22/343 (6,4%) khi rà nhãn của Claude. 343 hàng này phần lớn (không phải toàn bộ) thuộc test, vì một số hàng sau đó được chia vào dev. Người rà không gán mù (đã thấy nhãn của Claude), nên tỷ lệ này có thể thấp hơn tỷ lệ bất đồng thật.
+- **Độ tin cậy của gold test chưa được đo.** Kappa chỉ có trên 30 hàng thử (đều thuộc dev), dưới hướng dẫn v1, không phải khoảng 100 cặp gán kép như PRD S2. Bằng chứng duy nhất cho phần còn lại là tỷ lệ sửa 22/343 (6.4%) khi rà nhãn của Claude. 343 hàng này phần lớn (không phải toàn bộ) thuộc test, vì một số hàng sau đó được chia vào dev. Người rà không gán mù (đã thấy nhãn của Claude), nên tỷ lệ này có thể thấp hơn tỷ lệ bất đồng thật.
 - **Rò rỉ mềm:** phân bố nhãn của toàn bộ gold (gồm phần nay là test) đã công bố trước khi chia (`5-evaluation.md` mục 3.2).
 - **Ca vừa tách vừa gộp** chỉ phản ánh phần nội dung chính trong cặp; Khoản dài gom nhiều mục (p5 cũ d10/k5) có nhãn là hợp của nhiều thay đổi.
 - **Tập nhiễu hẹp:** chỉ ba loại phép sửa (số, "phải"/"được", phủ định); không có diễn đạt lại; còn nhiễu đã biết mà không loại (ví dụ số vô lý về nội dung nhưng nhãn đúng, `7-synthetic-demo.md` mục 2.8).
