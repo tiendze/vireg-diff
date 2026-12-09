@@ -12,6 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 _RUN_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
+CoverageWeighting = Literal["uniform", "sqrt_idf"]
+
+
 class MatchCfg(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -23,10 +26,13 @@ class MatchCfg(BaseModel):
     filter_chapter: bool = False
     decision: Literal["ranked", "coverage"] = "ranked"
     scores_from: str | None = None
+    coverage_weighting: CoverageWeighting = "uniform"
 
     @model_validator(mode="after")
     def _check_decision(self) -> MatchCfg:
         if self.decision == "ranked":
+            if self.coverage_weighting != "uniform":
+                raise ValueError("coverage_weighting requires the coverage matching decision")
             if self.scores_from is not None:
                 raise ValueError("scores_from requires coverage matching decision")
             return self

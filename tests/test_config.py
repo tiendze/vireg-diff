@@ -103,3 +103,28 @@ def test_rejects_invalid_coverage_config(tmp_path, name, match_fields, error):
     )
     with pytest.raises(ValidationError, match=error):
         load_config(path)
+
+
+@pytest.mark.parametrize(
+    ("name", "weighting", "source"),
+    [
+        ("a4", "uniform", None),
+        ("a4_coverage", "uniform", "a4"),
+        ("a4_coverage_idf", "sqrt_idf", "a4"),
+    ],
+)
+def test_coverage_weighting_from_repo_configs(name, weighting, source):
+    cfg = load_config(ROOT / "configs" / f"{name}.yaml")
+    assert cfg.match.coverage_weighting == weighting
+    assert cfg.match.scores_from == source
+
+
+def test_ranked_decision_rejects_idf_weighting(tmp_path):
+    path = tmp_path / "ranked.yaml"
+    path.write_text(
+        "name: ranked\ndoc_pairs: [toy]\nmatch: {method: a4, coverage_weighting: sqrt_idf}\n"
+        "classify: {}\nverify: {}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError, match="coverage_weighting requires"):
+        load_config(path)

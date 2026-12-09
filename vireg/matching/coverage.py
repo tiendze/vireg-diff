@@ -7,11 +7,15 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from functools import cache
 from itertools import combinations, pairwise
-from typing import NamedTuple
+from math import log, sqrt
+from typing import TYPE_CHECKING, NamedTuple
 
 from vireg.matching import Ranked
 from vireg.matching.assemble import make_pair
 from vireg.schemas import Node, Pair
+
+if TYPE_CHECKING:
+    from vireg.config import CoverageWeighting
 
 _Members = tuple[str, ...]
 _PairKey = tuple[_Members, _Members]
@@ -33,6 +37,8 @@ def refine_pairs(
     ranked: Ranked,
     baseline: list[Pair],
     top_k: int,
+    *,
+    weighting: CoverageWeighting = "uniform",
 ) -> list[Pair]:
     """Reconsider A4 splits and merges without changing the candidate rankings."""
     old_edges = {old_id: dict(candidates[:top_k]) for old_id, candidates in ranked.items()}
@@ -43,7 +49,7 @@ def refine_pairs(
 
     baseline_keys = [(tuple(sorted(p.old_ids)), tuple(sorted(p.new_ids))) for p in baseline]
     owners = {node_id: pair for pair in baseline_keys for side in pair for node_id in side}
-    measure = _content_overlap([*old, *new])
+    measure = _content_overlap([*old, *new], weighting=weighting)
     proposals: list[_Proposal] = []
     for current in baseline_keys:
         for side, (members, edges) in enumerate(zip(current, (old_edges, new_edges))):
@@ -76,7 +82,9 @@ def refine_pairs(
     ]
 
 
-def _content_overlap(nodes: list[Node]) -> Callable[[str, _Members], _Overlap]:
+def _content_overlap(
+    nodes: list[Node], *, weighting: CoverageWeighting = "uniform"
+) -> Callable[[str, _Members], _Overlap]:
     counts: dict[str, Counter[tuple[str, ...]]] = {}
     for node in nodes:
         tokens = re.findall(r"[^\W_]+", node.text.casefold())
@@ -85,18 +93,31 @@ def _content_overlap(nodes: list[Node]) -> Callable[[str, _Members], _Overlap]:
         grams.update({bigram: 2 * count for bigram, count in bigrams.items()})
         counts[node.id] = grams
 
+    weights = None
+    if weighting == "sqrt_idf":
+        document_frequency = Counter(term for grams in counts.values() for term in grams)
+        weights = {
+            term: sqrt(1 + log((1 + len(nodes)) / (1 + frequency)))
+            for term, frequency in document_frequency.items()
+        }
+
+    def mass(terms: Counter[tuple[str, ...]]) -> float:
+        if weights is None:
+            return terms.total()
+        return sum(count * weights[term] for term, count in terms.items())
+
     @cache
-    def group_counts(group: _Members) -> tuple[Counter[tuple[str, ...]], int]:
+    def group_counts(group: _Members) -> tuple[Counter[tuple[str, ...]], float]:
         terms: Counter[tuple[str, ...]] = Counter()
         for member in group:
             terms.update(counts[member])
-        return terms, terms.total()
+        return terms, mass(terms)
 
     @cache
     def measure(center: str, group: _Members) -> _Overlap:
         left, left_size = group_counts((center,))
         right, right_size = group_counts(group)
-        shared = (left & right).total()
+        shared = mass(left & right)
         if not shared:
             return _Overlap(0.0, 0.0, 0.0)
         return _Overlap(2 * shared / (left_size + right_size), shared / left_size, shared / right_size)

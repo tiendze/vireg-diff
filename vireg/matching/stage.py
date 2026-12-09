@@ -79,7 +79,10 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
             settings.top_k,
         )
         if source_name is not None:
-            pairs = refine_pairs(doc_pair, old_units, new_units, ranked, pairs, settings.top_k)
+            pairs = refine_pairs(
+                doc_pair, old_units, new_units, ranked, pairs, settings.top_k,
+                weighting=settings.coverage_weighting,
+            )
         write_json(scores_path, ranked)
         write_jsonl(paths.pairs(cfg.name, doc_pair), pairs)
 

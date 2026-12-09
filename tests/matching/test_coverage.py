@@ -1,8 +1,12 @@
 from collections import Counter
+from math import log, sqrt
 from typing import Literal
+
+import pytest
 
 from vireg.matching import Ranked
 from vireg.matching.assemble import assemble_pairs
+from vireg.matching.coverage import _content_overlap, refine_pairs
 from vireg.schemas import Node, Pair
 
 FIRST = "sinh viên hoàn thành chương trình đào tạo"
@@ -27,8 +31,6 @@ def _nodes(items: dict[str, str], side: Literal["old", "new"]) -> list[Node]:
 
 
 def _refine(old: dict[str, str], new: dict[str, str], ranked: Ranked) -> list[Pair]:
-    from vireg.matching.coverage import refine_pairs
-
     baseline = assemble_pairs("toy", list(old), list(new), ranked, 0.96, "a4", 5)
     return refine_pairs("toy", _nodes(old, "old"), _nodes(new, "new"), ranked, baseline, 5)
 
@@ -89,3 +91,38 @@ def test_competing_proposals_are_disjoint_and_deterministic():
         ("o2", "n3", 0.94, 2),
     ]
 
+
+def test_sqrt_idf_uses_unit_frequency_for_unigrams_and_bigrams():
+    nodes = _nodes({"center": "alpha beta", "extra1": "alpha alpha", "extra2": "alpha"}, "old")
+    nodes += _nodes({"common": "alpha", "rare": "beta"}, "new")
+
+    uniform = _content_overlap(nodes)
+    assert uniform("center", ("common",)).center == 0.25
+    assert uniform("center", ("rare",)).center == 0.25
+
+    weighted = _content_overlap(nodes, weighting="sqrt_idf")
+    alpha, beta, bigram = (sqrt(1 + log(6 / n)) for n in (5, 3, 2))
+    center_mass = alpha + beta + 2 * bigram
+    assert weighted("center", ("common",)).center == pytest.approx(alpha / center_mass)
+    assert weighted("center", ("rare",)).center == pytest.approx(beta / center_mass)
+    assert weighted("center", ("rare",)).center > weighted("center", ("common",)).center
+
+
+def test_sqrt_idf_has_zero_overlap_with_empty_or_disjoint_text():
+    nodes = _nodes({"o": "alpha"}, "old") + _nodes({"empty": "", "n": "beta"}, "new")
+    weighted = _content_overlap(nodes, weighting="sqrt_idf")
+
+    for members in ((), ("empty",), ("n",)):
+        assert weighted("o", members) == (0.0, 0.0, 0.0)
+
+
+def test_default_and_explicit_uniform_refinement_match():
+    old = _nodes({"o": f"{FIRST} {SECOND}"}, "old")
+    new = _nodes({"n1": FIRST, "n2": OTHER, "n3": OTHER, "n4": OTHER, "n5": SECOND}, "new")
+    ranked = {"o": [("n1", 0.99), ("n2", 0.95), ("n3", 0.94), ("n4", 0.93), ("n5", 0.92)]}
+    baseline = assemble_pairs("toy", ["o"], ["n1", "n2", "n3", "n4", "n5"], ranked, 0.96, "a4", 5)
+
+    explicit = refine_pairs("toy", old, new, ranked, baseline, 5, weighting="uniform")
+
+    assert explicit == refine_pairs("toy", old, new, ranked, baseline, 5)
+    assert explicit[0].new_ids == ["n1", "n5"]

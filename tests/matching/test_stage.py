@@ -147,3 +147,26 @@ def test_coverage_cli_rejects_invalid_score_source(toy_paths, coverage_replay, r
     assert str(source) in str(err.value)
     assert not toy_paths.scores("a4_coverage", "toy").exists()
     assert not toy_paths.pairs("a4_coverage", "toy").exists()
+
+
+def test_coverage_idf_cli_applies_weighting(toy_paths, coverage_replay, monkeypatch):
+    rankings = {"toy@old/d1": [["toy@new/d1", 0.99], ["toy@new/d2", 0.92]]}
+    write_json(toy_paths.scores("a4", "toy"), rankings)
+    argv = coverage_replay.copy()
+    argv[2] = str(ROOT / "configs" / "a4_coverage_idf.yaml")
+    observed = []
+    refine = stage.refine_pairs
+
+    def record(*args, **kwargs):
+        observed.append(kwargs["weighting"])
+        return refine(*args, **kwargs)
+
+    monkeypatch.setattr(stage, "refine_pairs", record)
+
+    assert main(argv) == 0
+    assert observed == ["sqrt_idf"]
+    output = toy_paths.scores("a4_coverage_idf", "toy")
+    assert json.loads(output.read_text(encoding="utf-8")) == rankings
+    [pair] = read_jsonl(toy_paths.pairs("a4_coverage_idf", "toy"), Pair)
+    assert pair.old_ids == ["toy@old/d1"]
+    assert pair.new_ids == ["toy@new/d1", "toy@new/d2"]
