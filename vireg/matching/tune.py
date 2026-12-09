@@ -25,6 +25,8 @@ def tune_threshold(
     """Score each threshold on dev; prefer the smaller threshold if F1 ties."""
     if cfg.split != "dev":
         raise ValueError("Threshold tuning requires a dev config")
+    if cfg.match.decision != "ranked":
+        raise ValueError("Threshold tuning requires the ranked matching decision")
     if cfg.match.method in {"none", "a0"}:
         raise ValueError("Threshold tuning requires a scored matcher (a1–a4)")
     if not grid or not all(isfinite(threshold) for threshold in grid):
