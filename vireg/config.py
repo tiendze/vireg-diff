@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+_RUN_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
 class MatchCfg(BaseModel):
@@ -18,6 +21,26 @@ class MatchCfg(BaseModel):
     threshold: float | None = None
     rrf_k: int = 60
     filter_chapter: bool = False
+    decision: Literal["ranked", "coverage"] = "ranked"
+    scores_from: str | None = None
+
+    @model_validator(mode="after")
+    def _check_decision(self) -> MatchCfg:
+        if self.decision == "ranked":
+            if self.scores_from is not None:
+                raise ValueError("scores_from requires coverage matching decision")
+            return self
+        if self.method != "a4":
+            raise ValueError("coverage matching requires method a4")
+        if not self.scores_from:
+            raise ValueError("coverage matching requires scores_from")
+        if not _RUN_NAME.fullmatch(self.scores_from):
+            raise ValueError("scores_from must be a run directory name")
+        if self.top_k != 5:
+            raise ValueError("coverage matching requires top_k=5")
+        if self.filter_chapter:
+            raise ValueError("coverage replay requires filter_chapter=false")
+        return self
 
 
 class ClassifyCfg(BaseModel):
@@ -71,6 +94,10 @@ class RunConfig(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> RunConfig:
+        if (source := self.match.scores_from) is not None and (
+            not _RUN_NAME.fullmatch(self.name) or source.casefold() == self.name.casefold()
+        ):
+            raise ValueError("coverage output name must be a run directory distinct from scores_from")
         if self.split == "test" and not self.locked:
             raise ValueError("split=test requires locked: true (config must be frozen before test)")
         if self.classify.method in {"c1", "c2", "b1"} and self.llm is None:

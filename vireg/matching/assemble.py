@@ -38,7 +38,7 @@ def assemble_pairs(
     for old_id in old_ids:
         best_id = first_choices.get(old_id)
         if best_id is None:
-            pairs.append(_make_pair(doc_pair, [old_id], [], ranked, method, top_k))
+            pairs.append(make_pair(doc_pair, [old_id], [], ranked, method, top_k))
             continue
 
         group = claims[best_id]
@@ -56,17 +56,17 @@ def assemble_pairs(
             ):
                 targets.append(second_id)
         used_new.update(targets)
-        pairs.append(_make_pair(doc_pair, group, targets, ranked, method, top_k))
+        pairs.append(make_pair(doc_pair, group, targets, ranked, method, top_k))
 
     pairs.extend(
-        _make_pair(doc_pair, [], [new_id], ranked, method, top_k)
+        make_pair(doc_pair, [], [new_id], ranked, method, top_k)
         for new_id in new_ids
         if new_id not in used_new
     )
     return pairs
 
 
-def _make_pair(
+def make_pair(
     doc_pair: str,
     old_ids: list[str],
     new_ids: list[str],

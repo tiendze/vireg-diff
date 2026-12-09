@@ -6,9 +6,9 @@ import pytest
 from tests.helpers import ROOT
 from tests.matching.fakes import FakeEmbedder
 from vireg.cli import main
-from vireg.io import read_jsonl
+from vireg.io import read_jsonl, write_json, write_tree
 from vireg.matching import stage
-from vireg.schemas import Pair
+from vireg.schemas import DocTree, Node, Pair
 
 
 class FakeReranker:
@@ -73,3 +73,77 @@ def test_a4_reranks_clause_text_without_parent_prefix(toy_paths, monkeypatch):
     assert "Sinh viên phải đăng ký tối thiểu 14 tín chỉ mỗi học kỳ." in old_texts
     assert not any(text.startswith("Điều") for pair in seen for text in pair)
     assert any(text.startswith("Cảnh báo\n") for text in old_texts)
+
+
+@pytest.fixture
+def coverage_replay(toy_paths, monkeypatch):
+    def unexpected_model(*args):
+        pytest.fail("replaying saved A4 rankings must not construct models")
+
+    monkeypatch.setattr(stage, "make_embedder", unexpected_model)
+    monkeypatch.setattr(stage, "make_reranker", unexpected_model)
+    texts = {
+        "old": ["students finish all coursework before submitting copies of their transcripts"],
+        "new": ["students finish all coursework", "before submitting copies of their transcripts"],
+    }
+    for side, parts in texts.items():
+        offset = 0
+        nodes = []
+        for number, part in enumerate(parts, 1):
+            nodes.append(Node(
+                id=f"toy@{side}/d{number}", doc_pair="toy", side=side, level="dieu",
+                number=str(number), text=part, parent_id=None,
+                span={"char_start": offset, "char_end": offset + len(part)},
+            ))
+            offset += len(part) + 1
+        write_tree(
+            toy_paths.tree("toy", side),
+            DocTree(
+                doc_pair="toy", side=side, source=f"{side}.txt",
+                text="\n".join(parts), nodes=nodes,
+            ),
+        )
+    return [
+        "run", "--config", str(ROOT / "configs" / "a4_coverage.yaml"),
+        "--stage", "match", "--root", str(toy_paths.root), "--doc-pair", "toy",
+    ]
+
+
+def test_coverage_cli_replays_scores_and_applies_split_rule(toy_paths, coverage_replay):
+    rankings = {"toy@old/d1": [["toy@new/d1", 0.99], ["toy@new/d2", 0.92]]}
+    source = toy_paths.scores("a4", "toy")
+    write_json(source, rankings)
+
+    assert main(coverage_replay) == 0
+
+    output = toy_paths.scores("a4_coverage", "toy")
+    assert json.loads(output.read_text(encoding="utf-8")) == rankings
+    assert json.loads(source.read_text(encoding="utf-8")) == rankings
+    [pair] = read_jsonl(toy_paths.pairs("a4_coverage", "toy"), Pair)
+    assert pair.old_ids == ["toy@old/d1"]
+    assert pair.new_ids == ["toy@new/d1", "toy@new/d2"]
+    assert [(c.new_id, c.rank) for c in pair.candidates] == [("toy@new/d1", 1), ("toy@new/d2", 2)]
+
+
+@pytest.mark.parametrize(
+    "rankings",
+    [
+        None,
+        {"toy@old/unknown": [["toy@new/d1", 0.99]]},
+        {"toy@old/d1": [["toy@new/unknown", 0.99]]},
+        {},
+        {"toy@old/d1": [["toy@new/d1", 0.99]]},
+    ],
+    ids=["missing-file", "unknown-old", "unknown-new", "incomplete", "truncated-row"],
+)
+def test_coverage_cli_rejects_invalid_score_source(toy_paths, coverage_replay, rankings):
+    source = toy_paths.scores("a4", "toy")
+    if rankings is not None:
+        write_json(source, rankings)
+
+    with pytest.raises((OSError, ValueError)) as err:
+        main(coverage_replay)
+
+    assert str(source) in str(err.value)
+    assert not toy_paths.scores("a4_coverage", "toy").exists()
+    assert not toy_paths.pairs("a4_coverage", "toy").exists()
