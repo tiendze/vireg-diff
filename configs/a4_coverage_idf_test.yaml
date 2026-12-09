@@ -1,0 +1,14 @@
+name: a4_coverage_idf
+doc_pairs: [p1, p2, p3, p4, p5]
+split: test
+locked: true
+match:
+  method: a4
+  level: khoan
+  top_k: 5
+  threshold: 0.96
+  decision: coverage
+  scores_from: a4
+  coverage_weighting: sqrt_idf
+classify: {method: none}
+verify: {}
