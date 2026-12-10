@@ -83,6 +83,10 @@ Nguồn: `tables.md › Phân loại › {c0,c1,c2,c0_e2e,c1_e2e,c2_e2e}/all/mac
 
 synth_b2 và synth_full: macro-F1 0.791, coarse_acc 0.974, det_R 0.841; gián tiếp R / P: synth_b2 0.000 / 0.000, synth_full 0.273 / 0.750; cit_valid 0.973 / 1.000 (`tables.md › * › synth_b2/all`, `synth_full/all`).
 
+### 4.5. Lượt bổ sung sau Phase 8
+
+**Full Coverage IDF** là cấu hình cải tiến được chọn. Trên cùng 510 cặp gold test, cấu hình này đạt **74,75% F1 ghép cặp** và **56,55% macro-F1 phân loại**, so với **67,84%** và **52,11%** của Full Phase 8 ở mục 4.1. Full Coverage thường đạt **56,25%** macro-F1 phân loại. Cả ba phát hiện đúng **5/13** ca thay đổi gián tiếp. [Phương pháp và bảng so sánh bổ sung](../matching-supplement-results.md#đánh-giá-toàn-pipeline-và-cấu-hình-được-chọn)
+
 ## 5. Bảy câu phản biện (tóm tắt)
 
 Chi tiết và con trỏ từng số: `docs/report/rebuttal.md`.
