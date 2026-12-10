@@ -10,13 +10,13 @@ from typing import Literal
 
 from vireg.schemas import DocTree, GoldPair, Node, Pair, short_id
 
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v2"
 
 LABELS_TABLE = """\
 | Nhãn | Khi nào dùng |
 |---|---|
 | MODIFIED_OBLIGATION | HIẾM. Chỉ khi CÙNG một việc đổi mức bắt buộc: câu cũ "phải X" thành câu mới "được/có thể X" (hoặc ngược lại), hoặc thêm/bỏ "không" ngay trước "được/phải". Thêm hay bỏ cả một câu/vế có chữ "phải" là MODIFIED_CONDITION, KHÔNG phải OBLIGATION |
-| MODIFIED_SCOPE | ÍT GẶP. Chỉ khi thêm, bớt hoặc đổi NHÓM đối tượng mà quy định áp dụng (một loại người học, một loại chương trình, một loại đơn vị). Thêm/bớt trường hợp, điều kiện, hồ sơ, thủ tục, yêu cầu là MODIFIED_CONDITION. Chỉ đổi tên gọi của cùng đối tượng (sinh viên → người học) là REWORDED |
+| MODIFIED_SCOPE | Đổi đối tượng hoặc phạm vi chịu điều chỉnh của chính quy định này (ví dụ thêm một loại người học, một loại chương trình vào phạm vi). Chỉ đổi tên gọi của cùng đối tượng (sinh viên → người học) là REWORDED |
 | MODIFIED_CONDITION | Thêm, bớt hoặc đổi điều kiện áp dụng (khi nào áp dụng) hoặc yêu cầu phải đáp ứng; thêm/bỏ một vế có nội dung quy định; chi tiết bị thay bằng "do cơ sở đào tạo quy định" |
 | MODIFIED_DEADLINE | Đổi mốc hoặc khoảng thời gian phải/được làm một việc (thời gian đào tạo, hạn nộp, số tuần), kể cả khi mốc bị bỏ đi |
 | MODIFIED_NUMBER | Đổi con số, tỷ lệ, số tín chỉ, điểm, ngưỡng (số không chỉ thời gian) |
@@ -43,9 +43,6 @@ Quy tắc ghi nhãn:
    nào khác đi thì là MODIFIED_*; chỉ đổi cách diễn đạt thì là REWORDED.
 5. Mặc định: thêm, bớt hoặc đổi một yêu cầu, điều kiện, thủ tục phải đáp ứng là MODIFIED_CONDITION.
    Chỉ ghi nhãn có bằng chứng rõ trong câu chữ; thường 1–2 nhãn là đủ.
-6. Trước khi ghi MODIFIED_OBLIGATION hoặc MODIFIED_SCOPE, tự kiểm: chỉ ra được cụm từ cũ → mới
-   chứng minh đúng định nghĩa ở bảng trên không? Không chỉ ra được thì bỏ nhãn đó. Phân vân giữa
-   các nhãn này và MODIFIED_CONDITION thì chọn MODIFIED_CONDITION.
 
 Trích dẫn: mỗi thay đổi chính kèm ít nhất một trích dẫn. "quote" phải là đoạn chép NGUYÊN VĂN, liên
 tục, từ thân đoạn có mã "node_id" (không chép mã, không sửa chữ, không thêm "..."), "side" là "old"
