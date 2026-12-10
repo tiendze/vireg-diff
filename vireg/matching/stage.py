@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from itertools import pairwise
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+from pydantic import TypeAdapter, ValidationError
 
 from vireg.annotate.sheet import units
 from vireg.io import read_tree, write_json, write_jsonl
@@ -9,6 +13,7 @@ from vireg.matching import Ranked
 from vireg.matching.a0 import match_a0
 from vireg.matching.assemble import assemble_pairs
 from vireg.matching.bm25 import bm25_rank
+from vireg.matching.coverage import refine_pairs
 from vireg.matching.dense import BGEM3Embedder, CachedEmbedder, Embedder, dense_rank
 from vireg.matching.fusion import rrf_fuse
 from vireg.matching.rerank import BGEReranker, Reranker, rerank
@@ -19,6 +24,9 @@ if TYPE_CHECKING:
     from vireg.paths import Paths
     from vireg.pipeline import StageOpts
     from vireg.schemas import DocTree, Node
+
+
+_RANKING = TypeAdapter(Ranked)
 
 
 def make_embedder(paths: Paths) -> Embedder:
@@ -35,8 +43,11 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
     if method == "none":
         return
 
-    embedder = make_embedder(paths) if method in {"a2", "a3", "a4"} else None
-    reranker = make_reranker() if method == "a4" else None
+    source_name = settings.scores_from
+    embedder = (
+        make_embedder(paths) if source_name is None and method in {"a2", "a3", "a4"} else None
+    )
+    reranker = make_reranker() if source_name is None and method == "a4" else None
     for doc_pair in opts.doc_pairs:
         old = read_tree(paths.tree(doc_pair, "old"))
         new = read_tree(paths.tree(doc_pair, "new"))
@@ -48,19 +59,67 @@ def run(cfg: RunConfig, paths: Paths, opts: StageOpts) -> None:
 
         old_units = _retrieval_units(old, settings.level)
         new_units = _retrieval_units(new, settings.level)
-        chapter_filter = _same_chapter(old, new) if settings.filter_chapter else None
-        ranked = _rank(settings, old_units, new_units, embedder, reranker, chapter_filter)
+        old_ids = [node.id for node in old_units]
+        new_ids = [node.id for node in new_units]
+        if source_name is None:
+            chapter_filter = _same_chapter(old, new) if settings.filter_chapter else None
+            ranked = _rank(settings, old_units, new_units, embedder, reranker, chapter_filter)
+        else:
+            source = paths.scores(source_name, doc_pair)
+            if source.resolve() == scores_path.resolve():
+                raise ValueError(f"Coverage output cannot overwrite its A4 scores source: {source}")
+            ranked = _read_saved_scores(source, old_ids, new_ids, settings.top_k)
         pairs = assemble_pairs(
             doc_pair,
-            [node.id for node in old_units],
-            [node.id for node in new_units],
+            old_ids,
+            new_ids,
             ranked,
             settings.threshold,
             method,
             settings.top_k,
         )
+        if source_name is not None:
+            pairs = refine_pairs(
+                doc_pair, old_units, new_units, ranked, pairs, settings.top_k,
+                weighting=settings.coverage_weighting,
+            )
         write_json(scores_path, ranked)
         write_jsonl(paths.pairs(cfg.name, doc_pair), pairs)
+
+
+def _read_saved_scores(
+    source: Path, old_ids: list[str], new_ids: list[str], top_k: int
+) -> Ranked:
+    try:
+        ranked = _RANKING.validate_json(source.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise ValueError(f"Cannot read saved A4 scores from {source}: {exc}") from exc
+
+    expected = set(old_ids)
+    if unknown := ranked.keys() - expected:
+        raise ValueError(f"{source}: unknown old unit {min(unknown)}")
+    if missing := expected - ranked.keys():
+        raise ValueError(f"{source}: missing ranking for old unit {min(missing)}")
+    valid_new = set(new_ids)
+    expected_count = min(top_k, len(valid_new))
+    for old_id, candidates in ranked.items():
+        targets = {new_id for new_id, _ in candidates}
+        if unknown := targets - valid_new:
+            raise ValueError(f"{source}: unknown new unit {min(unknown)} in ranking for {old_id}")
+        if len(candidates) != expected_count:
+            raise ValueError(
+                f"{source}: expected {expected_count} candidates for {old_id}, "
+                f"found {len(candidates)}"
+            )
+        if len(targets) != len(candidates):
+            raise ValueError(f"{source}: repeated target in ranking for {old_id}")
+        scores = [score for _, score in candidates]
+        if any(not 0 <= score <= 1 for score in scores):
+            raise ValueError(f"{source}: score outside [0, 1] for {old_id}")
+        if any(left < right for left, right in pairwise(scores)):
+            raise ValueError(f"{source}: ranking not ordered by score for {old_id}")
+    return ranked
+
 
 
 def _retrieval_units(tree: DocTree, level: str) -> list[Node]:

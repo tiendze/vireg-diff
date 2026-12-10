@@ -2,6 +2,8 @@
 # Model: 14B trên 2×T4 (Phase 8, 08/12: đổi từ 7B của cổng D2). max_tokens 2048: 14B lập luận dài hơn, 1024 bị cắt 12/265 lần (09/12); max_model_len 9216 vì prompt dài nhất 6.270 token.
 name: c2
 doc_pairs: [p1, p2, p3, p4, p5]
+split: test
+locked: true
 match: {method: none, level: khoan}
 classify: {method: c2, oracle: true, fewshot: configs/fewshot/c2.yaml}
 verify: {}

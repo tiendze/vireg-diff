@@ -1,0 +1,708 @@
+{
+  "config": "synth_b2",
+  "split": "test",
+  "n_gold": 312,
+  "n_duplicate_changes": 0,
+  "doc_pairs": [
+    "synth-p1-basic",
+    "synth-p1-xref-0",
+    "synth-p1-xref-1",
+    "synth-p1-xref-2",
+    "synth-p1-xref-3",
+    "synth-p1-xref-4",
+    "synth-p5-basic",
+    "synth-p5-xref-0",
+    "synth-p5-xref-1",
+    "synth-p5-xref-2",
+    "synth-p5-xref-3",
+    "synth-p5-xref-4"
+  ],
+  "matching": {
+    "all": {
+      "R@1": 1.0,
+      "R@3": 1.0,
+      "R@5": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "easy": {
+      "R@1": 1.0,
+      "R@3": 1.0,
+      "R@5": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "hard": {
+      "R@1": null,
+      "R@3": null,
+      "R@5": null,
+      "mrr": null,
+      "precision": null,
+      "recall": null,
+      "f1": null
+    }
+  },
+  "classification": {
+    "all": {
+      "macro_f1": 0.7910386452701736,
+      "per_class": {
+        "MODIFIED_NUMBER": 0.7441860465116279,
+        "MODIFIED_OBLIGATION": 0.64,
+        "UNCHANGED": 0.988929889298893
+      },
+      "confusion": {
+        "labels": [
+          "ADDED",
+          "DELETED",
+          "MOVED",
+          "REWORDED",
+          "MODIFIED_NUMBER",
+          "MODIFIED_CONDITION",
+          "MODIFIED_SCOPE",
+          "MODIFIED_OBLIGATION",
+          "MODIFIED_DEADLINE",
+          "UNCHANGED",
+          "NO_MATCH",
+          "ERROR"
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            16,
+            7,
+            0,
+            0,
+            1,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            4,
+            0,
+            8,
+            0,
+            3,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            268,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "coarse_accuracy": 0.9743589743589743
+    },
+    "easy": {
+      "macro_f1": 0.7910386452701736,
+      "per_class": {
+        "MODIFIED_NUMBER": 0.7441860465116279,
+        "MODIFIED_OBLIGATION": 0.64,
+        "UNCHANGED": 0.988929889298893
+      },
+      "confusion": {
+        "labels": [
+          "ADDED",
+          "DELETED",
+          "MOVED",
+          "REWORDED",
+          "MODIFIED_NUMBER",
+          "MODIFIED_CONDITION",
+          "MODIFIED_SCOPE",
+          "MODIFIED_OBLIGATION",
+          "MODIFIED_DEADLINE",
+          "UNCHANGED",
+          "NO_MATCH",
+          "ERROR"
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            16,
+            7,
+            0,
+            0,
+            1,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            4,
+            0,
+            8,
+            0,
+            3,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            268,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "coarse_accuracy": 0.9743589743589743
+    },
+    "hard": {
+      "macro_f1": null,
+      "per_class": {},
+      "confusion": {
+        "labels": [
+          "ADDED",
+          "DELETED",
+          "MOVED",
+          "REWORDED",
+          "MODIFIED_NUMBER",
+          "MODIFIED_CONDITION",
+          "MODIFIED_SCOPE",
+          "MODIFIED_OBLIGATION",
+          "MODIFIED_DEADLINE",
+          "UNCHANGED",
+          "NO_MATCH",
+          "ERROR"
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "coarse_accuracy": null
+    }
+  },
+  "detection": {
+    "all": {
+      "precision": 1.0,
+      "recall": 0.8409090909090909
+    },
+    "easy": {
+      "precision": 1.0,
+      "recall": 0.8409090909090909
+    },
+    "hard": {
+      "precision": null,
+      "recall": null
+    }
+  },
+  "node_detection": {
+    "all": {
+      "precision": 1.0,
+      "recall": 0.8409090909090909,
+      "f1": 0.9135802469135803,
+      "n_nodes": 624
+    },
+    "easy": {
+      "precision": 1.0,
+      "recall": 0.8409090909090909,
+      "f1": 0.9135802469135803,
+      "n_nodes": 624
+    },
+    "hard": {
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "n_nodes": 0
+    }
+  },
+  "indirect": {
+    "all": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n": 141
+    },
+    "easy": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n": 141
+    },
+    "hard": {
+      "precision": null,
+      "recall": null,
+      "n": 0
+    }
+  },
+  "citation": {
+    "all": {
+      "n": 632,
+      "valid_rate": 0.9731012658227848
+    },
+    "easy": {
+      "n": 632,
+      "valid_rate": 0.9731012658227848
+    },
+    "hard": {
+      "n": 0,
+      "valid_rate": null
+    }
+  },
+  "ops": {
+    "all": {
+      "n_calls": 50,
+      "n_cached": 50,
+      "n_errors": 2,
+      "prompt_tokens": 173489,
+      "completion_tokens": 18520,
+      "latency_ms_total": 350503,
+      "latency_ms_mean": 7010.06
+    }
+  }
+}

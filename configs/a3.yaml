@@ -1,6 +1,7 @@
 name: a3
 doc_pairs: [p1, p2, p3, p4, p5]
-split: dev
+split: test
+locked: true
 match: {method: a3, level: khoan}
 classify: {method: none}
 verify: {}

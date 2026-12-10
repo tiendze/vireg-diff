@@ -1,6 +1,7 @@
 name: b0
 doc_pairs: [p1, p2, p3, p4, p5]
-split: dev
+split: test
+locked: true
 match: {method: a0, level: khoan}
 classify: {method: c0}
 verify: {}

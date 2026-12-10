@@ -44,7 +44,7 @@ _AGENTS = ["trường", "nhà trường", "cơ sở", "hiệu trưởng", "khoa"
 _PASSIVE_VERBS = ["ban hành", "thực hiện", "quy định", "áp dụng", "công nhận", "xác định", "cấp",
                   "tính", "đánh giá", "xếp", "xếp hạng", "ghi", "cung cấp", "tổ chức", "bố trí",
                   "phê duyệt", "chấp thuận", "lưu", "xem xét", "xét", "chuyển đổi", "gộp",
-                  "chấp nhận", "xây dựng", "miễn", "miễn trừ", "giữ"]
+                  "chấp nhận", "xây dựng", "miễn", "miễn trừ", "giữ", "quy đổi"]
 
 
 def _words(words: list[str]) -> str:
@@ -54,7 +54,7 @@ def _words(words: list[str]) -> str:
 _NOT_PERMISSION_BEFORE = re.compile(rf"(?<!\w){_words(_BEFORE_WORDS)}\s+$", re.IGNORECASE)
 # "được" with nothing after it ("tích lũy được,") is a complement meaning "able to", not a modal
 _NOT_PERMISSION_AFTER = re.compile(
-    rf"^(?:\s+{_words(_AGENTS + _PASSIVE_VERBS)}(?!\w)|\s*(?:[,;.:)]|$))", re.IGNORECASE
+    rf"^(?:\s+{_words(_AGENTS + _PASSIVE_VERBS)}(?!\w)|\s+từ(?!\w)|\s*(?:[,;.:)]|$))", re.IGNORECASE
 )
 
 

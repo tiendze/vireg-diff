@@ -65,3 +65,13 @@ def test_tune_cli_prints_grid_results(toy_paths, tmp_path, tune_config, capsys):
     output = capsys.readouterr().out
     assert "threshold" in output
     assert "Best threshold: 0.6" in output
+
+
+def test_threshold_tuner_rejects_coverage_decision(toy_paths, tune_config):
+    settings = tune_config.model_dump()
+    settings["name"] = "a4_coverage"
+    settings["match"].update({"decision": "coverage", "scores_from": "a4"})
+    cfg = RunConfig.model_validate(settings)
+
+    with pytest.raises(ValueError, match="ranked matching decision"):
+        tune_threshold(toy_paths, cfg, [0.96])

@@ -1,0 +1,1 @@
+{"cache_key":"b84eb5461e058a39228cc5c1be40ed0640191a459da9aa41cfa74110f131f98a","backend":"vllm","model":"Qwen/Qwen2.5-7B-Instruct-AWQ","model_version":"b25037543e9394b818fdfca67ab2a00ecc7dd641","prompt_tokens":6996,"completion_tokens":246,"latency_ms":17957,"cached":true,"error":null}

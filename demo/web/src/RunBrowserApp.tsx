@@ -15,7 +15,8 @@ type Pick = { config: string; docPair: string }
 const SERVER_HINT = 'Máy chủ demo chạy bằng: uvicorn demo.api:create_default_app --factory (ở thư mục repo).'
 
 function defaultPick(runs: RunInfo[]): Pick | null {
-  const run = runs.find((r) => r.config === 'full') ?? runs[0]
+  const run =
+    runs.find((r) => r.config === 'full_coverage_idf') ?? runs.find((r) => r.config === 'full') ?? runs[0]
   if (!run) return null
   return { config: run.config, docPair: run.doc_pairs.includes('p1') ? 'p1' : run.doc_pairs[0] }
 }
@@ -107,7 +108,7 @@ export function RunBrowserApp() {
         <p>
           Cần có cây văn bản <span className="font-mono">data/parsed/&lt;cặp&gt;/old.tree.json</span>,{' '}
           <span className="font-mono">new.tree.json</span> và kết quả chạy{' '}
-          <span className="font-mono">runs/full/&lt;cặp&gt;/verified.jsonl</span> (hoặc{' '}
+          <span className="font-mono">runs/&lt;cấu hình&gt;/&lt;cặp&gt;/verified.jsonl</span> (hoặc{' '}
           <span className="font-mono">changes.jsonl</span>). Xem demo/README.md.
         </p>
       </Notice>

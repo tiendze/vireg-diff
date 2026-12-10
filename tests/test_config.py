@@ -70,3 +70,61 @@ def test_classify_c1_not_satisfied_by_verify_llm(tmp_path):
 def test_all_repo_configs_load():
     for p in (ROOT / "configs").glob("*.yaml"):
         load_config(p)  # các phase sau thêm config thì tự được kiểm
+
+
+def test_a4_defaults_to_ranked_decision():
+    cfg = load_config(ROOT / "configs" / "a4.yaml")
+    assert cfg.match.decision == "ranked"
+    assert cfg.match.scores_from is None
+
+
+@pytest.mark.parametrize(
+    ("name", "match_fields", "error"),
+    [
+        ("coverage", "{method: a3, decision: coverage, scores_from: a4}", "method"),
+        ("coverage", "{method: a4, decision: coverage}", "requires scores_from"),
+        ("coverage", "{method: a4, decision: coverage, scores_from: a4, top_k: 4}", "top_k"),
+        ("coverage", "{method: a4, decision: coverage, scores_from: ../a4}", "scores_from"),
+        (
+            "coverage",
+            "{method: a4, decision: coverage, scores_from: a4, filter_chapter: true}",
+            "filter_chapter",
+        ),
+        ("coverage", "{method: a4, scores_from: a4}", "requires coverage"),
+        ("A4", "{method: a4, decision: coverage, scores_from: a4}", "output name"),
+        ("./a4", "{method: a4, decision: coverage, scores_from: a4}", "output name"),
+    ],
+)
+def test_rejects_invalid_coverage_config(tmp_path, name, match_fields, error):
+    path = tmp_path / "coverage.yaml"
+    path.write_text(
+        f"name: {name}\ndoc_pairs: [toy]\nmatch: {match_fields}\nclassify: {{}}\nverify: {{}}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError, match=error):
+        load_config(path)
+
+
+@pytest.mark.parametrize(
+    ("name", "weighting", "source"),
+    [
+        ("a4", "uniform", None),
+        ("a4_coverage", "uniform", "a4"),
+        ("a4_coverage_idf", "sqrt_idf", "a4"),
+    ],
+)
+def test_coverage_weighting_from_repo_configs(name, weighting, source):
+    cfg = load_config(ROOT / "configs" / f"{name}.yaml")
+    assert cfg.match.coverage_weighting == weighting
+    assert cfg.match.scores_from == source
+
+
+def test_ranked_decision_rejects_idf_weighting(tmp_path):
+    path = tmp_path / "ranked.yaml"
+    path.write_text(
+        "name: ranked\ndoc_pairs: [toy]\nmatch: {method: a4, coverage_weighting: sqrt_idf}\n"
+        "classify: {}\nverify: {}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError, match="coverage_weighting requires"):
+        load_config(path)

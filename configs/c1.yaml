@@ -1,6 +1,8 @@
 # C1: zero-shot trên cặp gold (oracle). Model: 14B trên 2×T4 (Phase 8, 08/12: đổi từ 7B của cổng D2).
 name: c1
 doc_pairs: [p1, p2, p3, p4, p5]
+split: test
+locked: true
 match: {method: none, level: khoan}
 classify: {method: c1, oracle: true}
 verify: {}

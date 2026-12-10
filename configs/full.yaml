@@ -1,8 +1,9 @@
-# FULL: như b2 nhưng bật cả Verifier và Reference Resolver. Giữ split: dev tới bước khóa ở Phase 8.
+# FULL: như b2 nhưng bật cả Verifier và Reference Resolver. Đã khóa split: test ở Phase 8, Task 8.2.
 # Classify c2 bằng 7B (khối llm); verify bằng 14B (verify.llm). Quyết định 06/12, xem docs/report/6-agent.md §3.6.
 name: full
 doc_pairs: [p1, p2, p3, p4, p5]
-split: dev
+split: test
+locked: true
 match: {method: a4, level: khoan, threshold: 0.96}
 classify: {method: c2, fewshot: configs/fewshot/c2.yaml}
 verify:
