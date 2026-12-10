@@ -42,7 +42,8 @@ REPO = "github.com/tiendze/vireg-diff.git"
 def _token() -> str:
     from kaggle_secrets import UserSecretsClient
 
-    return UserSecretsClient().get_secret("GITHUB_TOKEN").strip()
+    # Secret label can be overridden (e.g. TV4's notebook stores the token as "kaggle-vireg").
+    return UserSecretsClient().get_secret(os.environ.get("VIREG_GH_SECRET", "GITHUB_TOKEN")).strip()
 
 
 def fetch_data(branch: str) -> None:
