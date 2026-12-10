@@ -100,4 +100,4 @@ def create_app(paths: Paths, cfg_path: Path, dist: Path | None = None) -> FastAP
 
 def create_default_app() -> FastAPI:
     root = Path(__file__).resolve().parents[1]
-    return create_app(Paths(root), root / "configs/full.yaml", root / "demo/web/dist")
+    return create_app(Paths(root), root / "configs/full_coverage_idf.yaml", root / "demo/web/dist")

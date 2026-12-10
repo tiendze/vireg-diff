@@ -1,0 +1,42 @@
+name: full_coverage_idf
+doc_pairs:
+- p1
+- p2
+- p3
+- p4
+- p5
+split: test
+locked: true
+match:
+  method: a4
+  level: khoan
+  top_k: 5
+  threshold: 0.96
+  decision: coverage
+  scores_from: a4
+  coverage_weighting: sqrt_idf
+classify:
+  method: c2
+  fewshot: configs/fewshot/c2.yaml
+verify:
+  verifier: true
+  resolver: true
+  llm:
+    backend: vllm
+    model: Qwen/Qwen2.5-14B-Instruct-AWQ
+    model_version: 539535859b135b0244c91f3e59816150c8056698
+    max_tokens: 1024
+    extra:
+      quantization: awq
+      dtype: half
+      max_model_len: 8192
+      enforce_eager: true
+llm:
+  backend: vllm
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  model_version: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  max_tokens: 1024
+  extra:
+    quantization: awq
+    dtype: half
+    max_model_len: 8192

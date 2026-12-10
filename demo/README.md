@@ -4,9 +4,9 @@ Xem kết quả đã chạy của pipeline: hai bản văn bản đặt song son
 bấm một thay đổi thì cả hai bản tự cuộn tới đoạn tương ứng. Có thể tải lên một cặp văn bản để chạy lại ở chế độ
 cache-only (FR-26, FR-27, FR-28). Không cần GPU và không gọi LLM khi trình bày.
 
-Ứng dụng mở ở **màn hình tải lên**: chọn bản cũ và bản mới rồi bấm "Phân tích"; kết quả hiện ra kèm các bước pipeline.
-Không có danh sách cặp hay cấu hình nào hiện sẵn. Để xem các kết quả đã lưu trong `runs/` (kể cả cấu hình `synth_*`),
-thêm `?runs` vào địa chỉ, ví dụ http://127.0.0.1:8000/?runs (khi dev: http://localhost:5173/?runs).
+Ứng dụng mở ở **màn hình tải lên**. Chọn bản cũ và bản mới rồi bấm "Phân tích" để xem kết quả theo cấu hình
+**Full Coverage IDF**. Thêm `?runs` vào địa chỉ để duyệt kết quả đã lưu, ví dụ http://127.0.0.1:8000/?runs
+(khi dev: http://localhost:5173/?runs). Trình duyệt kết quả ưu tiên `full_coverage_idf` và cho phép chọn các lượt chạy khác.
 
 - `demo/api.py`: backend FastAPI (`GET /api/runs`, `GET /api/runs/{config}/{doc_pair}`, `POST /api/analyze`).
 - `demo/web/`: giao diện React + Vite + Tailwind (hệ thống thiết kế trong `demo/web/DESIGN.md`).
@@ -15,28 +15,21 @@ thêm `?runs` vào địa chỉ, ví dụ http://127.0.0.1:8000/?runs (khi dev: 
 
 | Đường dẫn | Dùng để | Lấy ở đâu |
 |---|---|---|
-| `runs/full/<cặp>/verified.jsonl`, `changes.jsonl` | kết quả hiển thị | đã có trong git |
+| `runs/full_coverage_idf/<cặp>/{changes,verified}.jsonl` | kết quả hiển thị | có trong Git |
 | `data/parsed/<cặp>/{old,new}.tree.json` | toàn văn và cây điều khoản của hai bản | `data.zip` |
 | `data/raw/<cặp>/` | file gốc (.docx/.pdf) để thử chức năng tải lên | `data.zip` |
-| `runs/full/<cặp>/pairs.jsonl` | bước ghép cặp của chức năng tải lên | `out_full.zip` |
-| `cache/llm/` (phần classify, Qwen 7B) | chạy lại bước classify mà không gọi model | `out_full.zip` |
-| `cache/llm/` (phần verify, Qwen 14B) | chạy lại bước verify mà không gọi model | `out_full_14b.zip` |
+| `runs/full_coverage_idf/<cặp>/pairs.jsonl` | ghép cặp của chức năng tải lên | có trong Git |
+| `cache/llm/` | chạy lại C2 và verify từ cache | `full_matching_dev_out.zip` của lượt Kaggle |
 
-Các file zip này (kết quả chạy trên Kaggle và dữ liệu đã parse) **không có trong git**; trưởng nhóm chia sẻ chúng
-ngoài git, hãy hỏi trưởng nhóm. Cần **cả** `out_full.zip` và `out_full_14b.zip` thì classify/verify với
-`configs/full.yaml` mới trúng cache 100%; không cần `out_full_v2.zip`. Giải nén vào thư mục repo, chỉ lấy các đường dẫn
-cần thiết. Dùng `-n` cho `data.zip` và `runs/full/*/pairs.jsonl` để không ghi đè file đã có trong git. `cache/llm/`
-không nằm trong git nên giải nén bằng `-o` (ghi đè), để mọi bản cũ cùng tên trong cache được thay bằng bản của lượt chạy `full`:
+Lấy `data.zip` từ trưởng nhóm và `full_matching_dev_out.zip` từ Output của notebook Kaggle chạy hai biến thể Coverage.
+Giải nén ở thư mục repo. Nếu đã có `cache/llm/`, sao lưu trước khi nạp các mục cache của lượt IDF.
 
 ```bash
 unzip -n data.zip
-unzip -n out_full.zip 'runs/full/*/pairs.jsonl'
-unzip -o out_full.zip 'cache/llm/*'
-unzip -o out_full_14b.zip 'cache/llm/*'
+unzip -o full_matching_dev_out.zip 'cache/llm/*'
 ```
 
-Trên Windows (PowerShell không có `unzip`), chạy đoạn Python tương đương ở thư mục repo. Nó giữ nguyên quy tắc trên:
-không ghi đè `data/` và `pairs.jsonl` đã có, ghi đè `cache/llm/`:
+Trên Windows, chạy đoạn Python tương đương ở thư mục repo:
 
 ```powershell
 @'
@@ -49,22 +42,20 @@ def extract(zip_path, want, overwrite):
             if overwrite or not os.path.exists(name):
                 z.extract(name, ".")
 extract("data.zip", lambda n: True, overwrite=False)
-extract("out_full.zip", lambda n: n.startswith("runs/full/") and n.endswith("/pairs.jsonl"), overwrite=False)
-extract("out_full.zip", lambda n: n.startswith("cache/llm/"), overwrite=True)
-extract("out_full_14b.zip", lambda n: n.startswith("cache/llm/"), overwrite=True)
+extract("full_matching_dev_out.zip", lambda n: n.startswith("cache/llm/"), overwrite=True)
 '@ | python -
 ```
 
 Sao lưu trên Windows: `Copy-Item -Recurse cache\llm cache\llm.bak`.
 
-**Lưu ý:** sao lưu `cache/llm/` trước khi giải nén. Nếu tải lên trả lỗi 409 hoặc kết quả khác với `?runs`, giải nén lại `cache/llm/` bằng `-o` như trên.
+Nếu tải lên trả lỗi 409 hoặc kết quả khác với `?runs`, kiểm tra cache lấy từ cùng lượt Kaggle của Full Coverage IDF.
 
 Chế độ `?runs` chỉ liệt kê các cấu hình trong `runs/` có ít nhất một cặp văn bản có đủ kết quả chạy và cả hai cây văn bản.
 
 ## Cài đặt
 
 ```bash
-pip install -e ".[demo]"        # ở thư mục repo: FastAPI, uvicorn, python-multipart
+pip install -e ".[demo]" "pydantic==2.14.4"  # cùng phiên bản Pydantic với lượt chạy Kaggle
 cd demo/web && npm install      # thư viện giao diện
 ```
 
@@ -100,7 +91,7 @@ Mở http://127.0.0.1:8000 (màn hình tải lên; http://127.0.0.1:8000/?runs �
 - Văn bản lạ, tải hai file đảo bên (bản mới vào ô bản cũ), hoặc thiếu kết quả trong cache: demo báo lỗi rõ ràng
   (HTTP 422/409/400 kèm thông báo tiếng Việt) và **không gọi LLM**.
 - Định dạng hỗ trợ: `.docx`, `.html`, `.htm`, `.pdf`, `.txt`; mỗi file tối đa 20 MB.
-- Cấu hình dùng cho tải lên là `configs/full.yaml`.
+- Cấu hình dùng cho tải lên là `configs/full_coverage_idf.yaml`.
 
 ## Xem các cấu hình `synth_*`
 
