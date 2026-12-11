@@ -53,6 +53,15 @@
 | synth_full | all | test | 312 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | synth_full | easy | test | 312 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | synth_full | hard | test | 312 | — | — | — | — | — | — | — |
+| full_coverage_idf | all | test | 510 | 0.836 | 0.951 | 0.986 | 0.894 | 0.698 | 0.804 | 0.747 |
+| full_coverage_idf | easy | test | 510 | 0.970 | 1.000 | 1.000 | 0.981 | 0.903 | 0.939 | 0.921 |
+| full_coverage_idf | hard | test | 510 | 0.782 | 0.931 | 0.980 | 0.859 | 0.652 | 0.771 | 0.707 |
+| full_coverage_idf_14b_v2 | all | test | 510 | 0.836 | 0.951 | 0.986 | 0.894 | 0.698 | 0.804 | 0.747 |
+| full_coverage_idf_14b_v2 | easy | test | 510 | 0.970 | 1.000 | 1.000 | 0.981 | 0.903 | 0.939 | 0.921 |
+| full_coverage_idf_14b_v2 | hard | test | 510 | 0.782 | 0.931 | 0.980 | 0.859 | 0.652 | 0.771 | 0.707 |
+| full_coverage_idf_14b_v3 | all | test | 510 | 0.836 | 0.951 | 0.986 | 0.894 | 0.698 | 0.804 | 0.747 |
+| full_coverage_idf_14b_v3 | easy | test | 510 | 0.970 | 1.000 | 1.000 | 0.981 | 0.903 | 0.939 | 0.921 |
+| full_coverage_idf_14b_v3 | hard | test | 510 | 0.782 | 0.931 | 0.980 | 0.859 | 0.652 | 0.771 | 0.707 |
 
 ## Phân loại
 
@@ -109,6 +118,15 @@
 | synth_full | all | test | 312 | 0.791 | 0.974 | — |
 | synth_full | easy | test | 312 | 0.791 | 0.974 | — |
 | synth_full | hard | test | 312 | — | — | — |
+| full_coverage_idf | all | test | 510 | 0.566 | 0.741 | 0.340 |
+| full_coverage_idf | easy | test | 510 | 0.542 | 0.869 | 0.250 |
+| full_coverage_idf | hard | test | 510 | 0.488 | 0.710 | 0.359 |
+| full_coverage_idf_14b_v2 | all | test | 510 | 0.629 | 0.761 | 0.645 |
+| full_coverage_idf_14b_v2 | easy | test | 510 | 0.571 | 0.909 | 0.571 |
+| full_coverage_idf_14b_v2 | hard | test | 510 | 0.565 | 0.725 | 0.655 |
+| full_coverage_idf_14b_v3 | all | test | 510 | 0.628 | 0.757 | 0.688 |
+| full_coverage_idf_14b_v3 | easy | test | 510 | 0.643 | 0.919 | 0.750 |
+| full_coverage_idf_14b_v3 | hard | test | 510 | 0.550 | 0.718 | 0.679 |
 
 ## Phát hiện, trích dẫn, chi phí
 
@@ -165,6 +183,15 @@
 | synth_full | all | test | 312 | 0.841 | 1.000 | 1.000 | 0.841 | 0.914 | 1.000 | 626 | 399 | 467011 | 45708 | 1127213 |
 | synth_full | easy | test | 312 | 0.841 | 1.000 | 1.000 | 0.841 | 0.914 | 1.000 | 626 | — | — | — | — |
 | synth_full | hard | test | 312 | — | — | — | — | — | — | 0 | — | — | — | — |
+| full_coverage_idf | all | test | 510 | 0.767 | 0.991 | 0.989 | 0.992 | 0.990 | 1.000 | 872 | 277 | 633256 | 84450 | 813118 |
+| full_coverage_idf | easy | test | 510 | 0.741 | 0.870 | 0.862 | 0.926 | 0.893 | 1.000 | 198 | — | — | — | — |
+| full_coverage_idf | hard | test | 510 | 0.769 | 1.000 | 1.000 | 0.997 | 0.999 | 1.000 | 679 | — | — | — | — |
+| full_coverage_idf_14b_v2 | all | test | 510 | 0.769 | 0.997 | 0.994 | 0.980 | 0.987 | 1.000 | 855 | 303 | 643556 | 88122 | 1183726 |
+| full_coverage_idf_14b_v2 | easy | test | 510 | 0.815 | 0.957 | 0.931 | 1.000 | 0.964 | 1.000 | 198 | — | — | — | — |
+| full_coverage_idf_14b_v2 | hard | test | 510 | 0.766 | 1.000 | 1.000 | 0.978 | 0.989 | 1.000 | 663 | — | — | — | — |
+| full_coverage_idf_14b_v3 | all | test | 510 | 0.763 | 0.997 | 0.994 | 0.973 | 0.983 | 1.000 | 858 | 301 | 663657 | 94056 | 1349093 |
+| full_coverage_idf_14b_v3 | easy | test | 510 | 0.815 | 0.957 | 0.931 | 1.000 | 0.964 | 1.000 | 197 | — | — | — | — |
+| full_coverage_idf_14b_v3 | hard | test | 510 | 0.759 | 1.000 | 1.000 | 0.971 | 0.985 | 1.000 | 667 | — | — | — | — |
 
 ## Gián tiếp
 
@@ -221,3 +248,12 @@
 | synth_full | all | test | 312 | 141 | 0.273 | 0.750 |
 | synth_full | easy | test | 312 | 141 | 0.273 | 0.750 |
 | synth_full | hard | test | 312 | 0 | — | — |
+| full_coverage_idf | all | test | 510 | 111 | 0.385 | 0.833 |
+| full_coverage_idf | easy | test | 510 | 15 | 1.000 | 1.000 |
+| full_coverage_idf | hard | test | 510 | 96 | 0.111 | 0.500 |
+| full_coverage_idf_14b_v2 | all | test | 510 | 111 | 0.538 | 0.778 |
+| full_coverage_idf_14b_v2 | easy | test | 510 | 15 | 0.750 | 1.000 |
+| full_coverage_idf_14b_v2 | hard | test | 510 | 96 | 0.444 | 0.667 |
+| full_coverage_idf_14b_v3 | all | test | 510 | 111 | 0.615 | 0.800 |
+| full_coverage_idf_14b_v3 | easy | test | 510 | 15 | 0.750 | 1.000 |
+| full_coverage_idf_14b_v3 | hard | test | 510 | 96 | 0.556 | 0.714 |
