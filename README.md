@@ -2,53 +2,57 @@
 
 # ViReg-Diff
 
-**Phát hiện thay đổi ngữ nghĩa giữa hai phiên bản của cùng một văn bản quy định tiếng Việt**
+**Semantic change detection between two versions of the same Vietnamese regulation**
 
-*Semantic change detection between versions of Vietnamese regulatory documents: hybrid clause alignment, LLM change classification and agentic verification with cited evidence.*
+*Hybrid clause alignment · LLM change classification · agentic verification with cited evidence*
 
 [![CI](https://github.com/tiendze/vireg-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/tiendze/vireg-diff/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB)
 ![LLM](https://img.shields.io/badge/LLM-Qwen2.5%207B%2F14B%20%C2%B7%20vLLM-6f42c1)
-![Chi phí LLM](https://img.shields.io/badge/chi%20ph%C3%AD%20LLM-0%C4%91-2ea44f)
+![LLM cost](https://img.shields.io/badge/LLM%20cost-%240-2ea44f)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-<img src="docs/report/img/7-viewer.png" alt="Demo ViReg-Diff: hai phiên bản đặt song song, danh sách thay đổi kèm nhãn, giải thích và trích dẫn" width="900">
+**English** · [Tiếng Việt](README.vi.md)
+
+<img src="docs/report/img/7-viewer.png" alt="ViReg-Diff demo: old and new versions side by side, with a list of labelled changes, explanations and citations" width="900">
 
 </div>
 
-> Đồ án môn **Các kỹ thuật lập trình trong AI** (CS311, UIT), nhóm 4 người.
-> Đọc nhanh: **30 giây** → [Tóm tắt](#tóm-tắt) · **5 phút** → [Kết quả](#kết-quả) và [Pipeline](#pipeline) · **30 phút** → [Tài liệu](#tài-liệu).
+> Course project for **Programming Techniques in AI** (CS311, University of Information Technology, VNU-HCM), team of 4.
+> Reading time: **30 seconds** → [TL;DR](#tldr) · **5 minutes** → [Results](#results) and [Pipeline](#pipeline) · **30 minutes** → [Documentation](#documentation).
 
-## Mục lục
+## Contents
 
-[Tóm tắt](#tóm-tắt) · [Ví dụ](#hệ-thống-thấy-gì-một-ví-dụ-thật) · [Điểm nổi bật](#điểm-nổi-bật) · [Pipeline](#pipeline) · [Kết quả](#kết-quả) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Dữ liệu](#dữ-liệu-và-nhãn-gold) · [Độ tin cậy](#vì-sao-tin-được-các-con-số-này) · [Hạn chế](#hạn-chế) · [Cấu trúc repo](#cấu-trúc-repo) · [Nhóm](#nhóm-thực-hiện) · [Tài liệu](#tài-liệu)
+[TL;DR](#tldr) · [Example](#what-the-system-sees-a-real-example) · [Highlights](#highlights) · [Pipeline](#pipeline) · [Results](#results) · [Quick start](#quick-start) · [Data](#data-and-gold-labels) · [Why trust the numbers](#why-you-can-trust-these-numbers) · [Limitations](#limitations) · [Repository layout](#repository-layout) · [Team](#team) · [Documentation](#documentation)
 
-## Tóm tắt
+## TL;DR
 
-- **Bài toán.** Cho hai phiên bản của một quy chế (DOCX/PDF, cấu trúc Chương › Điều › Khoản › Điểm), hệ thống tự tìm mọi thay đổi và gán **1 trong 10 nhãn**:
+- **Task.** Given two versions of a regulation (DOCX/PDF, structured as Chapter › Article › Clause › Point), find every change and assign **one of 10 labels**:
   - `ADDED`, `DELETED`, `MOVED`, `REWORDED`, `UNCHANGED`
-  - 5 loại `MODIFIED_*`: số liệu, điều kiện, phạm vi, nghĩa vụ, thời hạn
+  - 5 kinds of `MODIFIED_*`: number, condition, scope, obligation, deadline
 
-  Mỗi thay đổi đi kèm lời giải thích và **trích dẫn nguyên văn**.
-- **Cách làm.**
-  1. Ghép điều khoản bằng tìm kiếm lai: BM25 + embedding + reranker + Coverage √IDF.
-  2. LLM phân loại thay đổi (few-shot + CoT).
-  3. Agent kiểm chứng và lần theo dẫn chiếu để bắt **thay đổi gián tiếp**.
-- **Kết quả trên test (510 cặp gold):** macro-F1 phân loại tăng từ **0,26** (baseline luật) → **0,52** (Full) → **0,57** (Full Coverage IDF) → **0,63** (classify bằng 14B).
-- **Chi phí LLM: 0 đồng.** Model mở Qwen2.5 chạy bằng vLLM trên GPU miễn phí của Kaggle. Mọi lời gọi được cache nên chạy lại không cần GPU.
+  Every change comes with an explanation and **verbatim citations**.
+- **Approach.**
+  1. Align clauses with hybrid retrieval: BM25 + embeddings + reranker + √IDF coverage.
+  2. Classify each change with an LLM (few-shot + chain-of-thought).
+  3. Verify with an agent that follows cross-references to catch **indirect changes**.
+- **Test results (510 gold pairs):** classification macro-F1 goes from **0.26** (rule baseline) → **0.52** (Full) → **0.57** (Full Coverage IDF) → **0.63** (14B classifier).
+- **$0 LLM cost.** Open Qwen2.5 models served with vLLM on Kaggle's free GPUs. Every call is cached, so results can be re-run without a GPU.
 
-## Hệ thống thấy gì: một ví dụ thật
+## What the system sees: a real example
 
-Khoản 4 Điều 28 trong quy chế đào tạo (cặp `p2`: QĐ 43/2007 → VBHN 17) **giữ nguyên từng chữ** ở bản mới:
+Clause 4 of Article 28 in a university training regulation (pair `p2`: Decision 43/2007 → Consolidated Text 17) is **word-for-word identical** in the new version:
 
-> *"Nếu kết quả học tập của sinh viên thỏa mãn những quy định tại **khoản 1 Điều 27** của Quy chế này đối với một số chương trình đào tạo […], thì sinh viên được cấp các bằng tốt nghiệp khác nhau […]."*
+> *"Nếu kết quả học tập của sinh viên thỏa mãn những quy định tại **khoản 1 Điều 27** của Quy chế này […], thì sinh viên được cấp các bằng tốt nghiệp khác nhau […]."*
+>
+> *(If a student's results satisfy the requirements of **Clause 1, Article 27** of this Regulation […], the student is awarded separate degrees […].)*
 
-So chữ thì không có gì đổi. Nhưng **khoản 1 Điều 27** mà nó dẫn chiếu tới đã đổi điều kiện xét tốt nghiệp:
-- Thay số tín chỉ cụ thể bằng dẫn chiếu sang Điều 2.
-- Thêm yêu cầu giáo dục quốc phòng – an ninh.
-- Thêm điều kiện nộp đơn khi tốt nghiệp sớm hoặc muộn.
+A text diff sees nothing. But **Clause 1 of Article 27**, which it points to, changed the graduation requirements:
+- Fixed credit counts are replaced by a reference to Article 2.
+- A national defence and security education certificate is now required.
+- Early or late graduation now requires a written application.
 
-Nghĩa là quyền được cấp bằng ở Điều 28 cũng đã đổi theo. Hệ thống bắt được ca này (trích từ `runs/full_coverage_idf/p2/verified.jsonl`, rút gọn):
+So the right to a degree in Article 28 changed too. The system catches this (from `runs/full_coverage_idf/p2/verified.jsonl`, abridged):
 
 ```json
 {
@@ -65,213 +69,217 @@ Nghĩa là quyền được cấp bằng ở Điều 28 cũng đã đổi theo. 
 }
 ```
 
-Còn chính khoản 1 Điều 27 được gán `MODIFIED_CONDITION`, kèm lời giải thích nêu các điều kiện mới. Ca này nằm trong tập dev, nhãn gold cũng là `UNCHANGED` + gián tiếp.
+The explanation reads: *"indirect: Clause 1 of Article 27 changed its legal meaning, so the provision at d28/k4 changed indirectly."* Clause 1 of Article 27 itself is labelled `MODIFIED_CONDITION`. This pair is in the dev set, and its gold label is also `UNCHANGED` + indirect.
 
-## Điểm nổi bật
+## Highlights
 
 | | |
 |---|---|
-| **Ghép điều khoản khi văn bản bị xáo trộn** | Nhận ra điều khoản bị đổi số, tách, gộp, di chuyển, thêm mới hoặc bãi bỏ. So sánh 5 phương án A0–A4 và bản cải tiến Coverage √IDF |
-| **10 nhãn có thứ tự ưu tiên** | Theo hướng dẫn gán nhãn riêng của nhóm ([`docs/annotation-guide.md`](docs/annotation-guide.md)), có luật xử lý khi một thay đổi mang nhiều nhãn |
-| **Trích dẫn được kiểm bằng code** | LLM trả câu trích; code tự tìm vị trí `char_start/char_end` trong văn bản gốc. Không tìm thấy thì ghi `-1`, không tin LLM |
-| **Thay đổi gián tiếp** | Reference Resolver (phần agentic duy nhất) lần theo dẫn chiếu "khoản x Điều y" và thuật ngữ trong "Giải thích từ ngữ" |
-| **Bật/tắt từng thành phần bằng config** | `configs/*.yaml` → so sánh ablation công bằng: B0, B1, B2, Full; A0–A4; C0–C2; oracle và e2e |
-| **Demo web** | Hai bản đặt song song, bấm một thay đổi là cả hai tự cuộn tới; tải lên cặp văn bản mới để chạy lại từ cache |
+| **Aligns clauses even when the document is reshuffled** | Detects renumbered, split, merged, moved, added and repealed clauses. Compares five aligners (A0–A4) plus an improved √IDF coverage variant |
+| **10 labels with a priority order** | Defined in the team's own [annotation guide](docs/annotation-guide.md), with rules for changes that carry several labels |
+| **Citations checked by code, not trusted from the LLM** | The LLM returns a quote; code locates its exact `char_start/char_end` in the source text. Quotes that cannot be found are marked `-1` |
+| **Indirect changes** | The Reference Resolver (the only agentic step) follows references such as "Clause x, Article y" and terms from the "Definitions" article |
+| **Every component switchable by config** | `configs/*.yaml` gives fair ablations: B0, B1, B2, Full; A0–A4; C0–C2; oracle vs end-to-end |
+| **Web demo** | Both versions side by side; clicking a change scrolls both panes to it; upload a new pair and re-run it from the cache |
 
 ## Pipeline
 
-Các bước nối với nhau **chỉ qua file JSONL** theo schema chung ([`vireg/schemas.py`](vireg/schemas.py)), không gọi hàm trực tiếp giữa các bước. Nhờ vậy có thể chấm riêng từng bước: oracle (dùng cặp gold) so với e2e (dùng cặp tự ghép).
+Stages talk to each other **only through JSONL files** with a shared schema ([`vireg/schemas.py`](vireg/schemas.py)); no stage calls another directly. This lets each stage be scored on its own: oracle (gold pairs) vs end-to-end (pairs produced by the aligner).
 
 ```mermaid
 flowchart LR
-    A[DOCX / PDF<br/>bản cũ, bản mới] -->|parse| B[tree.json<br/>cây điều khoản + refs]
-    B -->|match<br/>A0–A4, Coverage √IDF| C[pairs.jsonl]
+    A[DOCX / PDF<br/>old, new] -->|parse| B[tree.json<br/>clause tree + refs]
+    B -->|match<br/>A0–A4, √IDF coverage| C[pairs.jsonl]
     C -->|classify<br/>C0–C2 · LLM| D[changes.jsonl]
     D -->|verify<br/>Verifier + Resolver| E[verified.jsonl]
     E -->|evaluate<br/>+ gold| F[metrics.json]
 ```
 
-| Hệ thống | Ghép cặp | Phân loại | Kiểm chứng | Model |
+| System | Alignment | Classification | Verification | Model |
 |---|---|---|---|---|
-| **B0** | A0 (theo số hiệu) | C0 (luật) | tắt | không dùng |
-| **B1** | không | cả văn bản trong một prompt | tắt | 14B, 2×T4 |
-| **B2** | A4 (RRF + reranker, ngưỡng 0,96) | C2 (few-shot + CoT) | tắt | 7B |
+| **B0** | A0 (by article/clause number) | C0 (rules) | off | none |
+| **B1** | none | whole document in one prompt | off | 14B, 2×T4 |
+| **B2** | A4 (RRF + reranker, threshold 0.96) | C2 (few-shot + CoT) | off | 7B |
 | **Full** | A4 | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
-| **Full Coverage IDF** | A4 + Coverage √IDF | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
+| **Full Coverage IDF** | A4 + √IDF coverage | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
 
-Model: Qwen2.5-7B/14B-Instruct-AWQ, vLLM 0.34.0, Kaggle T4. Mọi lần gọi LLM đi qua `vireg/llm` với cache sha256, temperature 0 và phiên bản model ghim cố định.
+Models: Qwen2.5-7B/14B-Instruct-AWQ, vLLM 0.34.0, Kaggle T4. Every LLM call goes through `vireg/llm`, with a sha256 cache, temperature 0 and pinned model revisions.
 
-## Kết quả
+## Results
 
-Tập test gồm **510 cặp gold** từ 5 cặp văn bản. Mỗi cấu hình được **khóa trước** (tag `config-freeze`) rồi chấm đúng một lần; kết quả xấu thì báo cáo nguyên như vậy, không chỉnh rồi chạy lại.
+The test set has **510 gold pairs** from 5 document pairs. Every configuration was **frozen first** (git tag `config-freeze`) and scored on test exactly once. Bad results are reported as they are, never tuned and re-run.
 
-| Hệ thống | F1 ghép cặp | **Macro-F1 phân loại** | Coarse acc. | Recall phát hiện | Gián tiếp (R / P) | Trích dẫn hợp lệ |
+| System | Alignment F1 | **Classification macro-F1** | Coarse acc. | Change recall | Indirect (R / P) | Valid citations |
 |---|---:|---:|---:|---:|---:|---:|
-| B0 – luật | 0,377 | 0,258 | 0,353 | 0,308 | 0 / 0 | 1,000 |
-| B1 – cả văn bản một prompt | — | 0,071 | 0,129 | 0,009 | 0 / 0 | 0,292 |
-| B2 – A4 + C2 | 0,678 | 0,521 | 0,661 | 0,674 | 0 / 0 | 0,925 |
-| Full – B2 + kiểm chứng | 0,678 | 0,521 | 0,661 | 0,674 | 0,385 / 0,714 | 1,000 |
-| Full Coverage IDF (7B) | **0,747** | 0,566 | 0,741 | 0,767 | 0,385 / 0,833 | 1,000 |
-| Full Coverage IDF, classify 14B ¹ | **0,747** | **0,629** | **0,761** | **0,769** | 0,538 / 0,778 | 1,000 |
+| B0 – rules | 0.377 | 0.258 | 0.353 | 0.308 | 0 / 0 | 1.000 |
+| B1 – whole document, one prompt | — | 0.071 | 0.129 | 0.009 | 0 / 0 | 0.292 |
+| B2 – A4 + C2 | 0.678 | 0.521 | 0.661 | 0.674 | 0 / 0 | 0.925 |
+| Full – B2 + verification | 0.678 | 0.521 | 0.661 | 0.674 | 0.385 / 0.714 | 1.000 |
+| Full Coverage IDF (7B) | **0.747** | 0.566 | 0.741 | 0.767 | 0.385 / 0.833 | 1.000 |
+| Full Coverage IDF, 14B classifier ¹ | **0.747** | **0.629** | **0.761** | **0.769** | 0.538 / 0.778 | 1.000 |
 
-¹ Kết quả bổ sung: cùng cấu hình, chỉ đổi model classify sang 14B, config khóa trước khi chạy. Hiện nằm trên nhánh [`feat/classify`](https://github.com/tiendze/vireg-diff/tree/feat/classify), chờ gộp vào `main`. Xem [báo cáo](https://github.com/tiendze/vireg-diff/blob/feat/classify/docs/report/classify-14b-supplement-results.md).
+¹ Supplementary run: same configuration, only the classifier model changed to 14B, frozen before running. It currently lives on the [`feat/classify`](https://github.com/tiendze/vireg-diff/tree/feat/classify) branch, pending merge into `main`. See the [report](https://github.com/tiendze/vireg-diff/blob/feat/classify/docs/report/classify-14b-supplement-results.md).
 
-Ba điều rút ra:
-- **Ghép cặp là nút thắt lớn nhất.** Với cặp gold (oracle), C2 đạt 0,602; khi phải tự ghép thì còn 0,521. Cải tiến Coverage √IDF ở bước ghép kéo macro-F1 lên 0,566 mà không đổi gì ở LLM.
-- **Model lớn hơn giúp các nhãn ngữ nghĩa.** Chuyển classify sang 14B tăng F1 của REWORDED từ 0,34 lên 0,65 và MODIFIED_CONDITION từ 0,24 lên 0,48.
-- **Đưa cả văn bản vào một prompt (B1) không hiệu quả**, dù dùng model 14B và 16k token output.
+Three takeaways:
+- **Alignment is the main bottleneck.** With gold pairs (oracle), C2 reaches 0.602; with its own alignment it drops to 0.521. Improving only the aligner (√IDF coverage) lifts macro-F1 to 0.566 without touching the LLM.
+- **A larger model helps the semantic labels.** Moving the classifier to 14B raises REWORDED F1 from 0.34 to 0.65 and MODIFIED_CONDITION from 0.24 to 0.48.
+- **Putting the whole document in one prompt (B1) does not work**, even with a 14B model and 16k output tokens.
 
 <details>
-<summary><b>Bảng ablation: ghép cặp A0–A4 và phân loại C0–C2</b></summary>
+<summary><b>Ablations: aligners A0–A4 and classifiers C0–C2</b></summary>
 
-**Ghép cặp (F1 trên test, all):**
+**Alignment (test F1, all):**
 
-| A0 số hiệu | A1 BM25 | A2 embedding | A3 lai (RRF) | A4 lai + reranker | A4 Coverage | A4 Coverage √IDF |
+| A0 by number | A1 BM25 | A2 embeddings | A3 hybrid (RRF) | A4 hybrid + reranker | A4 coverage | A4 √IDF coverage |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0,377 | 0,742 | 0,751 | 0,749 | 0,678 | 0,748 | 0,747 |
+| 0.377 | 0.742 | 0.751 | 0.749 | 0.678 | 0.748 | 0.747 |
 
-A4 được chọn vì tốt nhất trên dev (0,697) nhưng thấp nhất trong A1–A4 trên test. Nhóm báo cáo đúng như vậy, xem [`tv-ghep-cap.md`](docs/report/final/tv-ghep-cap.md).
+A4 was chosen because it was best on dev (0.697), but it is the weakest of A1–A4 on test. We report this as is; see [`tv-ghep-cap.md`](docs/report/final/tv-ghep-cap.md).
 
-**Phân loại (macro-F1 trên test, all):**
+**Classification (test macro-F1, all):**
 
-| | C0 luật | C1 zero-shot | C2 few-shot + CoT |
+| | C0 rules | C1 zero-shot | C2 few-shot + CoT |
 |---|---:|---:|---:|
-| Oracle (cặp gold) | 0,451 | 0,546 | 0,602 |
-| E2E (cặp do A4 ghép) | 0,429 | 0,495 | 0,521 |
+| Oracle (gold pairs) | 0.451 | 0.546 | 0.602 |
+| End-to-end (A4 pairs) | 0.429 | 0.495 | 0.521 |
 
-Bảng đầy đủ (kể cả tập easy/hard, chi phí token, độ trễ): [`docs/report/tables.md`](docs/report/tables.md).
+Full tables (easy/hard subsets, token cost, latency): [`docs/report/tables.md`](docs/report/tables.md).
 
 </details>
 
-## Bắt đầu nhanh
+## Quick start
 
 ```bash
 git clone https://github.com/tiendze/vireg-diff.git
 cd vireg-diff
 pip install -e ".[dev]"
-nbstripout --install          # không commit output notebook
-pytest -q && ruff check .     # kiểm tra môi trường
+nbstripout --install          # never commit notebook outputs
+pytest -q && ruff check .     # check the environment
 ```
 
-Có 3 mức chạy, từ nhẹ đến nặng:
+There are three levels, from light to heavy:
 
-**Mức 1: xem demo (không cần GPU, không gọi LLM).** Cần `data.zip` (xin trưởng nhóm) và cache LLM từ Output của notebook Kaggle. Chi tiết lấy dữ liệu và lệnh cho Windows ở [`demo/README.md`](demo/README.md).
+**Level 1: open the demo (no GPU, no LLM calls).** Needs `data.zip` (ask the team lead) and the LLM cache from the Kaggle notebook output. Data setup and Windows commands are in [`demo/README.md`](demo/README.md).
 
 ```bash
 pip install -e ".[demo]"
 cd demo/web && npm install && npm run build && cd ../..
 uvicorn demo.api:create_default_app --factory
-# mở http://127.0.0.1:8000  (thêm ?runs để duyệt kết quả đã lưu)
+# open http://127.0.0.1:8000  (add ?runs to browse saved results)
 ```
 
-**Mức 2: chấm lại từ kết quả đã có (CPU, vài giây).** Các file `runs/<config>/<cặp>/*.jsonl` đã nằm trong git.
+**Level 2: re-score saved predictions (CPU, a few seconds).** The `runs/<config>/<pair>/*.jsonl` files are in git.
 
 ```bash
 python -m vireg run --config configs/full_coverage_idf.yaml --stage evaluate
 python -m vireg report --configs b0 b1 b2 full full_coverage_idf --out /tmp/tables.md
 ```
 
-**Mức 3: chạy lại LLM.** Không ai trong nhóm có GPU, nên mọi lượt chạy LLM đều trên Kaggle (2×T4). Notebook chỉ là vỏ mỏng gọi package.
+**Level 3: re-run the LLM.** No team member has a local GPU, so every LLM run happens on Kaggle (2×T4). The notebooks are thin shells that call the package.
 
 <details>
-<summary>Lệnh chạy từng bước và trên Kaggle</summary>
+<summary>Stage-by-stage and Kaggle commands</summary>
 
 ```bash
-# từng bước, theo một config
+# stage by stage, for one config
 python -m vireg run --config configs/full.yaml --stage match
 python -m vireg run --config configs/full.yaml --stage classify
 python -m vireg run --config configs/full.yaml --stage verify
 python -m vireg run --config configs/full.yaml --stage evaluate
 
-# chạy lại hoàn toàn từ cache, không gọi GPU; thiếu khóa cache thì báo lỗi
+# replay entirely from the cache, no GPU; missing cache keys are reported as an error
 python -m vireg run --config configs/full.yaml --stage classify --cache-only
 
-# trong notebook Kaggle: chạy nhiều config trong một phiên GPU, đẩy runs/ lên một nhánh exp/*
-python scripts/kaggle_phase4.py --data-branch data/kaggle-parsed --push-branch exp/<tên> \
+# inside a Kaggle notebook: run several configs in one GPU session and push runs/ to an exp/* branch
+python scripts/kaggle_phase4.py --data-branch data/kaggle-parsed --push-branch exp/<name> \
     --stages match classify verify --configs full_coverage_idf
 ```
 
-Notebook đọc GitHub token từ Kaggle secret `GITHUB_TOKEN`; có thể đổi tên secret qua biến môi trường `VIREG_GH_SECRET` (nhánh `feat/classify`). Cache LLM (`cache/llm/`) không nằm trong git, được chia sẻ qua `out.zip` trong Output của Kaggle.
+The notebook reads a GitHub token from the Kaggle secret `GITHUB_TOKEN`; the secret name can be changed with the `VIREG_GH_SECRET` environment variable (on the `feat/classify` branch). The LLM cache (`cache/llm/`) is not in git; it is shared through `out.zip` in the Kaggle output.
 
 </details>
 
-## Dữ liệu và nhãn gold
+## Data and gold labels
 
-| Cặp | Bản cũ | Bản mới | Định dạng |
+| Pair | Old version | New version | Format |
 |---|---|---|---|
-| p1 | VBHN 17/VBHN-BGDĐT | TT 08/2021/TT-BGDĐT | DOCX / DOCX |
-| p2 | QĐ 43/2007/QĐ-BGDĐT | VBHN 17/VBHN-BGDĐT | DOCX / DOCX |
-| p3 | ĐHSP Hà Nội 2, QĐ 1542/2023 | ĐHSP Hà Nội 2, QĐ 1548/2026 | PDF / DOCX |
-| p4 | ĐH KHTN, QĐ 1227/2018 | ĐH KHTN, QĐ 1175/2021 | PDF / PDF |
-| p5 | ĐH Công nghệ GTVT, QĐ 2284/2021 | ĐH Công nghệ GTVT, QĐ 1710/2024 | DOCX / PDF |
+| p1 | Consolidated Text 17/VBHN-BGDĐT | Circular 08/2021/TT-BGDĐT | DOCX / DOCX |
+| p2 | Decision 43/2007/QĐ-BGDĐT | Consolidated Text 17/VBHN-BGDĐT | DOCX / DOCX |
+| p3 | Hanoi Pedagogical University 2, Decision 1542/2023 | same university, Decision 1548/2026 | PDF / DOCX |
+| p4 | University of Science (ĐH KHTN), Decision 1227/2018 | same university, Decision 1175/2021 | PDF / PDF |
+| p5 | University of Transport Technology, Decision 2284/2021 | same university, Decision 1710/2024 | DOCX / PDF |
 
-- **560 cặp gold ở mức Khoản:** dev 50, test 510 (easy 99, hard 411). Nhãn nằm trong [`gold/`](gold/).
-- **Cách tạo gold:** Claude gán nhãn trước, người duyệt lại theo [hướng dẫn gán nhãn](docs/annotation-guide.md); 30 dòng được gán thử độc lập để đo đồng thuận. Chi tiết và giới hạn ở [`docs/report/1-data.md`](docs/report/1-data.md).
-- **Tập nhiễu tổng hợp:** 12 cặp sinh từ p1 và p5 (312 dòng gold) để kiểm riêng MODIFIED_NUMBER, MODIFIED_OBLIGATION và thay đổi gián tiếp.
-- Văn bản gốc và cây đã parse **không nằm trong git**; xin `data.zip` từ trưởng nhóm.
+All five are undergraduate training regulations; p1–p2 are national regulations from the Ministry of Education and Training.
 
-## Vì sao tin được các con số này
+- **560 gold pairs at clause level:** dev 50, test 510 (easy 99, hard 411). Labels are in [`gold/`](gold/).
+- **How gold was built:** Claude pre-labelled, and humans reviewed against the [annotation guide](docs/annotation-guide.md). 30 rows were labelled independently by two people to measure agreement. Details and caveats in [`docs/report/1-data.md`](docs/report/1-data.md).
+- **Synthetic noise set:** 12 pairs generated from p1 and p5 (312 gold rows) to test MODIFIED_NUMBER, MODIFIED_OBLIGATION and indirect changes in isolation.
+- Source documents and parsed trees are **not in git**; ask the team lead for `data.zip`.
 
-- **Cache mọi lời gọi LLM:** khóa = sha256(backend + model + phiên bản + prompt + tham số), temperature 0, ghim phiên bản model. Có log token và độ trễ cho từng lần gọi.
-- **Khóa cấu hình trước khi chạy test** (tag `config-freeze`): sau tag không đổi model, ngưỡng, prompt hay few-shot. Mỗi config chấm test đúng một lần.
-- **Không rò rỉ test:** few-shot và mọi việc chỉnh prompt chỉ dùng dev; code báo `LeakError` nếu few-shot không thuộc dev.
-- **Không giấu lỗi:** output LLM sai schema được ghi `error` và tính là `ERROR` khi chấm, không bị bỏ qua lặng lẽ.
-- **Bằng chứng đi kèm:** `runs/` chứa dự đoán và `metrics.json` của từng config; [`docs/report/rebuttal.md`](docs/report/rebuttal.md) trả lời 7 câu phản biện bằng số liệu.
+## Why you can trust these numbers
 
-## Hạn chế
+- **Every LLM call is cached:** key = sha256(backend + model + revision + prompt + parameters), temperature 0, pinned model revision. Tokens and latency are logged for every call.
+- **Configs frozen before test** (tag `config-freeze`): no changes to model, thresholds, prompt or few-shot examples after the tag. Each config is scored on test exactly once.
+- **No test leakage:** few-shot examples and all prompt tuning use dev only; the code raises `LeakError` if a few-shot example is not from dev.
+- **No silent failures:** LLM output that breaks the schema is recorded as `error` and scored as `ERROR`, never dropped.
+- **Evidence included:** `runs/` holds the predictions and `metrics.json` of every config; [`docs/report/rebuttal.md`](docs/report/rebuttal.md) answers 7 critical questions with data.
 
-- **Độ tin cậy của gold test chưa được đo bằng gán mù.** Nhãn do LLM gán trước, người duyệt có thấy nhãn đó. Vì vậy chênh lệch nhỏ (dưới khoảng 0,01 F1) không nên coi là có ý nghĩa.
-- **Dev nhỏ (50 cặp)**, nên chọn phương án theo dev có thể quá khớp (trường hợp A4 ở trên).
-- **Ghép cặp vẫn là nguồn lỗi lớn nhất:** khoảng 100 ca `NO_MATCH` trên test ngay cả với Coverage √IDF.
-- **Một số nhãn rất ít mẫu** (MODIFIED_NUMBER, MODIFIED_OBLIGATION) và chỉ có 13 ca gián tiếp dương trên test thật.
-- **vLLM không tất định giữa các phiên GPU** dù temperature 0 (dao động khoảng ±0,03 macro-F1 trên dev). Bản chuẩn là file đã commit và cache đã lưu.
+## Limitations
 
-Chi tiết: [`docs/report/final/tong-hop.md`](docs/report/final/tong-hop.md) mục 6–9.
+- **Gold test reliability has not been measured with blind labelling.** Labels were pre-filled by an LLM and reviewers saw them. Differences under about 0.01 F1 should not be read as meaningful.
+- **Small dev set (50 pairs)**, so choosing by dev can overfit (the A4 case above).
+- **Alignment is still the largest source of error:** about 100 `NO_MATCH` cases on test even with √IDF coverage.
+- **Some labels have very few examples** (MODIFIED_NUMBER, MODIFIED_OBLIGATION), and there are only 13 positive indirect cases in the real test set.
+- **vLLM is not deterministic across GPU sessions** even at temperature 0 (about ±0.03 macro-F1 on dev). The committed files and the saved cache are the reference.
 
-## Cấu trúc repo
+Details (in Vietnamese): [`docs/report/final/tong-hop.md`](docs/report/final/tong-hop.md), sections 6–9.
+
+## Repository layout
 
 ```
 vireg/
-├── schemas.py      # hợp đồng dữ liệu chung (pydantic): Node, Pair, Change, …
-├── parsing/        # DOCX/PDF → cây điều khoản, dẫn chiếu, thuật ngữ
-├── synth/          # sinh tập nhiễu tổng hợp
-├── matching/       # A0–A4, Coverage √IDF
-├── llm/            # lớp gọi LLM duy nhất: cache, log, kiểm schema
-├── classify/       # C0–C2, B1, prompt, few-shot
+├── schemas.py      # shared data contract (pydantic): Node, Pair, Change, …
+├── parsing/        # DOCX/PDF → clause tree, cross-references, defined terms
+├── synth/          # synthetic noise set
+├── matching/       # A0–A4, √IDF coverage
+├── llm/            # the single LLM entry point: cache, logging, schema checks
+├── classify/       # C0–C2, B1, prompts, few-shot
 ├── agent/          # Verifier, Reference Resolver
-├── eval/           # metrics, bảng báo cáo
+├── eval/           # metrics, report tables
 └── cli.py          # python -m vireg run / report
-configs/            # mỗi file = một hệ thống/ablation (b0, b2, full, a0..a4, c0..c2, …)
-gold/               # nhãn gold theo cặp văn bản
-runs/               # dự đoán + metrics của từng config
+configs/            # one file per system / ablation (b0, b2, full, a0..a4, c0..c2, …)
+gold/               # gold labels per document pair
+runs/               # predictions + metrics per config
 demo/               # FastAPI + React (Vite, Tailwind)
-notebooks/          # notebook Kaggle (vỏ mỏng)
-scripts/            # driver Kaggle, đếm token, chuyển khóa cache
-docs/               # PRD, kiến trúc, hướng dẫn gán nhãn, báo cáo
+notebooks/          # Kaggle notebooks (thin shells)
+scripts/            # Kaggle driver, token counting, cache key migration
+docs/               # PRD, architecture, annotation guide, reports
 ```
 
-## Nhóm thực hiện
+## Team
 
-| | Thành viên | Phụ trách | Báo cáo |
+| | Member | Responsibility | Report (Vietnamese) |
 |---|---|---|---|
-| TV1 | **Phan Tấn Tiến** (trưởng nhóm) | Agent kiểm chứng (Verifier, Reference Resolver), đánh giá, demo | [`tv1-agent-danh-gia.md`](docs/report/final/tv1-agent-danh-gia.md) |
-| TV2 | **Phan Công Thuận** | Dữ liệu: parse văn bản, nhãn gold, tập tổng hợp | [`tv-du-lieu.md`](docs/report/final/tv-du-lieu.md) |
-| TV3 | **Nguyễn Xuân Tiến** | Ghép cặp A0–A4, Coverage √IDF | [`tv-ghep-cap.md`](docs/report/final/tv-ghep-cap.md) |
-| TV4 | **Phạm Tiến** | Lớp LLM, phân loại C0–C2, baseline B1, thử nghiệm 14B | [`tv-phan-loai.md`](docs/report/final/tv-phan-loai.md) |
+| TV1 | **Phan Tấn Tiến** (team lead) | Verification agent (Verifier, Reference Resolver), evaluation, demo | [`tv1-agent-danh-gia.md`](docs/report/final/tv1-agent-danh-gia.md) |
+| TV2 | **Phan Công Thuận** | Data: document parsing, gold labels, synthetic set | [`tv-du-lieu.md`](docs/report/final/tv-du-lieu.md) |
+| TV3 | **Nguyễn Xuân Tiến** | Clause alignment A0–A4, √IDF coverage | [`tv-ghep-cap.md`](docs/report/final/tv-ghep-cap.md) |
+| TV4 | **Phạm Tiến** | LLM layer, classification C0–C2, B1 baseline, 14B experiments | [`tv-phan-loai.md`](docs/report/final/tv-phan-loai.md) |
 
-## Tài liệu
+## Documentation
 
-| Tài liệu | Nội dung |
+Most documents are in Vietnamese.
+
+| Document | Content |
 |---|---|
-| [`docs/PRD.md`](docs/PRD.md) | Yêu cầu chức năng / phi chức năng, định nghĩa 10 nhãn |
-| [`docs/architecture.md`](docs/architecture.md) | Kiến trúc, sơ đồ, schema |
-| [`docs/annotation-guide.md`](docs/annotation-guide.md) | Hướng dẫn gán nhãn gold |
-| [`docs/report/final/tong-hop.md`](docs/report/final/tong-hop.md) | Báo cáo tổng hợp |
-| [`docs/report/tables.md`](docs/report/tables.md) | Toàn bộ bảng số liệu test |
-| [`docs/report/config-freeze.md`](docs/report/config-freeze.md) | Cấu hình đã khóa trước khi chạy test |
-| [`docs/report/rebuttal.md`](docs/report/rebuttal.md) | 7 câu phản biện và bằng chứng |
-| [`docs/references.md`](docs/references.md) | Tài liệu tham khảo |
+| [`docs/PRD.md`](docs/PRD.md) | Functional / non-functional requirements, the 10 labels |
+| [`docs/architecture.md`](docs/architecture.md) | Architecture, diagrams, schemas |
+| [`docs/annotation-guide.md`](docs/annotation-guide.md) | Gold labelling guide |
+| [`docs/report/final/tong-hop.md`](docs/report/final/tong-hop.md) | Final summary report |
+| [`docs/report/tables.md`](docs/report/tables.md) | All test result tables |
+| [`docs/report/config-freeze.md`](docs/report/config-freeze.md) | Configs frozen before the test run |
+| [`docs/report/rebuttal.md`](docs/report/rebuttal.md) | 7 critical questions and the evidence |
+| [`docs/references.md`](docs/references.md) | References |
 
-## Giấy phép
+## License
 
-Phát hành theo giấy phép [MIT](LICENSE).
+Released under the [MIT](LICENSE) license.
