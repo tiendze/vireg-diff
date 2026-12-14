@@ -23,7 +23,7 @@
 
 ## Contents
 
-[TL;DR](#tldr) · [Example](#what-the-system-sees-a-real-example) · [Highlights](#highlights) · [Pipeline](#pipeline) · [Results](#results) · [Quick start](#quick-start) · [Data](#data-and-gold-labels) · [Why trust the numbers](#why-you-can-trust-these-numbers) · [Limitations](#limitations) · [Repository layout](#repository-layout) · [Team](#team) · [Documentation](#documentation)
+[TL;DR](#tldr) · [Example](#what-the-system-sees-a-real-example) · [Highlights](#highlights) · [Pipeline](#pipeline) · [Results](#results) · [Quick start](#quick-start) · [Data](#data-and-gold-labels) · [Why trust the numbers](#why-you-can-trust-these-numbers) · [Limitations](#limitations) · [Repository layout](#repository-layout) · [Team](#team) · [Documentation](#documentation) · [Citation](#citation)
 
 ## TL;DR
 
@@ -103,7 +103,7 @@ flowchart LR
 | **Full** | A4 | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
 | **Full Coverage IDF** | A4 + √IDF coverage | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
 
-Models: Qwen2.5-7B/14B-Instruct-AWQ, vLLM 0.34.0, Kaggle T4. Every LLM call goes through `vireg/llm`, with a sha256 cache, temperature 0 and pinned model revisions.
+Models: Qwen2.5-7B/14B-Instruct-AWQ (vLLM 0.34.0, Kaggle T4) for the LLM steps; BGE-M3 embeddings and bge-reranker-v2-m3 for alignment. Every LLM call goes through `vireg/llm`, with a sha256 cache, temperature 0 and pinned model revisions.
 
 ## Results
 
@@ -279,6 +279,24 @@ Most documents are in Vietnamese.
 | [`docs/report/config-freeze.md`](docs/report/config-freeze.md) | Configs frozen before the test run |
 | [`docs/report/rebuttal.md`](docs/report/rebuttal.md) | 7 critical questions and the evidence |
 | [`docs/references.md`](docs/references.md) | References |
+
+## Acknowledgements
+
+Built on open models and free compute: [Qwen2.5](https://github.com/QwenLM/Qwen2.5) (7B/14B-Instruct-AWQ), [vLLM](https://github.com/vllm-project/vllm), [BGE-M3 and bge-reranker-v2-m3](https://github.com/FlagOpen/FlagEmbedding), [rank-bm25](https://github.com/dorianbrown/rank_bm25), [pyvi](https://github.com/trungtv/pyvi), and free GPUs from [Kaggle](https://www.kaggle.com/). Thanks to the CS311 teaching staff at UIT.
+
+## Citation
+
+If you use ViReg-Diff or its data in your work, please cite:
+
+```bibtex
+@misc{vireg-diff-2026,
+  title        = {ViReg-Diff: Semantic Change Detection between Versions of Vietnamese Regulatory Documents},
+  author       = {Phan, T{\'a}n Ti{\'e}n and Phan, C{\^o}ng Thu{\^a}n and Nguy{\~e}n, Xu{\^a}n Ti{\'e}n and Ph{\d a}m, Ti{\'e}n},
+  year         = {2026},
+  howpublished = {\url{https://github.com/tiendze/vireg-diff}},
+  note         = {Course project, CS311, University of Information Technology, VNU-HCM}
+}
+```
 
 ## License
 

@@ -12,18 +12,18 @@
 ![Chi phí LLM](https://img.shields.io/badge/chi%20ph%C3%AD%20LLM-0%C4%91-2ea44f)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+[English](README.md) · **Tiếng Việt**
+
 <img src="docs/report/img/7-viewer.png" alt="Demo ViReg-Diff: hai phiên bản đặt song song, danh sách thay đổi kèm nhãn, giải thích và trích dẫn" width="900">
 
 </div>
-
-[English](README.md) · **Tiếng Việt**
 
 > Đồ án môn **Các kỹ thuật lập trình trong AI** (CS311, UIT), nhóm 4 người.
 > Đọc nhanh: **30 giây** → [Tóm tắt](#tóm-tắt) · **5 phút** → [Kết quả](#kết-quả) và [Pipeline](#pipeline) · **30 phút** → [Tài liệu](#tài-liệu).
 
 ## Mục lục
 
-[Tóm tắt](#tóm-tắt) · [Ví dụ](#hệ-thống-thấy-gì-một-ví-dụ-thật) · [Điểm nổi bật](#điểm-nổi-bật) · [Pipeline](#pipeline) · [Kết quả](#kết-quả) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Dữ liệu](#dữ-liệu-và-nhãn-gold) · [Độ tin cậy](#vì-sao-tin-được-các-con-số-này) · [Hạn chế](#hạn-chế) · [Cấu trúc repo](#cấu-trúc-repo) · [Nhóm](#nhóm-thực-hiện) · [Tài liệu](#tài-liệu)
+[Tóm tắt](#tóm-tắt) · [Ví dụ](#hệ-thống-thấy-gì-một-ví-dụ-thật) · [Điểm nổi bật](#điểm-nổi-bật) · [Pipeline](#pipeline) · [Kết quả](#kết-quả) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Dữ liệu](#dữ-liệu-và-nhãn-gold) · [Độ tin cậy](#vì-sao-tin-được-các-con-số-này) · [Hạn chế](#hạn-chế) · [Cấu trúc repo](#cấu-trúc-repo) · [Nhóm](#nhóm-thực-hiện) · [Tài liệu](#tài-liệu) · [Trích dẫn](#trích-dẫn)
 
 ## Tóm tắt
 
@@ -101,7 +101,7 @@ flowchart LR
 | **Full** | A4 | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
 | **Full Coverage IDF** | A4 + Coverage √IDF | C2 | Verifier + Reference Resolver | classify 7B, verify 14B |
 
-Model: Qwen2.5-7B/14B-Instruct-AWQ, vLLM 0.34.0, Kaggle T4. Mọi lần gọi LLM đi qua `vireg/llm` với cache sha256, temperature 0 và phiên bản model ghim cố định.
+Model: Qwen2.5-7B/14B-Instruct-AWQ (vLLM 0.34.0, Kaggle T4) cho các bước LLM; BGE-M3 và bge-reranker-v2-m3 cho bước ghép cặp. Mọi lần gọi LLM đi qua `vireg/llm` với cache sha256, temperature 0 và phiên bản model ghim cố định.
 
 ## Kết quả
 
@@ -273,6 +273,24 @@ docs/               # PRD, kiến trúc, hướng dẫn gán nhãn, báo cáo
 | [`docs/report/config-freeze.md`](docs/report/config-freeze.md) | Cấu hình đã khóa trước khi chạy test |
 | [`docs/report/rebuttal.md`](docs/report/rebuttal.md) | 7 câu phản biện và bằng chứng |
 | [`docs/references.md`](docs/references.md) | Tài liệu tham khảo |
+
+## Lời cảm ơn
+
+Dự án dựng trên model mở và GPU miễn phí: [Qwen2.5](https://github.com/QwenLM/Qwen2.5) (7B/14B-Instruct-AWQ), [vLLM](https://github.com/vllm-project/vllm), [BGE-M3 và bge-reranker-v2-m3](https://github.com/FlagOpen/FlagEmbedding), [rank-bm25](https://github.com/dorianbrown/rank_bm25), [pyvi](https://github.com/trungtv/pyvi) và GPU miễn phí của [Kaggle](https://www.kaggle.com/). Cảm ơn thầy cô giảng dạy môn CS311 tại UIT.
+
+## Trích dẫn
+
+Nếu dùng ViReg-Diff hoặc dữ liệu của dự án, vui lòng trích dẫn:
+
+```bibtex
+@misc{vireg-diff-2026,
+  title        = {ViReg-Diff: Semantic Change Detection between Versions of Vietnamese Regulatory Documents},
+  author       = {Phan, T{\'a}n Ti{\'e}n and Phan, C{\^o}ng Thu{\^a}n and Nguy{\~e}n, Xu{\^a}n Ti{\'e}n and Ph{\d a}m, Ti{\'e}n},
+  year         = {2026},
+  howpublished = {\url{https://github.com/tiendze/vireg-diff}},
+  note         = {Course project, CS311, University of Information Technology, VNU-HCM}
+}
+```
 
 ## Giấy phép
 
