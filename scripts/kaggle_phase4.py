@@ -42,7 +42,8 @@ REPO = "github.com/tiendze/vireg-diff.git"
 def _token() -> str:
     from kaggle_secrets import UserSecretsClient
 
-    return UserSecretsClient().get_secret("GITHUB_TOKEN").strip()
+    # Secret label can be overridden (e.g. TV4's notebook stores the token as "kaggle-vireg").
+    return UserSecretsClient().get_secret(os.environ.get("VIREG_GH_SECRET", "GITHUB_TOKEN")).strip()
 
 
 def fetch_data(branch: str) -> None:
@@ -89,15 +90,21 @@ def main() -> None:
     ap.add_argument("--data-branch")
     ap.add_argument("--push-branch")
     ap.add_argument("--doc-pair", nargs="+", help="default: doc_pairs of each config")
+    ap.add_argument("--stages", nargs="+", default=["classify"],
+                    help="stages run in order before evaluate (Full: match classify verify)")
     args = ap.parse_args()
     if args.data_branch:
         fetch_data(args.data_branch)
     dp = ["--doc-pair", *args.doc_pair] if args.doc_pair else []
     for name in args.configs:
         cfg = f"configs/{name}.yaml"
-        code, secs, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", "classify", *dp],
-                               f"{name}.classify")
-        row = {"config": name, "classify_rc": code, "classify_s": round(secs, 1)}
+        row = {"config": name}
+        for stage in args.stages:
+            code, secs, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", stage, *dp],
+                                   f"{name}.{stage}")
+            row.update({f"{stage}_rc": code, f"{stage}_s": round(secs, 1)})
+            if code != 0:
+                break
         if code == 0:
             code, _, tail = run([sys.executable, "-m", "vireg", "run", "--config", cfg, "--stage", "evaluate", *dp],
                                 f"{name}.evaluate")
