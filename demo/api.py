@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
+from demo.artifacts import ArtifactError
 from demo.bundle import list_runs, load_bundle
 from demo.runner import UnknownPairError, analyze_upload
 from vireg.llm.client import CacheMissError
@@ -64,6 +65,9 @@ def create_app(paths: Paths, cfg_path: Path, dist: Path | None = None) -> FastAP
             return load_bundle(paths, config, doc_pair)
         except FileNotFoundError as e:
             raise HTTPException(404, f"Không tìm thấy kết quả chạy: {_relative(paths, str(e))}") from e
+        except ArtifactError as e:
+            name = _relative(paths, f"artifact: {e.path}")
+            raise HTTPException(409, f"Không đọc được dữ liệu kết quả đã lưu: {name}.") from e
 
     @app.post("/api/analyze")
     def analyze(
@@ -90,6 +94,9 @@ def create_app(paths: Paths, cfg_path: Path, dist: Path | None = None) -> FastAP
                 raise HTTPException(
                     409, f"Máy demo thiếu file kết quả chạy sẵn: {_relative(paths, str(e))}"
                 ) from e
+            except ArtifactError as e:
+                name = _relative(paths, f"artifact: {e.path}")
+                raise HTTPException(409, f"Dữ liệu đã chuẩn bị bị lỗi hoặc không đọc được: {name}.") from e
             except ValueError as e:
                 raise HTTPException(400, f"File không hợp lệ: {e}") from e
 

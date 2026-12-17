@@ -80,7 +80,7 @@ export function Splitter({ orientation, label, value, min, max, onChange, onRese
 
   return (
     <div
-      className={`relative transition-colors duration-150 motion-reduce:transition-none ${dragging ? 'bg-primary' : 'bg-border hover:bg-primary has-[:focus-visible]:bg-primary'}`}
+      className={`compare-splitter relative transition-colors duration-150 motion-reduce:transition-none ${dragging ? 'bg-primary' : 'bg-border hover:bg-primary has-[:focus-visible]:bg-primary'}`}
     >
       <div
         role="separator"

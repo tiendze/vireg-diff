@@ -7,6 +7,7 @@ import { Viewer } from './components/Viewer'
 import { FOCUS_RING, HEADER_BUTTON } from './styles'
 import type { Bundle, RunInfo } from './types'
 import { errorMessage } from './utils/errors'
+import { itemIndex, itemLink, runLink } from './utils/runLocation'
 
 type Load<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
 
@@ -14,11 +15,20 @@ type Pick = { config: string; docPair: string }
 
 const SERVER_HINT = 'Máy chủ demo chạy bằng: uvicorn demo.api:create_default_app --factory (ở thư mục repo).'
 
-function defaultPick(runs: RunInfo[]): Pick | null {
+function defaultPick(runs: RunInfo[], params: URLSearchParams): Pick | null {
+  const config = params.get('config')
+  const docPair = params.get('docPair')
   const run =
-    runs.find((r) => r.config === 'full_coverage_idf') ?? runs.find((r) => r.config === 'full') ?? runs[0]
+    runs.find((r) => r.config === config) ?? runs.find((r) => r.config === 'full_coverage_idf') ?? runs.find((r) => r.config === 'full') ?? runs[0]
   if (!run) return null
-  return { config: run.config, docPair: run.doc_pairs.includes('p1') ? 'p1' : run.doc_pairs[0] }
+  return { config: run.config, docPair: docPair && run.doc_pairs.includes(docPair) ? docPair : run.doc_pairs.includes('p1') ? 'p1' : run.doc_pairs[0] }
+}
+
+function canonicalRun(pick: Pick) {
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('config') !== pick.config || url.searchParams.get('docPair') !== pick.docPair) {
+    window.history.replaceState(null, '', runLink(url, pick.config, pick.docPair))
+  }
 }
 
 function Notice({ title, children, error = false }: { title: string; children?: ReactNode; error?: boolean }) {
@@ -41,38 +51,57 @@ export function RunBrowserApp() {
   const [run, setRun] = useState<{ key: string; result: Load<Bundle> } | null>(null)
   const [upload, setUpload] = useState<{ bundle: Bundle; n: number } | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [listAttempt, setListAttempt] = useState(0)
+  const [runAttempt, setRunAttempt] = useState(0)
 
   useEffect(() => {
-    let live = true
-    listRuns().then(
+    const request = new AbortController()
+    listRuns(request.signal).then(
       (data) => {
-        if (!live) return
+        if (request.signal.aborted) return
         setRuns({ status: 'ready', data })
-        setPick(defaultPick(data))
+        const initial = defaultPick(data, new URLSearchParams(window.location.search))
+        if (initial) canonicalRun(initial)
+        setPick(initial)
       },
-      (err) => live && setRuns({ status: 'error', message: errorMessage(err) }),
+      (err) => { if (!request.signal.aborted) setRuns({ status: 'error', message: errorMessage(err) }) },
     )
-    return () => {
-      live = false
+    return () => request.abort()
+  }, [listAttempt])
+
+  useEffect(() => {
+    if (runs.status !== 'ready') return
+    function onPopState() {
+      if (runs.status !== 'ready') return
+      const next = defaultPick(runs.data, new URLSearchParams(window.location.search))
+      if (next) canonicalRun(next)
+      setPick((previous) => previous?.config === next?.config && previous?.docPair === next?.docPair ? previous : next)
+      setRevision((value) => value + 1)
+      setUploading(false)
+      setUpload(null)
     }
-  }, [])
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [runs])
 
   useEffect(() => {
     if (!pick) return
-    let live = true
+    const request = new AbortController()
     const key = `${pick.config}/${pick.docPair}`
-    getRun(pick.config, pick.docPair).then(
-      (data) => live && setRun({ key, result: { status: 'ready', data } }),
-      (err) => live && setRun({ key, result: { status: 'error', message: errorMessage(err) } }),
+    getRun(pick.config, pick.docPair, request.signal).then(
+      (data) => { if (!request.signal.aborted) setRun({ key, result: { status: 'ready', data } }) },
+      (err) => { if (!request.signal.aborted) setRun({ key, result: { status: 'error', message: errorMessage(err) } }) },
     )
-    return () => {
-      live = false
-    }
-  }, [pick])
+    return () => request.abort()
+  }, [pick, runAttempt])
 
   function selectRun(config: string, docPair: string) {
     setUpload(null)
     setUploading(false)
+    if (pick?.config === config && pick.docPair === docPair) return
+    const url = runLink(new URL(window.location.href), config, docPair)
+    window.history.pushState(null, '', url)
     setPick({ config, docPair })
   }
 
@@ -89,6 +118,7 @@ export function RunBrowserApp() {
           setUploading(false)
         }}
         onCancel={() => setUploading(false)}
+        savedHref={pick ? runLink(new URL(window.location.href), pick.config, pick.docPair).href : undefined}
       />
     )
   } else if (upload) {
@@ -100,6 +130,10 @@ export function RunBrowserApp() {
       <Notice title="Không tải được danh sách kết quả chạy." error>
         <p>{runs.message}</p>
         <p>{SERVER_HINT}</p>
+        <button type="button" className={HEADER_BUTTON} onClick={() => {
+          setRuns({ status: 'loading' })
+          setListAttempt((value) => value + 1)
+        }}>Thử tải lại</button>
       </Notice>
     )
   } else if (!pick) {
@@ -119,14 +153,27 @@ export function RunBrowserApp() {
     main = (
       <Notice title={`Không mở được ${pick.config} / ${pick.docPair}.`} error>
         <p>{current.message}</p>
+        <button type="button" className={HEADER_BUTTON} onClick={() => {
+          setRun(null)
+          setRunAttempt((value) => value + 1)
+        }}>Thử tải lại</button>
       </Notice>
     )
   } else {
-    main = <Viewer bundle={current.data} bundleKey={pickKey} />
+    const bundle = current.data
+    const params = new URLSearchParams(window.location.search)
+    main = <Viewer key={`${pickKey}/${revision}`} bundle={bundle} bundleKey={pickKey}
+      initialIndex={itemIndex(params, bundle.changes)} initialNode={params.get('node')}
+      onLocation={(index, node) => {
+        const old = new URL(window.location.href)
+        const next = itemLink(old, bundle.changes, index, node)
+        if (next.href !== old.href) window.history.pushState(null, '', next)
+      }} />
   }
 
   return (
     <AppShell
+      mode="runs"
       header={
         <>
           {runs.status === 'ready' && pick && (

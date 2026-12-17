@@ -1,20 +1,25 @@
 """Builds the JSON bundle the web demo displays. Pure Python, no web framework."""
 
-from vireg.io import read_jsonl, read_tree
+from demo.artifacts import load_rows, load_tree
 from vireg.paths import Paths
-from vireg.schemas import Change, DocTree, Side
+from vireg.schemas import Change, DocTree, Node, Side
 
 
 def spans_for(change: Change, side: Side, tree: DocTree) -> list[tuple[int, int]]:
     """Character spans to highlight on one side: its nodes plus its located citations."""
+    return _spans_for(change, side, {node.id: node for node in tree.nodes}, len(tree.text))
+
+
+def _spans_for(
+    change: Change, side: Side, known: dict[str, Node], text_length: int
+) -> list[tuple[int, int]]:
     spans: set[tuple[int, int]] = set()
-    known = {n.id: n for n in tree.nodes}
     for node_id in change.old_ids if side == "old" else change.new_ids:
         node = known.get(node_id)
         if node is not None:
             spans.add((node.span.char_start, node.span.char_end))
     for c in change.citations:
-        if c.side == side and 0 <= c.char_start < c.char_end <= len(tree.text):
+        if c.side == side and 0 <= c.char_start < c.char_end <= text_length:
             spans.add((c.char_start, c.char_end))
     return sorted(spans)
 
@@ -35,7 +40,9 @@ def _tree_view(tree: DocTree) -> dict:
     }
 
 
-def _change_view(change: Change, old: DocTree, new: DocTree) -> dict:
+def _change_view(
+    change: Change, nodes: dict[Side, dict[str, Node]], lengths: dict[Side, int]
+) -> dict:
     data = change.model_dump(mode="json")
     return {
         "pair_id": data["pair_id"],
@@ -50,8 +57,8 @@ def _change_view(change: Change, old: DocTree, new: DocTree) -> dict:
         "error": data["error"],
         "method": data["method"],
         "spans": {
-            "old": [list(s) for s in spans_for(change, "old", old)],
-            "new": [list(s) for s in spans_for(change, "new", new)],
+            "old": [list(s) for s in _spans_for(change, "old", nodes["old"], lengths["old"])],
+            "new": [list(s) for s in _spans_for(change, "new", nodes["new"], lengths["new"])],
         },
     }
 
@@ -65,13 +72,15 @@ def build_bundle(
     source: str,
 ) -> dict:
     """source is "verified", "changes" or "upload". Every change is kept, errors included."""
+    nodes = {"old": {node.id: node for node in old.nodes}, "new": {node.id: node for node in new.nodes}}
+    lengths = {"old": len(old.text), "new": len(new.text)}
     return {
         "config": config,
         "doc_pair": doc_pair,
         "source": source,
         "old": _tree_view(old),
         "new": _tree_view(new),
-        "changes": [_change_view(c, old, new) for c in changes],
+        "changes": [_change_view(c, nodes, lengths) for c in changes],
     }
 
 
@@ -88,8 +97,8 @@ def load_bundle(paths: Paths, config: str, doc_pair: str) -> dict:
         source, path = "changes", plain
     else:
         raise FileNotFoundError(f"missing run file: {verified} or {plain}")
-    old, new = (read_tree(p) for p in tree_paths)
-    return build_bundle(config, doc_pair, old, new, read_jsonl(path, Change), source)
+    old, new = (load_tree(p) for p in tree_paths)
+    return build_bundle(config, doc_pair, old, new, load_rows(path, Change), source)
 
 
 def list_runs(paths: Paths) -> list[dict]:
@@ -104,11 +113,11 @@ def list_runs(paths: Paths) -> list[dict]:
             for dp in cfg_dir.iterdir()
             if dp.is_dir()
             and (
-                paths.changes(cfg_dir.name, dp.name).exists()
-                or paths.verified(cfg_dir.name, dp.name).exists()
+                paths.changes(cfg_dir.name, dp.name).is_file()
+                or paths.verified(cfg_dir.name, dp.name).is_file()
             )
-            and paths.tree(dp.name, "old").exists()
-            and paths.tree(dp.name, "new").exists()
+            and paths.tree(dp.name, "old").is_file()
+            and paths.tree(dp.name, "new").is_file()
         )
         if doc_pairs:
             result.append({"config": cfg_dir.name, "doc_pairs": doc_pairs})

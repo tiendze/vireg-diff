@@ -15,6 +15,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,demo]"
       - run: ruff check .
       - run: pytest -q
+  demo-web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: demo/web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e ".[dev,demo]"
+      - run: npm ci --prefix demo/web
+      - run: npm run lint --prefix demo/web
+      - run: npm test --prefix demo/web
+      - run: npm run build --prefix demo/web
+      - run: node demo/web/scripts/regression.mjs
+        env:
+          DEMO_CHROME: google-chrome

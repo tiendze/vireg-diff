@@ -95,3 +95,14 @@ describe('segments', () => {
     }
   })
 })
+import { documentSegments, utf16Offsets } from './highlight'
+
+it('keeps Python offsets through supplementary characters and separates evidence', () => {
+  const text = '😀Điều 1\nKhoản 2'
+  const offsets = utf16Offsets(text)
+  expect(offsets[1]).toBe(2)
+  const parts = documentSegments(text, offsets, [[1, 14]], [[9, 14]], [9, 14])
+  expect(parts.map((part) => part.text).join('')).toBe(text)
+  expect(parts.find((part) => part.target)?.text).toBe('hoản ')
+  expect(parts.find((part) => part.target)?.kind).toBe('target')
+})

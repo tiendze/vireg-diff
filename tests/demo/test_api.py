@@ -55,6 +55,22 @@ def test_run_bundle_404(client):
     assert "changes.jsonl" in r.json()["detail"]
 
 
+def test_damaged_verified_file_does_not_fall_back_to_unverified(client, repo):
+    _put_changes(repo)
+    repo.verified("t", "toy").write_text("{broken", encoding="utf-8")
+    response = client.get("/api/runs/t/toy")
+    assert response.status_code == 409
+    assert "runs/t/toy/verified.jsonl" in response.json()["detail"]
+    assert "{broken" not in response.text
+
+
+def test_damaged_uploaded_pair_artifact_is_a_conflict(client, repo):
+    repo.pairs("t", "toy").write_bytes(b"\xff")
+    response = _upload(client)
+    assert response.status_code == 409
+    assert "runs/t/toy/pairs.jsonl" in response.json()["detail"]
+
+
 @pytest.mark.parametrize("config,doc_pair", [("t", "..%2Fx"), ("t", "a.b"), ("..%2F..", "toy"), ("t", "a%20b")])
 def test_run_bundle_bad_name(client, config, doc_pair):
     r = client.get(f"/api/runs/{config}/{doc_pair}")

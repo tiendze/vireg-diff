@@ -13,13 +13,12 @@ export function UploadFirstApp() {
 
   return (
     <AppShell
+      mode="upload"
       header={
         result && !replacing ? (
-          <>
-            <button type="button" onClick={() => setReplacing(true)} className={`${HEADER_BUTTON} ml-auto`}>
-              Tải lên văn bản khác
-            </button>
-          </>
+          <button type="button" onClick={() => setReplacing(true)} className={`${HEADER_BUTTON} ml-auto`}>
+            Tải lên văn bản khác
+          </button>
         ) : undefined
       }
     >

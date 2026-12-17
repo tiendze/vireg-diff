@@ -4,6 +4,19 @@ import type { ChangeView, Label } from '../types'
 export const NO_LABEL = 'NO_LABEL'
 
 export type LabelKey = Label | typeof NO_LABEL
+export type DashboardFilter = 'total' | 'added' | 'deleted' | 'edited' | 'indirect'
+
+export function inDashboardGroup(change: ChangeView, group: DashboardFilter): boolean {
+  const primary = primaryLabel(change)
+  const changed = primary !== NO_LABEL && primary !== 'UNCHANGED'
+  switch (group) {
+    case 'total': return changed || change.indirect
+    case 'added': return primary === 'ADDED'
+    case 'deleted': return primary === 'DELETED'
+    case 'edited': return changed && primary !== 'ADDED' && primary !== 'DELETED'
+    case 'indirect': return change.indirect
+  }
+}
 
 export function primaryLabel(change: ChangeView): LabelKey {
   return change.labels[0] ?? NO_LABEL
@@ -25,6 +38,23 @@ export function labelCounts(changes: ChangeView[]): Map<LabelKey, number> {
 }
 
 export type IndexedChange = { change: ChangeView; index: number }
+
+export function groupLabel({ old_ids, new_ids }: Pick<ChangeView, 'old_ids' | 'new_ids'>): string | null {
+  if (old_ids.length === 0 || new_ids.length === 0) return null
+  if (old_ids.length > 1 && new_ids.length > 1) return 'Tách và gộp'
+  if (old_ids.length > 1) return 'Gộp điều khoản'
+  if (new_ids.length > 1) return 'Tách điều khoản'
+  return null
+}
+
+export function searchText(value: string): string {
+  return value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').replace(/\s+/gu, ' ').trim()
+}
+
+export function nextVisible(indices: number[], current: number | null, direction: -1 | 1): number | undefined {
+  if (current === null) return direction === 1 ? indices[0] : undefined
+  return direction === 1 ? indices.find((index) => index > current) : indices.findLast((index) => index < current)
+}
 
 /**
  * Changes to list, with their index in the bundle (pair_id is not always unique).

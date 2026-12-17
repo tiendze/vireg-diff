@@ -2,8 +2,10 @@
 
 import shutil
 from dataclasses import dataclass
+from json import JSONDecodeError
 from pathlib import Path
 
+from demo.artifacts import ArtifactError, load_rows, load_tree
 from demo.bundle import build_bundle
 from vireg.config import load_config
 from vireg.io import read_jsonl, read_tree
@@ -51,7 +53,7 @@ def identify_pair(paths: Paths, doc_pairs: list[str], old_text: str, new_text: s
         old_path, new_path = paths.tree(dp, "old"), paths.tree(dp, "new")
         if not (old_path.exists() and new_path.exists()):
             continue
-        if read_tree(old_path).text == old_text and read_tree(new_path).text == new_text:
+        if load_tree(old_path).text == old_text and load_tree(new_path).text == new_text:
             return dp
     return None
 
@@ -82,6 +84,7 @@ def analyze_upload(paths: Paths, cfg_path: Path, old_file: Path, new_file: Path,
     pairs_src = paths.pairs(match_name, dp)
     if not pairs_src.exists():
         raise FileNotFoundError(f"missing pairs file: {pairs_src}")
+    pair_count = len(load_rows(pairs_src, Pair))
 
     demo = DemoPaths(root=paths.root, work=work, dp=dp)
     raw_dir = demo.raw_dir(dp)
@@ -93,15 +96,19 @@ def analyze_upload(paths: Paths, cfg_path: Path, old_file: Path, new_file: Path,
     shutil.copyfile(pairs_src, pairs_dst)
 
     opts = StageOpts([dp], cache_only=True)
-    for stage in ("parse", "classify", "verify"):
-        run_stage(stage, cfg, demo, opts)
+    run_stage("parse", cfg, demo, opts)
+    for stage in ("classify", "verify"):
+        try:
+            run_stage(stage, cfg, demo, opts)
+        except (JSONDecodeError, UnicodeDecodeError) as error:
+            raise ArtifactError(paths.llm_cache_dir()) from error
 
     old, new = read_tree(demo.tree(dp, "old")), read_tree(demo.tree(dp, "new"))
     changes = read_jsonl(demo.verified(cfg.name, dp), Change)
     bundle = build_bundle(cfg.name, dp, old, new, changes, source="upload")
     bundle["steps"] = [
         {"name": "parse", "detail": f"bản cũ {len(old.nodes)} node, bản mới {len(new.nodes)} node"},
-        {"name": "match", "detail": f"{len(read_jsonl(pairs_dst, Pair))} cặp điều khoản"},
+        {"name": "match", "detail": f"{pair_count} cặp điều khoản"},
         _llm_step(demo, cfg.name, dp, "classify"),
         _llm_step(demo, cfg.name, dp, "verify"),
     ]

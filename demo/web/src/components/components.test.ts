@@ -9,6 +9,7 @@ import { RefDetail } from './RefDetail'
 import { Splitter } from './Splitter'
 import { UploadPanel } from './UploadPanel'
 import { UploadFirstApp } from '../UploadFirstApp'
+import { Viewer } from './Viewer'
 
 const change: ChangeView = {
   pair_id: 'p1@old/d2|p1@new/d2',
@@ -29,6 +30,40 @@ const change: ChangeView = {
 }
 
 describe('component markup (smoke)', () => {
+  it('shows saved-result totals derived from the bundle', () => {
+    const tree = { text: '', nodes: [] }
+    const html = renderToStaticMarkup(createElement(Viewer, {
+      bundleKey: 'saved', bundle: {
+        config: 'demo', doc_pair: 'p1', source: 'verified', old: tree, new: tree,
+        changes: [change, { ...change, labels: ['ADDED'], error: null }, { ...change, indirect: false, error: null }],
+      },
+    }))
+    expect(html).toContain('aria-label="Tổng quan kết quả"')
+    expect(html).toMatch(/Tổng thay đổi<\/dt><dd[^>]*>2<\/dd>/)
+    expect(html).toMatch(/Thêm mới<\/dt><dd[^>]*>1<\/dd>/)
+    expect(html).toMatch(/Ảnh hưởng gián tiếp<\/dt><dd[^>]*>2<\/dd>/)
+  })
+
+  it('exposes four detail tabs with one selected panel', () => {
+    const html = renderToStaticMarkup(createElement(ChangeDetail, { change }))
+    expect(html.match(/role="tab"/g)).toHaveLength(4)
+    expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
+    expect(html.match(/ hidden=""/g)).toHaveLength(3)
+  })
+
+  it('distinguishes citation status and counts only recorded references', () => {
+    const wrong = { ...change.citations[0], quote: 'một câu khác' }
+    const html = renderToStaticMarkup(createElement(ChangeDetail, {
+      change: { ...change, citations: [...change.citations, wrong] },
+      canJump: (citation) => citation === change.citations[0],
+      onCitation: () => {},
+    }))
+    for (const status of ['Khớp nguyên văn', 'Chưa định vị', 'Không khớp nguồn']) expect(html).toContain(status)
+    expect(html).toMatch(/Trích dẫn<span[^>]*>3<\/span>/)
+    expect(html).toMatch(/Dẫn chiếu<span[^>]*>1<\/span>/)
+    expect(html).toContain('Đồ thị ảnh hưởng gián tiếp')
+    expect(html.match(/Đi đến nguồn/g)).toHaveLength(1)
+  })
   it('DocPane escapes the text and marks the spans', () => {
     const html = renderToStaticMarkup(
       createElement(DocPane, { title: 'Bản cũ', text: 'Áp <b> theo Điều 16 nhé', spans: [[7, 19]], scrollKey: 1, note: null }),
@@ -89,7 +124,8 @@ describe('component markup (smoke)', () => {
     // d2 is not in these trees: the short id stands in
     expect(html).toContain('Bản cũ: <span title="d2">d2</span>')
     expect(html).toContain('Quay lại thay đổi trước')
-    expect(html.match(/<button/g)).toHaveLength(3)
+    const actionButtons = html.match(/<button[^>]*>/g)?.filter((tag) => !tag.includes('role="tab"'))
+    expect(actionButtons).toHaveLength(3)
   })
 
   it('RefDetail shows the referenced clause, its text and the related changes', () => {

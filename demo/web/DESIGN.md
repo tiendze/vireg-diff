@@ -1,4 +1,6 @@
-# DESIGN.md: hệ thống thiết kế cho web demo ViReg-Diff
+# Hệ thống thiết kế web ViReg-Diff
+
+Sprint 1 dùng nền xanh xám nhạt, panel trắng và xanh hải quân cho điều hướng, chữ số thống kê và trạng thái đang chọn. Thanh đầu trang chứa hai lối vào Saved Results và Cache Replay. Thanh công cụ bên dưới chứa bộ chọn cấu hình/cặp hoặc nút thay file theo ngữ cảnh. Tổng quan và thanh công cụ dùng khoảng cách ngang đồng nhất với workspace. Workspace giữ danh sách, hai bản văn và khu vực chi tiết có resize. Các tab chi tiết hỗ trợ mũi tên trái/phải và Home/End.
 
 Sinh bằng skill `ui-ux-pro-max` (truy vấn `--design-system` cho công cụ so sánh văn bản pháp lý, cùng các truy vấn
 `typography`, `google-fonts`, `ux`, `html-tailwind`), rồi chỉnh tay ở những chỗ ghi rõ bên dưới.
@@ -11,13 +13,15 @@ nên ưu tiên dễ đọc, trung tính, nghiêm túc (phong cách "Swiss Modern
 
 | Vai trò | Token | Hex | Ghi chú |
 |---|---|---|---|
-| Nền trang | `background` | `#F8FAFC` | |
-| Chữ chính | `foreground` | `#1E293B` | 13.98:1 trên nền trang |
+| Nền trang | `background` | `#F1F5F8` | |
+| Chữ chính | `foreground` | `#14263A` | |
 | Thẻ / cột văn bản | `card` | `#FFFFFF` | |
-| Nền phụ | `muted` | `#EAEFF3` | |
-| Chữ phụ | `muted-foreground` | `#475569` | 7.24:1 trên nền trang |
-| Viền | `border` | `#E2E8F0` | |
-| Nút chính, vòng focus | `primary` / `ring` | `#475569` | chữ trên nút: `on-primary` `#FFFFFF` |
+| Nền phụ | `muted` | `#EAF0F5` | |
+| Chữ phụ | `muted-foreground` | `#465C70` | |
+| Viền | `border` | `#D9E3EC` | |
+| Màu chính | `primary` | `#174A77` | chữ trên nút: `on-primary` `#FFFFFF` |
+| Nền đang chọn | `primary-soft` | `#E7F1FB` | dùng cho thẻ đang chọn và ghi chú replay |
+| Vòng focus | `ring` | `#215C95` | |
 
 ## Bảng màu 10 nhãn
 
@@ -112,14 +116,14 @@ Hai cờ này phải nổi hơn chip nhãn, nên dùng nền đặc, chữ trắ
 
 ## Font
 
-- **Be Vietnam Pro** (Google Fonts, có subset `vietnamese`, thiết kế cho tiếng Việt), cỡ 400/500/600/700 và 400 nghiêng.
-  Nạp bằng thẻ `<link>` trong `index.html` với `display=swap`.
+- **Be Vietnam Pro** dùng các tệp gốc hỗ trợ chữ tiếng Việt, cỡ 400/500/600/700 và 400 nghiêng.
+  Font và giấy phép OFL nằm trong `public/fonts/`, nạp cùng origin với `font-display: swap`.
 - Thay đổi so với gợi ý của skill: skill đề xuất cặp EB Garamond + Lato, nhưng **Lato không có subset tiếng Việt**
   (cơ sở dữ liệu font của skill chỉ ghi `latin | latin-ext`), nên dấu tiếng Việt sẽ rơi về font khác. Dùng một họ font
   cho cả tiêu đề và thân bài để giảm tải.
-- Font dự phòng khi không có mạng: `"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` (Segoe UI trên Windows
+- Font dự phòng khi tệp font cục bộ chưa tải xong: `"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` (Segoe UI trên Windows
   có đủ dấu tiếng Việt). Mã ngắn của nhãn dùng `font-mono` (`ui-monospace, "Cascadia Mono", Consolas, …`), chỉ có ký tự ASCII.
-- Cỡ chữ: thân văn bản `text-base` (16px), `leading-relaxed` (1.625) cho văn bản quy định; chú thích và chip `text-xs`/`text-sm`.
+- Thân văn bản dùng cỡ 15px, lên 16px từ `2xl`, với khoảng cách dòng 1,75. Chú thích và chip dùng 12–14px.
   Mỗi cột văn bản rộng tối đa khoảng 75 ký tự (`max-w-prose`) để dễ đọc.
 
 ## Khoảng cách

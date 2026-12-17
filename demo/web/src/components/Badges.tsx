@@ -24,13 +24,13 @@ function ErrorIcon() {
   )
 }
 
-/** A label chip: always the short code, plus the display name unless compact (then it is the tooltip). */
-export function LabelChip({ label, compact = false }: { label: Label; compact?: boolean }) {
+/** A label chip with the technical identifier in its tooltip. */
+export function LabelChip({ label, compact = false, nameOnly = false }: { label: Label; compact?: boolean; nameOnly?: boolean }) {
   const s = LABEL_STYLE[label]
   return (
     <span className={`${CHIP} ${s.chip}`} title={compact ? `${label}: ${s.name}` : label}>
-      <span className="font-mono font-bold">{s.code}</span>
-      {!compact && <span>{s.name}</span>}
+      {!nameOnly && <span className="font-mono font-bold">{s.code}</span>}
+      {(!compact || nameOnly) && <span>{s.name}</span>}
     </span>
   )
 }

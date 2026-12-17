@@ -223,6 +223,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Claude Code / tài liệu thiết kế cá nhân
+/demo-notes/
 .claude/
 CLAUDE.md
 docs/superpowers/specs/

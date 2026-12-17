@@ -3,6 +3,7 @@ import type { ChangeView } from '../types'
 import { refLabel, rowLabel, type NodeTarget, type Trees } from '../utils/refs'
 import { ErrorFlag, IndirectFlag, LabelChip, NoLabelChip } from './Badges'
 import { BackButton, Field } from './ChangeDetail'
+import { displaySpan, utf16Offsets } from '../utils/highlight'
 
 type Props = {
   target: NodeTarget
@@ -15,7 +16,9 @@ type Props = {
 /** A referenced clause that no change covers exactly: its text and the changes inside it. */
 export function RefDetail({ target, trees, changes, onSelect, onBack }: Props) {
   const { node, side } = target
-  const text = node && side ? trees[side].text.slice(node.span[0], node.span[1]) : null
+  const document = side ? trees[side].text : ''
+  const span = node ? displaySpan(utf16Offsets(document), node.span) : null
+  const text = span ? document.slice(...span) : null
 
   return (
     <section aria-label="Điều khoản được dẫn chiếu" className="min-h-0 overflow-y-auto bg-background p-6">

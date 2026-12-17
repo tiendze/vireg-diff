@@ -1,20 +1,57 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/BeVietnamPro-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/BeVietnamPro-Medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/BeVietnamPro-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/BeVietnamPro-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/BeVietnamPro-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* Design tokens: see DESIGN.md. Light theme only. */
 @theme static {
   --font-sans: "Be Vietnam Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
 
   /* surfaces and text */
-  --color-background: #F8FAFC;
-  --color-foreground: #1E293B;
+  --color-background: #F1F5F8;
+  --color-foreground: #14263A;
   --color-card: #FFFFFF;
-  --color-muted: #EAEFF3;
-  --color-muted-foreground: #475569;
-  --color-border: #E2E8F0;
-  --color-primary: #475569;
+  --color-muted: #EAF0F5;
+  --color-muted-foreground: #465C70;
+  --color-border: #D9E3EC;
+  --color-primary: #174A77;
+  --color-primary-soft: #E7F1FB;
   --color-on-primary: #FFFFFF;
-  --color-ring: #475569;
+  --color-ring: #215C95;
 
   /* the 10 labels: chip background, chip text, solid edge/stripe */
   --color-label-added-bg: #DCFCE7;
@@ -67,4 +104,58 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
+}
+
+.print-report {
+  display: none;
+}
+
+@media (width < 64rem) {
+  .compare-grid,
+  .compare-workspace,
+  .compare-panes {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+  }
+
+  .compare-grid .compare-splitter {
+    display: none;
+  }
+
+  .compare-panes > section {
+    height: clamp(16rem, 42dvh, 24rem);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .compare-workspace > #document-detail:not([hidden]) {
+    height: clamp(14rem, 40dvh, 22rem);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body:has(> .print-report) > #root {
+    display: none;
+  }
+
+  .print-report {
+    display: block;
+    color: #111;
+    background: #fff;
+    font: 10pt/1.45 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+
+  .print-report h1 { font-size: 19pt; font-weight: 700; }
+  .print-report h2 { font-size: 12pt; font-weight: 700; margin-top: 1em; break-after: avoid; }
+  .print-report h3 { font-weight: 700; margin-top: 0.55em; break-after: avoid; }
+  .print-report p { white-space: pre-wrap; }
+  .print-report ul { list-style: disc; padding-left: 1.5em; }
+  .print-report a { text-decoration: underline; }
+  .print-report blockquote { margin: 0.4em 0; padding-left: 0.7em; border-left: 1pt solid #999; }
+  .print-report section { border-top: 1pt solid #ddd; margin-top: 1em; }
 }

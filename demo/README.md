@@ -77,10 +77,38 @@ Mở http://localhost:5173. Vite chuyển các yêu cầu `/api` sang backend �
 ```bash
 cd demo/web && npm run build    # tạo demo/web/dist
 cd ../..
-uvicorn demo.api:create_default_app --factory
+python -X utf8 -m uvicorn demo.api:create_default_app --factory
 ```
 
 Mở http://127.0.0.1:8000 (màn hình tải lên; http://127.0.0.1:8000/?runs để duyệt kết quả đã lưu). Backend tự phục vụ `demo/web/dist` khi thư mục này tồn tại, nên chỉ cần một tiến trình.
+
+`-X utf8` giữ log tiếng Việt đọc được khi stdout bị chuyển hướng trên Windows. Sau khi cài các gói và build, demo
+chạy qua localhost khi không có Internet. Font Be Vietnam Pro nằm trong `web/public/fonts/` cùng giấy phép OFL.
+Kết quả đã lưu cần cây và artifact cục bộ. Phát lại chỉ khả thi với file gốc, cặp ghép và bộ nhớ đệm tương ứng.
+
+## Kiểm tra frontend và trình duyệt
+
+```bash
+npm run lint --prefix demo/web
+npm test --prefix demo/web
+npm run build --prefix demo/web
+python -m pytest -q tests/demo
+node demo/web/scripts/regression.mjs
+```
+
+Script trình duyệt tự chạy server fixture tạm, yêu cầu Chrome có trong `PATH` hoặc `DEMO_CHROME` chỉ đến
+binary Chrome. Có thể đặt `DEMO_PYTHON` để chọn interpreter đã cài `.[dev,demo]`, hoặc đặt
+`DEMO_DEBUG_URL` để dùng Chrome headless đang chạy sẵn với cổng debug. Fixture kiểm tra bằng chứng, ID trùng,
+export, Unicode và upload thiếu cache mà không dùng dữ liệu thực nghiệm hoặc gọi mô hình.
+
+Để đo bộ dữ liệu thật, khởi động server demo và Chrome headless, rồi chạy từ gốc repo:
+
+```bash
+node demo/web/scripts/benchmark.mjs http://127.0.0.1:8000/ http://127.0.0.1:9222 demo-notes/benchmark.json
+```
+
+Tạo thư mục đầu ra trước khi đo. Script dùng bản build đang được phục vụ, ghi từng mẫu thô theo cặp và báo lý do
+khi không có dữ liệu để đo lượt phát lại.
 
 ## Giới hạn của chế độ tải lên (cache-only)
 

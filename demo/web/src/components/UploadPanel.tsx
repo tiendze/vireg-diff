@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { analyze } from '../api'
+import { analyze, ApiError } from '../api'
 import { FOCUS_RING } from '../styles'
 import type { Bundle, Step } from '../types'
 import { errorMessage } from '../utils/errors'
 
 const ACCEPT = '.docx,.html,.htm,.pdf,.txt'
+const MAX_FILE_BYTES = 20 * 1024 * 1024
 
 const STEP_NAME: Record<string, string> = {
   parse: 'Phân tích cấu trúc',
@@ -29,23 +30,26 @@ export function StepList({ steps }: { steps: Step[] }) {
       {steps.map((s, i) => (
         <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
           <span className="font-semibold">{STEP_NAME[s.name] ?? s.name}</span>{' '}
-          <span className="font-mono text-xs text-muted-foreground">({s.name})</span>: {s.detail}
+          <span className="text-xs text-muted-foreground">
+            {s.detail}{s.name === 'match' ? ' đã lưu' : ''}
+            {s.name === 'classify' || s.name === 'verify' ? ' phát lại từ bộ nhớ đệm' : ''}
+          </span>
         </li>
       ))}
     </ol>
   )
 }
 
-function FilePicker({ id, label, autoFocus, onChange }: { id: string; label: string; autoFocus?: boolean; onChange: (f: File | null) => void }) {
+function FilePicker({ id, label, disabled, onChange }: { id: string; label: string; disabled: boolean; onChange: (f: File | null) => void }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 rounded-lg border border-border bg-background p-3">
       <label htmlFor={id} className="block text-sm font-semibold">
         {label}
       </label>
       <input
         id={id}
         type="file"
-        autoFocus={autoFocus}
+        disabled={disabled}
         accept={ACCEPT}
         onChange={(e) => onChange(e.target.files?.[0] ?? null)}
         className={`mt-1 block w-full cursor-pointer rounded border border-border bg-card text-sm file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-border file:bg-muted file:px-3 file:py-2 file:font-medium ${FOCUS_RING}`}
@@ -60,35 +64,50 @@ type Props = {
   onCancel?: () => void
   /** First screen of the app: centered, with an introductory heading. */
   landing?: boolean
+  savedHref?: string
 }
 
 /** Upload an old and a new version and analyze them from the LLM cache. */
-export function UploadPanel({ onResult, onCancel, landing = false }: Props) {
+export function UploadPanel({ onResult, onCancel, landing = false, savedHref = './?runs' }: Props) {
   const [oldFile, setOldFile] = useState<File | null>(null)
   const [newFile, setNewFile] = useState<File | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const mounted = useRef(true)
+  const [missingReplay, setMissingReplay] = useState(false)
+  const requestRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
+  useEffect(() => () => requestRef.current?.abort(), [])
+
+  function stopWaiting() {
+    requestRef.current?.abort()
+    requestRef.current = null
+    setRunning(false)
+  }
 
   async function run() {
     if (!oldFile || !newFile) return
+    setMissingReplay(false)
+    if (oldFile.size > MAX_FILE_BYTES || newFile.size > MAX_FILE_BYTES) {
+      setError(`File bản ${oldFile.size > MAX_FILE_BYTES ? 'cũ' : 'mới'} vượt quá giới hạn 20 MiB.`)
+      return
+    }
+    const request = new AbortController()
+    requestRef.current = request
     setRunning(true)
     setError(null)
     try {
-      const bundle = await analyze(oldFile, newFile)
-      // the user may have left the panel (picked a run) while this was running
-      if (mounted.current) onResult(bundle)
+      const bundle = await analyze(oldFile, newFile, request.signal)
+      if (!request.signal.aborted) onResult(bundle)
     } catch (err) {
-      if (!mounted.current) return
-      setError(errorMessage(err))
+      if (request.signal.aborted) return
+      const message = errorMessage(err)
+      setError(err instanceof ApiError && err.status === 409
+        ? message.replace(/kết quả LLM trong cache/i, 'kết quả mô hình trong bộ nhớ đệm')
+        : message)
+      setMissingReplay(err instanceof ApiError && err.status === 409)
       setRunning(false)
+    } finally {
+      if (requestRef.current === request) requestRef.current = null
     }
   }
 
@@ -96,7 +115,7 @@ export function UploadPanel({ onResult, onCancel, landing = false }: Props) {
     <div className={`flex min-h-0 flex-1 overflow-y-auto p-6 ${landing ? '' : 'items-start'}`}>
       <section
         aria-labelledby="upload-title"
-        className={`w-full max-w-2xl rounded-lg border border-border bg-card shadow-sm ${landing ? 'm-auto p-8' : 'mx-auto p-6'}`}
+        className={`w-full max-w-2xl rounded-2xl border border-border bg-card shadow-sm ${landing ? 'm-auto p-8' : 'mx-auto p-6'}`}
       >
         <h2 id="upload-title" className={`font-semibold ${landing ? 'text-xl' : 'text-lg'}`}>
           {landing ? 'So sánh hai phiên bản văn bản quy định' : 'Tải lên hai phiên bản văn bản'}
@@ -106,11 +125,15 @@ export function UploadPanel({ onResult, onCancel, landing = false }: Props) {
             Chọn bản cũ và bản mới của cùng một văn bản, rồi bấm Phân tích.
           </p>
         )}
-        <p className="mt-1 text-sm text-muted-foreground">Định dạng: .docx, .html, .htm, .pdf, .txt.</p>
+        <div className="mt-4 rounded-lg border border-border bg-primary-soft px-4 py-3 text-sm leading-relaxed">
+          <p>Chỉ hỗ trợ các cặp <strong>p1–p5</strong> đã chuẩn bị. Chọn đúng thứ tự bản cũ và bản mới.</p>
+          <p className="mt-1 text-muted-foreground" title="cache-only">Phát lại kết quả LLM đã lưu. Mỗi file tối đa 20 MiB.</p>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Định dạng: .docx, .html, .htm, .pdf, .txt.</p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <FilePicker id="upload-old" label="Bản cũ" autoFocus onChange={(f) => { setOldFile(f); setError(null) }} />
-          <FilePicker id="upload-new" label="Bản mới" onChange={(f) => { setNewFile(f); setError(null) }} />
+          <FilePicker id="upload-old" label="Bản cũ" disabled={running} onChange={(f) => { setOldFile(f); setError(null); setMissingReplay(false) }} />
+          <FilePicker id="upload-new" label="Bản mới" disabled={running} onChange={(f) => { setNewFile(f); setError(null); setMissingReplay(false) }} />
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -124,6 +147,12 @@ export function UploadPanel({ onResult, onCancel, landing = false }: Props) {
             {running && <Spinner />}
             {running ? 'Đang chạy…' : 'Phân tích'}
           </button>
+          {running && (
+            <button type="button" onClick={stopWaiting}
+              className={`h-10 cursor-pointer rounded border border-border px-4 text-sm font-medium hover:bg-muted ${FOCUS_RING}`}>
+              Dừng chờ
+            </button>
+          )}
           {onCancel && (
             <button
               type="button"
@@ -142,13 +171,18 @@ export function UploadPanel({ onResult, onCancel, landing = false }: Props) {
           {running ? 'Đang phân tích hai văn bản' : ''}
         </div>
         {error && (
-          <p
+          <div
             id="upload-error"
             role="alert"
             className="mt-4 rounded border border-l-4 border-error-soft border-l-error bg-error-soft p-3 text-sm [overflow-wrap:anywhere]"
           >
-            {error}
-          </p>
+            {missingReplay && <p className="font-semibold">Chưa đủ dữ liệu để phát lại.</p>}
+            <p>{error}</p>
+            {missingReplay && <p className="mt-2">
+              Bạn có thể mở bản phân tích có sẵn.{' '}
+              <a href={savedHref} className={`font-semibold text-primary underline underline-offset-2 ${FOCUS_RING}`}>Mở kết quả đã lưu</a>
+            </p>}
+          </div>
         )}
       </section>
     </div>

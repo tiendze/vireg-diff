@@ -19,6 +19,17 @@ export type RefTarget =
     }
 
 const LEVEL_NAME: Record<Level, string> = { chuong: 'Chương', dieu: 'Điều', khoan: 'Khoản', diem: 'Điểm' }
+const indexes = new WeakMap<TreeView, ReadonlyMap<string, NodeView>>()
+
+/** Bundle trees are immutable for the lifetime of a loaded run. */
+export function nodeIndex(tree: TreeView): ReadonlyMap<string, NodeView> {
+  let index = indexes.get(tree)
+  if (!index) {
+    index = new Map(tree.nodes.map((node) => [node.id, node]))
+    indexes.set(tree, index)
+  }
+  return index
+}
 
 /** "p1@old/d3/k1" -> "old". */
 export function refSide(id: string): Side | null {
@@ -29,7 +40,7 @@ export function refSide(id: string): Side | null {
 
 export function findNode(trees: Trees, id: string): NodeView | null {
   const side = refSide(id)
-  return side === null ? null : (trees[side].nodes.find((n) => n.id === id) ?? null)
+  return side === null ? null : nodeIndex(trees[side]).get(id) ?? null
 }
 
 /** "Khoản 3 Điều 6" for "p1@old/d6/k3": the node and its ancestors in the id path, innermost first. Null when the node is missing. */
